@@ -139,8 +139,9 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
     if (o.location && s.view && o.location !== s.view) continue;
     if (o.transit) continue;
     const role = m.roles[o.role];
-    const face = role.portrait ? `<img src="${esc(role.portrait)}" alt="">` : id;
-    const t = el('button', 'optok' + (role.portrait ? ' has-img' : ''), `<span class="ring">${face}</span><span class="cap">${id}</span><span class="lk"></span><i class="tok-doc" aria-hidden="true"></i>`);
+    const src = o.token || (role && role.portrait);
+    const face = src ? `<img src="${esc(src)}" alt="">` : id;
+    const t = el('button', 'optok' + (src ? ' has-img' : ''), `<span class="ring">${face}</span><span class="cap">${id}</span><span class="lk"></span><i class="tok-doc" aria-hidden="true"></i>`);
     t.type = 'button'; t.dataset.id = id; t.style.setProperty('--c', o.color);
     t.title = `${id} • ${o.label} (${role.label})`;
     tokEl.appendChild(t);

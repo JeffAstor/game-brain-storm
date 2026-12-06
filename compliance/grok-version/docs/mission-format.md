@@ -52,7 +52,7 @@ Five short flag names in the hook file are the namespaced flags in `data/flag-ma
 
 `speechGiven` and `lenzCalled` stay bare. They are mission-only. `campaign.deskOrder` is the Desk's job order. `directedFallback` and `records.deploy.directed` still mean a Directed assignment. `textConditions` `deployed:HAL` and `rosterIncludes:HAL` are display-only and map onto `operativeDeployed` and `operativeOnRoster`.
 
-The Ash Row archive board is `assets/boards/ash-row-archive.jpg`. m05 `ash_row_archive` uses it. It is not stored under an m00 name.
+The Ash Row archive board is `assets/maps/m05/ash_row_archive.jpg`, the 7×5 option C painting. It is not stored under an m00 name.
 
 One engine reads this data. Nothing in the engine may branch on a mission id. Adding a mission means adding a mission file and a row in `data/campaign.json` `order`.
 

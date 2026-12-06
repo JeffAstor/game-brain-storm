@@ -554,8 +554,8 @@ t('the shipped list is m01–m05 and the simulator default is m01', () => {
   assert.equal(m01.campaign.deskOrder, true);
   assert.equal(m01.campaign.directed, undefined);
   const archive = load('m05-exit-interview.json').locations.find(l => l.id === 'ash_row_archive');
-  assert.equal(archive.board.image, 'assets/boards/ash-row-archive.jpg');
-  assert.equal(existsSync(new URL(archive.board.image, root)), true);
+  assert.equal(archive.board.image, 'assets/maps/{mission}/ash_row_archive.jpg');
+  assert.equal(existsSync(new URL('assets/maps/m05/ash_row_archive.jpg', root)), true);
 });
 
 /* ------------------------------------------------------------- phase 2 tuning, heat, wages, off-role */

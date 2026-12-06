@@ -4,6 +4,15 @@ Playable build of Jeff Astor's tabletop game. The design document is `../Design/
 
 No build step. Rules are plain ES modules, so Node can import them for tests.
 
+## Art status: pending approval
+
+The redesign art on this branch is not signed off. Open questions from the art review:
+
+1. Nyland's token and portrait still have a thin pencil moustache, close to Halloway's. Canon does not describe his face. It can be removed, with the moustache version kept aside, or left as the approved smuggler art.
+2. The bartender is now a man, Oskar Fehr. The earlier m05 draft was a woman.
+3. Pohl's moustache was removed. The moustache versions are `npc-pohl-portrait_v1_moustache.png` and `npc-pohl_v1_moustache.png` in the art drafts, not in this build.
+4. The 1840×1080 mission maps are soft upscales. The route picker uses the crisp 920×540 copies. A later regenerate would be needed if the large maps must be sharp at full size.
+
 ## Run
 
 From this folder:

@@ -7,6 +7,7 @@ import { key } from './board.js';
 import { TUNING } from '../data/tuning.js';
 import { publicOrderStart } from './metrics.js';
 import { asPlayable } from './mission.js';
+import { portraitFor, tokenFor } from './cast.js';
 import { startFrom } from './conditions.js';
 
 const normResolve = v => {
@@ -103,6 +104,7 @@ export function createState(mission, catalog, seed, propDefs = {}) {
       condition: o.condition || 'fit',
       offRoleCard: null,
       hired: o.hired || null,
+      token: tokenFor(o.id),
       rank: o.rank || 0,
       wage: o.wage,
       trait: o.trait || null
@@ -114,7 +116,8 @@ export function createState(mission, catalog, seed, propDefs = {}) {
       id: t.id, kind: t.kind, name: t.name, tag: t.tag || t.kind.slice(0, 3).toUpperCase(),
       c: t.cell[0], r: t.cell[1], location: t.location || null, known: !!t.known,
       compliance: t.compliance.start, removed: false, agitated: false,
-      portrait: t.portrait || null,
+      portrait: t.portrait || portraitFor(t.id),
+      token: tokenFor(t.id),
       filePortrait: t.filePortrait || null,
       behaviour: t.behaviour || null, quietAt: t.quietAt ?? null, keyFor: t.keyFor || null,
       patrolStep: 0,

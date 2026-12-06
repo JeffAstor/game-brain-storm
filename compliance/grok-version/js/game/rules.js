@@ -7,7 +7,7 @@ import { key, inBounds, cellDef, enterCost, isAdjacent, manhattan, hasLineOfSigh
 import { isOccupied, opByRole, nextRandom, randInt, logLine, propAt, propBlocksSight, entityById, opAt, targetAt, propBlocksMove } from './state.js';
 import { TUNING } from '../data/tuning.js';
 import { alertBand, applyHeatGain, canSlotOffRole, shiftLadder, chanceOf } from './metrics.js';
-import { classify, fireScripts } from './mission.js';
+import { classify, fireScripts, boardImage } from './mission.js';
 import { npcPlace } from './conditions.js';
 import { standardTrait } from './roster.js';
 
@@ -775,6 +775,7 @@ export function switchView(s, locId) {
   s.mission.map = {
     size: { cols: loc.board.cols, rows: loc.board.rows }, layout, legend: s.mission.map.legend,
     edges: (loc.board.edges || []).map(e => ({ ...e })),
+    image: boardImage(s.mission, loc),
   };
   s.alert = s.alertByLoc[locId] ?? s.alert;
   return true;

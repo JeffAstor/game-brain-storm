@@ -16,6 +16,13 @@ const ROLE = {
 };
 const COLOR = { talker: '#7d9a3c', paper: '#b08d57', scout: '#3f7cc0', enforcer: '#c4584f' };
 
+/** Board JPEG. `{mission}` is the m01–m05 prefix. The file is the painted board, not a token overlay. */
+export function boardImage(mission, loc) {
+  const raw = loc && loc.board && loc.board.image;
+  if (!raw) return null;
+  return String(raw).replaceAll('{mission}', String(mission.id || '').slice(0, 3));
+}
+
 export function isRedesign(mission) {
   return !!(mission && mission.locations && mission.locations[0] && mission.locations[0].board);
 }
@@ -295,6 +302,7 @@ export function asPlayable(mission) {
       layout,
       legend: { '.': { id: 'floor' }, '#': { id: 'wall', blocksMove: true, blocksSight: true } },
       edges: (loc.board.edges || []).map(e => ({ ...e })),
+      image: boardImage(mission, loc),
     },
     targets,
     props,

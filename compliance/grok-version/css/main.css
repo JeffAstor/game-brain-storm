@@ -557,7 +557,11 @@ button[data-tip], .opcard [data-tip].opc-btn, .dm-opt[data-tip] { cursor: pointe
 .staff-list { display: grid; gap: 8px; }
 .staff-row { padding: 10px 12px; border-radius: 10px; }
 .mm-body { display: grid; grid-template-columns: 1fr 320px; min-height: calc(100vh - 64px); }
-.mm-stage { position: relative; background: #14171b; min-height: 640px; }
+.mm-stage { position: relative; background: #14171b center / contain no-repeat; min-height: 640px; }
+.mm-pin { position: absolute; transform: translate(-50%, -50%); background: none; border: 0; color: #e8e6e3; width: 124px; }
+.mm-ring { display: block; width: 124px; height: 124px; border-radius: 50%; border: 4px solid #d9d3c5; box-shadow: inset 0 0 0 10px rgba(26,29,33,.35); }
+.mm-pin.on .mm-ring { border-color: #8da35a; }
+.mm-pin b, .mm-pin small { display: block; text-align: center; font-size: 12px; text-shadow: 0 1px 2px #000; }
 .mm-links { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mm-link { stroke: #d9d3c5; stroke-width: 0.6; }
 .mm-link.locked { stroke-dasharray: 1.2 1.2; stroke: #8f4a4a; }

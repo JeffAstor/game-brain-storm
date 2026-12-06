@@ -1,0 +1,114 @@
+{
+ "mission": "m05",
+ "district": "Civic Centre: hotel and alley",
+ "image": "map-mission-m05-civic-centre.png",
+ "image_920": "map-mission-m05-civic-centre-920.png",
+ "size": [
+  1840,
+  1080
+ ],
+ "size_920": [
+  920,
+  540
+ ],
+ "units": "pixels at 1840x1080; divide by 2 for the 920x540 copy",
+ "node_marker_note": "x,y is the centre of each site; draw markers centred here",
+ "nodes": {
+  "bar_cloakroom": {
+   "x": 851,
+   "y": 435,
+   "x920": 426,
+   "y920": 218,
+   "frac": [
+    0.463,
+    0.403
+   ],
+   "bgd_proposed_frac": [
+    0.4,
+    0.45
+   ]
+  },
+  "function_room": {
+   "x": 1258,
+   "y": 446,
+   "x920": 629,
+   "y920": 223,
+   "frac": [
+    0.684,
+    0.413
+   ],
+   "bgd_proposed_frac": [
+    0.6,
+    0.45
+   ]
+  },
+  "back_alley": {
+   "x": 1572,
+   "y": 881,
+   "x920": 786,
+   "y920": 440,
+   "frac": [
+    0.854,
+    0.816
+   ],
+   "bgd_proposed_frac": [
+    0.6,
+    0.8
+   ]
+  },
+  "ash_row_archive": {
+   "x": 204,
+   "y": 188,
+   "x920": 102,
+   "y920": 94,
+   "frac": [
+    0.111,
+    0.174
+   ],
+   "bgd_proposed_frac": [
+    0.1,
+    0.15
+   ]
+  }
+ },
+ "links": [
+  {
+   "from": "function_room",
+   "to": "bar_cloakroom",
+   "turns": 1
+  },
+  {
+   "from": "function_room",
+   "to": "back_alley",
+   "turns": 1
+  },
+  {
+   "from": "function_room",
+   "to": "ash_row_archive",
+   "turns": 2,
+   "waypoints_px": [
+    [
+     1272,
+     698
+    ],
+    [
+     564,
+     698
+    ],
+    [
+     564,
+     459
+    ],
+    [
+     204,
+     459
+    ]
+   ]
+  },
+  {
+   "from": "bar_cloakroom",
+   "to": "back_alley",
+   "turns": 1
+  }
+ ]
+}
