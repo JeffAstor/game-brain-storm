@@ -222,8 +222,6 @@ export const TUNING = {
   refusals: { overridePc: 2, oncePerCampaign: true },
   /** Scheduled joins are free. An extra standard recruit costs this. The roster cannot pass the cap. */
   rosterRules: { recruitFee: 2, recruitWage: 2, cap: 7, squadSize: 2, establishedAfter: 3, seniorAfter: 5 },
-  /** m00 is not on the ladder. The m04 dossier uses this line for that page. */
-  text: { m00Page: 'Test assignment, Ash Row. Entered.' },
   chapters: {
     endings: ['commended', 'reassigned', 'retired'],
     /** Districts at Cooperative or better. Heat bands are separate from the quota. */

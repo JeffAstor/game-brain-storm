@@ -130,7 +130,7 @@ export function runRedesignTests(t) {
     const speech = freshState(m);
     speech.turn = 5;
     fireScripts(m, speech);
-    assert.equal(speech.flags.speechGiven, true);
+    assert.equal(speech.flags['m02.speechGiven'], true);
     const before = speech.compliance.petra || 0;
     assert.ok(Object.values(speech.compliance).some((n, i) => n > 0));
     speech.outcome = 'win';
@@ -188,20 +188,20 @@ export function runRedesignTests(t) {
     lost.left.ivo = true;
     const judged = applyCarry(m, lost);
     assert.equal(judged.outcome, 'failure');
-    assert.equal(lost.flags.copyToAnnex, true);
+    assert.equal(lost.flags['m05.copyToAnnex'], true);
     assert.equal(judged.heatDelta, 2);
     const call = freshState(m);
     call.turn = 5;
     call.where.lenz = 'bar_cloakroom';
     fireScripts(m, call);
-    assert.equal(call.flags.lenzCalled, true);
+    assert.equal(call.flags['m05.lenzCalled'], true);
     const quiet = freshState(m);
     quiet.turn = 5;
     quiet.where.lenz = 'bar_cloakroom';
     quiet.quiet.lenz = true;
     fireScripts(m, quiet);
-    assert.equal(quiet.flags.lenzCalled, false);
-    assert.equal(dossierLine(), 'Test assignment, Ash Row. Entered.');
+    assert.equal(quiet.flags['m05.lenzCalled'], false);
+    assert.equal(dossierLine(), 'Page one. Register 9-C, Ash Row. Kept by I. Marek. Requesting officer: none was required.');
     assert.equal(TUNING.chapters.heat.commendedAtMost, 7);
   });
 

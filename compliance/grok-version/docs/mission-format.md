@@ -40,7 +40,19 @@ Prose is not in the mission files. `data/narrative.json` is the only copy. The e
 | `STD-S` | TAM | Josef Tamm |
 | `STD-E` | WEL | Konrad Weil |
 
-The id stays `STD-P`. The code is display only. `lines.assign` is the Choose Squad line. `lines.success` and `lines.failure` are the debrief lines. A text hook is a condition, a line, and a fallback, evaluated by `conditions.js`. Hook T11 (the m04 sergeant and Weil) has a null fallback, so the line is omitted when Weil is not deployed.
+The id stays `STD-P`. The code is display only. `lines.assign` is the Choose Squad line. `lines.success` and `lines.failure` are the debrief lines. `trait` on those three officers is flavour only, joined from the same file. A text hook is a condition, a line, and a fallback, evaluated by `conditions.js`. `operativeDeployed(id)` and `operativeOnRoster(id)` are the two squad predicates. If that condition is false, the hook shows no line.
+
+Five short flag names in the hook file are the namespaced flags in `data/flag-map.json`:
+
+| Hook key | Flag in the mission files |
+|---|---|
+| `crate17` | `m03.crate17` |
+| `dossierRead` | `m04.dossierRead` |
+| `copyToAnnex` | `m05.copyToAnnex` |
+| `lenzCalled` | `m05.lenzCalled` |
+| `speechGiven` | `m02.speechGiven` |
+
+The Ash Row archive board is `assets/boards/ash-row-archive.jpg`. m05 `ash_row_archive` uses it. It is not stored under an m00 name.
 
 One engine reads this data. Nothing in the engine may branch on a mission id. Adding a mission means adding a mission file and a row in `data/campaign.json` `order`.
 

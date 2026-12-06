@@ -3,7 +3,8 @@
  * Strings live only in data/narrative.json.
  */
 import narrative from '../../data/narrative.json' with { type: 'json' };
-import { whenMet } from './conditions.js';
+import flagMap from '../../data/flag-map.json' with { type: 'json' };
+import { whenMet, operativeDeployed, operativeOnRoster } from './conditions.js';
 
 export const NARRATIVE = narrative;
 
@@ -28,7 +29,33 @@ export function presentOperative(op) {
   op.name = row.name;
   op.code = row.code || op.id;
   op.lines = row.lines || {};
+  if (row.trait) op.traitFlavour = row.trait;
   return op;
+}
+
+/** A hard gate from chosenBy. A parenthetical note is not a gate. A false gate shows no line. */
+function hookGate(hook, state) {
+  const variants = JSON.stringify(hook.variants || []);
+  for (const raw of hook.chosenBy || []) {
+    const c = String(raw).trim();
+    if (/[()]/.test(c)) continue;
+    const dep = c.match(/^deployed:(.+)$/);
+    if (dep) {
+      if (variants.includes('not deployed')) continue;
+      if (!operativeDeployed(state, dep[1])) return false;
+      continue;
+    }
+    const on = c.match(/^(.+) on roster$/);
+    if (on && !operativeOnRoster(state, on[1])) return false;
+    if (!hook.variants && !hook.pages && !hook.template && flagMap[c]) {
+      if (!(state.flags && state.flags[flagMap[c]])) return false;
+    }
+  }
+  return true;
+}
+
+function noLine(fallback) {
+  return fallback == null || /^no line/i.test(String(fallback));
 }
 
 function fill(text, state) {
@@ -43,13 +70,15 @@ function fill(text, state) {
 /** One hook: a condition, a line, and a fallback. No match with a null fallback shows nothing. */
 export function resolveHook(hook, state) {
   if (!hook) return null;
+  if (!hookGate(hook, state)) return null;
   if (hook.pages) return resolvePages(hook, state);
   if (hook.template) return resolveTemplate(hook, state);
   if (hook.id === 'T9') return resolveChapter(hook, state);
   if (hook.variants) {
-    const hit = hook.variants.find(v => (!v.target || state.target === v.target) && whenMet(state, v.when));
+    const ordered = [...hook.variants].sort((a, b) => Object.keys(b.when || {}).length - Object.keys(a.when || {}).length);
+    const hit = ordered.find(v => (!v.target || v.target === state.target) && whenMet(state, v.when));
     if (hit && hit.text) return fill(hit.text, state);
-    return hook.fallback ?? null;
+    return noLine(hook.fallback) ? null : (hook.fallback ?? null);
   }
   if (hook.when) return whenMet(state, hook.when) ? fill(hook.text, state) : (hook.fallback ?? null);
   const observed = (hook.chosenBy || []).filter(c => String(c).startsWith('observed:'));
@@ -86,8 +115,8 @@ function resolveTemplate(hook, state) {
 
 function resolveChapter(hook, state) {
   const flags = state.flags || {};
-  if (flags.copyToAnnex) {
-    const hit = (hook.variants || []).find(v => v.when && v.when.copyToAnnex);
+  if (flags[flagMap.copyToAnnex] || flags.copyToAnnex) {
+    const hit = (hook.variants || []).find(v => v.when && (v.when.copyToAnnex || v.when[flagMap.copyToAnnex]));
     return (hit && hit.text) || hook.fallback;
   }
   const bits = [];

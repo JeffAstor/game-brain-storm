@@ -3,14 +3,14 @@
 **Author:** Narrative Writer Bot. **For:** Jeff Astor (review in the build), Board-game-designer (structure), and Code Monkey 1 (data), via Grok Bot. **Date:** 6 Dec 2026.
 **Status:** for the build. Jeff approved this work going straight in for his review, so there is no proposal step. Text only: no rule, number, id or mechanic is changed.
 **Fills:** every [NWB] slot in `design/mission-redesign-01.md` (§2, §3, §6) and in `design/mission-data-proposal/*.json`. I did not edit either; both are read-only to me.
-**Data:** `narrative/missions-redesign-01.json`. It mirrors BGD's JSON and merges by id. The source of truth is `narrative/_src/missions_redesign_01.py`. This file's mission sections are generated from the same data by `_src/render_md.py`. `_src/check_ids.py` checks every id against BGD's files: 154 ids matched, 0 errors.
+**Data:** `narrative/missions-redesign-01.json`. It mirrors BGD's JSON and merges by id. The source of truth is `narrative/_src/missions_redesign_01.py`. This file's mission sections are generated from the same data by `_src/render_md.py`. `_src/check_ids.py` checks every id against BGD's files (result in §11).
 **Canon held:**
 - `canon-note-01`, `setting-basics-01`, `agreed-proposals-01`, and the `ui-string-pass-01` ruleset and glossary.
 - The Desk and T. Hask; the Committee as Heat; Referred; Office Manager, never Director (no site head in this text is called either).
 - Detain as the only keyword; the canon Poison and Sanitation result lines, used unchanged.
 - Refusal lines as printed; Old Debts; A Favour Outstanding.
 - Commended, Reassigned and Retired endings, left untouched.
-- The Carbon Copy "friend" thread is left open. Nothing here names the friend.
+- **Decided (2026-12-06, Jeff): Ivo Marek is Halloway's "friend" on Carbon Copy.** The payoff is §9a. The hire-screen bio and dossier stay unchanged until m05.
 
 ---
 
@@ -94,7 +94,7 @@ Each one answers the same question differently: *what do you do when your name i
 
 | Hire | In the box (m04) | In the speech (m05) |
 |---|---|---|
-| Halloway | "A very good likeness of my initials." | "One should always be thanked by name. It is how they find you." |
+| Halloway | "A very good likeness of my initials." | "I did say there was a friend. I did not say he was listening." |
 | Kessler | "I knock. I don't sign." | "He taught me to accept the tea, and to finish it." |
 | Fennick | "Fennick photographs the page. She is not in the photograph." | "Fennick lowers the camera." |
 | Solt | "The minute will show what it needs to show. This one shows a different pen." | "He kept the register. I kept the spare." She was a duty clerk at Ash Row (canon). |
@@ -103,12 +103,15 @@ Kessler's Old Debts log lines:
 - refuses: "Kessler finishes his tea. He does not get up."
 - acts: "Kessler puts his cup down. 'You taught me to finish it.'"
 
-**Traits: flagged, not invented.** Standard operatives have no trait. The rank rule says Established gives "+1 slot or a second trait", and for someone with no first trait that is undefined. If BGD lets a standard officer take a trait at Established, these existing Design doc example traits fit:
-- Sarne: *Former Clerk*.
-- Weil: *Unflappable*.
-- Tamm: no example trait fits him (*Known Face* is a drawback), so he should take the slot.
+**Traits at Established (BGD's decision, 6 Dec 2026).** Each officer gains one trait at Established. No new trait or card is invented here; the rules wording is BGD's. I supply the in-voice flavour line shown under the trait name, as Smooth has "Nothing was said that cannot be withdrawn."
 
-No new trait or card is proposed.
+| Officer | Trait | Rules wording (BGD's) | Flavour line |
+|---|---|---|---|
+| Sarne | Former Clerk | Paper cards are one risk step better against clerks. | She has stood behind that counter. Her form is the one on top. |
+| Tamm | Keen | Observe Closely rolls one step better, once per mission. (likely wording; BGD to confirm) | He has already looked. He will look again, with enthusiasm. |
+| Weil | Unflappable | Ignores the first Hurt in each mission. | Bruises are noted. He apologises for them. |
+
+JSON: `campaign.roster.start[].trait` (`name`, `rule`, `line`, `unlockedAt`).
 
 ### 2.3 Campaign and Staff Office text (`campaign`)
 

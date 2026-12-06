@@ -6,6 +6,7 @@
 import { TUNING } from '../data/tuning.js';
 import { rosterAt } from './roster.js';
 import { conditionMet, whenMet, classify, startFrom } from './conditions.js';
+import { hookById } from './narrative.js';
 
 const ROLE = {
   talker: { label: 'Liaison', title: 'Talker', portrait: 'assets/portraits/op-halloway-portrait.png', description: '' },
@@ -159,7 +160,10 @@ export function applyPrep(mission, macros) {
   return { compliance };
 }
 
-export function dossierLine() { return TUNING.text.m00Page; }
+export function dossierLine() {
+  const page = hookById('T2');
+  return (page && (page.text || page.fallback)) || '';
+}
 
 /**
  * Carry writes. Failure without the coat (m05) is data: outcome failure sets copyToAnnex and Heat +2.

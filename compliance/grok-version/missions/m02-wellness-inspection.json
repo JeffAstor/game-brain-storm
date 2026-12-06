@@ -75,7 +75,7 @@
  },
  "flags": {
   "hygieneFiled": false,
-  "speechGiven": false,
+  "m02.speechGiven": false,
   "speechPostponed": false,
   "notesRead": false,
   "thanked": false,
@@ -749,7 +749,7 @@
      }
     ]
    },
-   "setFlag": "speechGiven",
+   "setFlag": "m02.speechGiven",
    "compliance": [
     {
      "tag": "Union",
@@ -842,7 +842,7 @@
    },
    {
     "when": {
-     "flag": "speechGiven"
+     "flag": "m02.speechGiven"
     },
     "heat": 2,
     "bucket": "exposure",

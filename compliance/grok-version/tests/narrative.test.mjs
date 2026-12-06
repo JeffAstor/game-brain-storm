@@ -2,9 +2,10 @@
  * Narrative overlay: ids match the missions both ways, hooks resolve, flags are declared and written.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import campaignDef from '../data/campaign.json' with { type: 'json' };
 import { checkNarrativeIds, resolveHook, hookById, officer, displayCode, officerLine } from '../js/game/narrative.js';
+import { operativeDeployed, operativeOnRoster } from '../js/game/conditions.js';
 import { auditFlags } from '../js/game/mission.js';
 import { rosterAt } from '../js/game/roster.js';
 
@@ -37,17 +38,32 @@ export function runNarrativeTests(t) {
     assert.ok(officerLine('STD-E', 'failure'));
   });
 
-  t('text hooks use the condition evaluator, and T11 is silent without Weil', () => {
+  t('hooks stay silent when the operative predicate is false', () => {
     const t6 = hookById('T6');
-    assert.equal(resolveHook(t6, { flags: { speechGiven: true } }).includes('thanked'), true);
+    assert.equal(resolveHook(t6, { flags: { 'm02.speechGiven': true } }).includes('thanked'), true);
     assert.equal(resolveHook(t6, { flags: {} }), t6.fallback);
-    const t10 = hookById('T10');
-    assert.equal(resolveHook(t10, { target: 'ostrova', flags: {} }), null);
-    assert.ok(resolveHook(t10, { target: 'ostrova', flags: { 'm01.ostrovaKey': true } }).includes('staff door'));
-    const t11 = hookById('T11');
-    assert.equal(resolveHook(t11, { deployed: [] }), null);
-    assert.equal(resolveHook(t11, { deployed: ['STD-E'] }), t11.text);
-    assert.equal(hookById('T2').fallback, 'Test assignment, Ash Row. Entered.');
+    const on = { roster: ['HAL'], outcome: 'success', route: 'persuasion', flags: {} };
+    assert.ok(operativeOnRoster(on, 'HAL'));
+    assert.equal(operativeDeployed(on, 'HAL'), false);
+    assert.ok(resolveHook(hookById('C1'), on).includes('affidavit'));
+    assert.equal(resolveHook(hookById('C1'), { roster: [], outcome: 'success', route: 'persuasion' }), null);
+    const deployed = { deployed: ['HAL'], roster: ['HAL'], outcome: 'partial', flags: {} };
+    assert.equal(operativeDeployed(deployed, 'HAL'), true);
+    assert.equal(resolveHook(hookById('C2'), deployed), "Halloway: 'Keep them dry.'");
+    assert.equal(resolveHook(hookById('C2'), { deployed: [], roster: ['HAL'], outcome: 'partial' }), null);
+    assert.equal(resolveHook(hookById('C5'), { deployed: ['HAL'], flags: {} }), null);
+    assert.ok(resolveHook(hookById('C5'), { deployed: ['HAL'], flags: { 'm04.dossierRead': true } }).includes('distribution'));
+    const fenOut = { photograph: true, refused: ['FEN'], deployed: [], target: 'lenz', flags: { 'leverage.photographLenz': true } };
+    assert.ok(resolveHook(hookById('F1'), fenOut).includes('photographer'));
+    assert.equal(officer('STD-E').trait.name, 'Unflappable');
+    assert.equal(hookById('T2').text.includes('Register 9-C'), true);
+    const m05 = read('missions/m05-exit-interview.json');
+    const archive = m05.locations.find(l => l.id === 'ash_row_archive');
+    assert.equal(archive.board.image, 'assets/boards/ash-row-archive.jpg');
+    assert.equal(archive.board.image.includes('m00'), false);
+    assert.equal(existsSync(new URL('../' + archive.board.image, import.meta.url)), true);
+    assert.equal(archive.props.some(p => p.id === 'ivo_desk' && p.prop === 'desk_office'), true);
+    assert.equal(archive.props.some(p => p.prop === 'filing_cabinet'), true);
   });
 
   t('every flag that is read is declared and written', () => {

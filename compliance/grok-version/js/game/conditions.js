@@ -1,3 +1,19 @@
+import flagMap from '../../data/flag-map.json' with { type: 'json' };
+
+/** True when this operative is in the squad on the table. Not tied to one person. */
+export function operativeDeployed(state, id) {
+  return (state.deployed || []).includes(id);
+}
+
+/** True when this operative is on the campaign staff, deployed or not. */
+export function operativeOnRoster(state, id) {
+  return (state.roster || []).includes(id);
+}
+
+function flagName(key) {
+  return flagMap[key] || key;
+}
+
 /**
  * One condition evaluator for win, partial, lose, script `when` and `unless`.
  * No per-event functions. State is a plain object the caller fills.
@@ -12,34 +28,40 @@ export function whenMet(state, when) {
   if (!when) return true;
   if (when.anyOf) return when.anyOf.some(w => whenMet(state, w));
   if (when.allOf) return when.allOf.every(w => whenMet(state, w));
-  if (when.observed) return !!(state.observed && state.observed[when.observed]);
-  if (when.failedActionAt) return !!(state.failedAt && state.failedAt[when.failedActionAt]);
-  if (when.flag) return !!(state.flags && state.flags[when.flag]);
-  if (when.itemPicked) return !!(state.carried && state.carried[when.itemPicked]);
-  if (when.copied) return !!(state.copied && state.copied[when.copied]);
-  if (when.copiedBy) return !!(state.copiedBy && state.copiedBy.item === when.item && state.copiedBy.by === when.copiedBy);
+  const checks = [];
+  if (when.observed) checks.push(!!(state.observed && state.observed[when.observed]));
+  if (when.failedActionAt) checks.push(!!(state.failedAt && state.failedAt[when.failedActionAt]));
+  if (when.flag) checks.push(!!(state.flags && state.flags[flagName(when.flag)]));
+  if (when.itemPicked) checks.push(!!(state.carried && state.carried[when.itemPicked]));
+  if (when.copied) checks.push(!!(state.copied && state.copied[when.copied]));
+  if (when.copiedBy) checks.push(!!(state.copiedBy && state.copiedBy.item === when.item && state.copiedBy.by === when.copiedBy));
   if (when.targetAt) {
     const [id, loc] = when.targetAt;
-    return state.where && state.where[id] === loc;
+    checks.push(!!(state.where && state.where[id] === loc));
   }
-  if (when.targetRemoved) return !!(state.removed && state.removed[when.targetRemoved]);
-  if (when.targetQuiet) return !!(state.quiet && state.quiet[when.targetQuiet]);
-  if (when.operativeOnProp) return !!(state.operativeOn && state.operativeOn[when.operativeOnProp]);
-  if (when.optionSucceeded) return !!(state.succeeded && state.succeeded[when.optionSucceeded]);
-  if (when.route) return state.route === when.route && (!when.flag || (state.flags && state.flags[when.flag]));
-  if (when.outcome) return state.outcome === when.outcome;
-  if (when.poisonUsed) return !!(state.poisonUsed || (state.flags && state.flags.poisonUsed));
-  if (when.deployed) return (state.deployed || []).includes(when.deployed);
-  if (when.propRead) return !!state.propRead;
-  const known = new Set(['anyOf', 'allOf', 'observed', 'failedActionAt', 'flag', 'itemPicked', 'copied', 'copiedBy', 'item', 'targetAt', 'targetRemoved', 'targetQuiet', 'operativeOnProp', 'optionSucceeded', 'route', 'outcome', 'poisonUsed', 'deployed', 'propRead']);
-  const rest = Object.keys(when).filter(k => !known.has(k));
-  if (!rest.length) return false;
-  const flags = state.flags || {};
-  return rest.every(k => {
-    const v = when[k];
-    const got = flags[k];
-    return typeof v === 'boolean' ? !!got === v : got === v;
-  });
+  if (when.targetRemoved) checks.push(!!(state.removed && state.removed[when.targetRemoved]));
+  if (when.targetQuiet) checks.push(!!(state.quiet && state.quiet[when.targetQuiet]));
+  if (when.operativeOnProp) checks.push(!!(state.operativeOn && state.operativeOn[when.operativeOnProp]));
+  if (when.optionSucceeded) checks.push(!!(state.succeeded && state.succeeded[when.optionSucceeded]));
+  if (when.route) checks.push(state.route === when.route);
+  if (when.outcome) checks.push(state.outcome === when.outcome);
+  if (when.poisonUsed) checks.push(!!(state.poisonUsed || (state.flags && state.flags.poisonUsed)));
+  if (when.deployed) checks.push(operativeDeployed(state, when.deployed));
+  if (when.propRead) checks.push(!!state.propRead);
+  if (when.mission) checks.push(state.mission === when.mission);
+  if (typeof when.target === 'string') checks.push(String(when.target).split('|').includes(state.target));
+  const known = new Set(['anyOf', 'allOf', 'observed', 'failedActionAt', 'flag', 'itemPicked', 'copied', 'copiedBy', 'item', 'targetAt', 'targetRemoved', 'targetQuiet', 'operativeOnProp', 'optionSucceeded', 'route', 'outcome', 'poisonUsed', 'deployed', 'propRead', 'mission', 'target']);
+  for (const [k, v] of Object.entries(when)) {
+    if (known.has(k)) continue;
+    if (v === 'on roster') { checks.push(operativeOnRoster(state, k)); continue; }
+    const notDep = k.match(/^(.*) not deployed$/);
+    if (notDep) { checks.push(v === true ? !operativeDeployed(state, notDep[1]) : false); continue; }
+    const refuses = k.match(/^(.*) refuses$/);
+    if (refuses) { checks.push(v === true ? (state.refused || []).includes(refuses[1]) : false); continue; }
+    const got = state.flags && state.flags[flagName(k)];
+    checks.push(typeof v === 'boolean' ? !!got === v : got === v);
+  }
+  return checks.length > 0 && checks.every(Boolean);
 }
 
 function siteAverage(state, location) {

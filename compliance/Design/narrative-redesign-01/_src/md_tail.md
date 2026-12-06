@@ -22,6 +22,61 @@ The player has just been to a retirement party. Retired needs no extra line.
 
 ---
 
+## 9a. The friend: Carbon Copy payoff (decided 2026-12-06, Jeff)
+
+**Canon.** Ivo Marek is Halloway's "friend". For eleven years Halloway sent his second copy by internal post, from the Reception Office, to Ash Row. Ivo filed every one in Register 9-C. Rules are untouched: the card text, trait and refusal are as printed. Everything below is text on existing prompts, and each state-dependent line has a fixed fallback.
+
+**Not changed, on purpose:** Halloway's hire-screen bio and dossier ("The friend has not been identified."). The reveal waits for m05.
+
+**Fixed hints (no state; they read as set dressing until m05):**
+
+| Where (id) | Line |
+|---|---|
+| m01 `housing_office.register` | Register 9-C. The keeper's initials on every page: I.M. A carbon sits behind each page, ticked in pencil. |
+| m03 `warehouse3.forms17` | Completed Forms, Block 7. Stamped DHO. A carbon is clipped behind, addressed to Ash Row. |
+| m04 `script.read` (T1 footer) | Every box in one hand. Countersigned for the Deputy Secretary: L. Distribution: file copy; carbon copy, I. Marek, Ash Row. |
+| m04 T2 (page one) | Page one. Register 9-C, Ash Row. Kept by I. Marek. Requesting officer: none was required. |
+| m05 `ash_row_archive.ivo_desk` | I. Marek. Back after the party. The in-tray holds one camel-coloured envelope, opened once and resealed. |
+| m02–m05 `options.overrides.carbon_copy.ok` (C4) | One copy to the file. The other by internal post, as always. |
+
+**State-dependent lines (each with a fallback):**
+
+| Hook | Where (id) | Condition | Line | Fallback |
+|---|---|---|---|---|
+| C5 | m04, after `script.read` | HAL deployed | Halloway reads the distribution line twice. He puts the page back as he found it. | No line |
+| C3 | m05 `ivo` opening | HAL deployed | Dorian. Eleven years of second copies. You never asked what I did with them. | Ivo's normal opening |
+| C3 | m05 `dorota` opening | HAL deployed | You're the Reception man. The envelopes were camel-coloured. I thought it was the paper. | Dorota's normal opening |
+| C4 | m05 `carbon_copy.onIvo` | Carbon Copy on Ivo or Dorota | Halloway repeats himself, for the friend. Ivo has this one already. He has it in writing. | The generic C4 line |
+| C3 | m05 `ivo_copy` on pick-up | HAL on roster | Carbon copies, Ash Row. Underneath this quarter's orders: eleven years of second copies, tied with string. The top one is Halloway's. | The base item flavour |
+| T8 | m05 speech names | HAL on roster | He thanks Halloway separately, for the second copies. | "He thanks each of you by name." |
+| speech | Halloway's `speech` line | HAL deployed in m05 | I did say there was a friend. I did not say he was listening. | No line |
+| C1 | m05 debrief addendum | HAL on roster | By outcome, see §8 | No addendum |
+| C2 | m05 debrief, Halloway's line | HAL deployed | By outcome, see §8 | No line |
+
+**Where the payoff lands, per m05 outcome** (C1 appended to the route debrief; C2 spoken if Halloway is deployed):
+
+| Outcome | C1 addendum (HAL on roster) | C2 Halloway (deployed) |
+|---|---|---|
+| Persuasion | Halloway files the affidavit. The second copy goes to Ash Row, out of habit. It is returned: addressee retired. | "He never once wrote back. I took that for discretion." |
+| Documentation | Halloway sends a carbon of the amended page to Ash Row. The addressee is recorded as deceased. The post is not forwarded. | "Deceased. In his own hand, nearly." |
+| Pressure, Detain | Halloway's second copy has no addressee. | Halloway offers Ivo a copy of the order. Ivo declines. It is the first thing he has declined. |
+| Pressure, Sanitation | The friend's copy is addressed to no one. It is filed twice. | Halloway files the order. One for the file. There is no one for the other. |
+| Partial | Ivo's carbons leave in his coat, with eleven years of Halloway's second copies. They were always meant to go somewhere. | "Keep them dry." |
+| Failure | Among the copies in the Annex is every second copy Halloway ever made. The Committee notes that they are very neat. | "There was always going to be a friend." |
+
+**F1, Fennick's photograph.** It is a campaign flag, so it is Leverage on Lenz even if Fennick refuses. If she refuses, the Staff Office Sanitation notice adds: "Her photograph of the dossier is still Leverage on Lenz." If she is not deployed, Lenz's line becomes: "The photograph arrives without its photographer. Lenz looks at the initials, then at his drink." Fallback for both: the earlier text.
+
+**The nameplate decision.** Approved, and it is already in place. The new campaign has a Records Office location: m05 `ash_row_archive` (Records Office, Ash Row – the Archive), prop `ivo_desk`, whose flavour opens with "I. Marek. Back after the party." It is **not** in m00. Nothing here puts it in m00.
+
+**m00 dependencies removed or flagged:**
+1. **T2** (m04 dossier page one) said "Test assignment, Ash Row. Entered." It depended on m00. Replaced with a fixed Register 9-C page. BGD's T2 hook row in `mission-redesign-01.md` §6.4 and §6.5 should be superseded.
+2. My earlier suggestion to put the nameplate in the m00 archive is withdrawn.
+3. BGD's own text still says m00 in these places (not mine to edit): §3.1 "If the player did the m00 tutorial, this is the same book"; §3.4 twist "Every order from m00 to m03"; §3.5 "The m00 archive (a place)" and "reusing the m00 board"; §5.2 table (m01, m05 rows); §6.5; §7.1 art list. Replace "m00" with "the Ash Row archive board" or "the first assignment".
+4. `mission-arc-for-bgd-01.md` (my early file) discusses m00 as a tutorial. Marked superseded.
+5. `setting-basics-01.md` §4.4 still lists m00 Test Notice at Records Office, Ash Row. It is a placement table for the old test set; Ash Row now hosts m05 only. Left as history.
+
+---
+
 ## 10. Self-review
 
 **Against canon (`canon-note-01`, `setting-basics-01`, `agreed-proposals-01`):**
@@ -34,12 +89,12 @@ The player has just been to a retirement party. Retired needs no extra line.
   - "The tannoy apologises. Vision drops.";
   - "{target} detained. The foreign desk will notice. Heat +3.";
   - the Dockside blank lines.
-- **Halloway.** The friend is not assumed. His m05 line works whoever the friend is.
+- **Halloway.** The friend is Ivo (Jeff, 6 Dec 2026). The hire-screen bio is untouched; every hint is in-mission, restrained and fixed-fallback.
 
 **Against the string-pass rules:**
 - **Case and punctuation.** Sentence case throughout. No exclamation marks, ellipses or emoji; the checker confirms it. BGD's placeholder "Will the owner of a brown briefcase..." had an ellipsis and is now a full sentence.
 - **Numbers.** Numerals for 10 and above, turns, percentages and document numbers; one to nine spelled out in prose ("two turns away", "three years"). The m03 briefing uses "10%".
-- **Banned words.** None present: attack, kill, regime, cover blown, ask nicely. Note that BGD's own `startFrom` note for Ostrova says "asked nicely". If that note ever surfaces on screen it breaks rule 6; T10 uses "asked properly".
+- **Banned words.** None present: attack, kill, regime, cover blown, ask nicely. BGD's Ostrova `startFrom` note is being reworded; T10 uses "asked properly".
 - **Glossary terms.** **Referred** is in the m04 briefing; Scrutinised never appears on screen. **Directed assignment** is not used as a label; the m03 notice is the in-world "Directed by: see attached." line. No Levy, Attend Site or Deploy text is written here. Those labels belong to the UI, and the canon refusal line keeps its rules verb "deploy".
 - **Lengths.** Display names are 11–15 characters. Lines are short: 564 strings, 4,590 words in all. The longest are the three bios (66–70 words, against about 100 for the canon bios) and two briefing paragraphs (48 and 51 words).
 
@@ -52,32 +107,39 @@ The player has just been to a retirement party. Retired needs no extra line.
 
 ---
 
-## 11. Id mismatches and open questions
+## 11. Checks, mismatches and open questions
 
-**Id and flag mismatches in BGD's JSON (text is not blocked: each has a fallback):**
-1. `m02.poisonUsed` is read by m03 (Mirek's `startFrom`) and m04 (T1), but m02's `carry.writes` never writes it. It only writes the consequence `ward` on `poisonUsed`. Suggest adding `{flag: "m02.poisonUsed"}`.
-2. m05 reads `m04.dossierRead`, but m04 writes the flag `dossierRead` with no prefix.
-3. m04 `briefcase_call` has `unless.flag: "prefiled"`, but `prefiled` is not in m04's `flags`.
-4. What does `mNN.route` hold on a partial or a failure? T1, T7 and T10 use `"none"` for "no route completed". CM1 or BGD should confirm the value, and whether `mNN.box` is empty then. The text says "to be assigned".
-5. Box codes: the roster ids are `STD-P`, `STD-S` and `STD-E`, while the display codes are SAR, TAM and WEL (`campaign.roster.start[].code`). The hires use HAL, KES, FEN and SOL. CM1 should map id to code for `{mNN.box}`.
-6. m04 `blank1` is "The tannoy tests itself.", which is a Civic Centre gazetteer line in a Dockside mission. I propose "A gull is entered as cargo." (Dockside) and put "The foghorn is tested. Nobody asked for it." in `blank2`.
-7. `script.photo` (m04) has no `log`, so I added one. It names Lenz's "L.", which BGD's Leverage name already implies.
-8. Every mission has `campaign.directed: true`. In canon, **Directed assignment** is the forced or fallback deployment (string pass, entry 49). If `directed` is ever surfaced on screen, rename the key or the label so normal ladder missions aren't shown as Directed assignments.
+**Id check (re-run after the Carbon Copy pass):** see the result line in my report; `_src/check_ids.py` reads BGD's files fresh each run. BGD's files were last modified at 19:46 and had **not** yet landed the eight fixes when I re-checked. If they land under different names, rename only these text keys: `textHooks[].chosenBy` and `when` entries (`crate17` to `m03.crate17`, `dossierRead` to `m04.dossierRead`, `copyToAnnex` to `m05.copyToAnnex`, `lenzCalled` to `m05.lenzCalled`, `speechGiven` to `m02.speechGiven`), plus `campaign.roster.start[].id` if the standard-officer ids change. No mission, location, target, prop or item id in my file needs to change.
 
-**For BGD:**
-1. **Standard-officer traits at Established** (see 2.2): is "a second trait" allowed for an operative with none? The suggestions are *Former Clerk* for Sarne and *Unflappable* for Weil, and the slot for Tamm.
-2. **Fennick's m04 photograph in m05:** does the Leverage on Lenz work if Fennick is not deployed (refused, override spent)? The text works either way. "She has brought the photograph, not the camera" is only her override line.
-3. **A Persuasion win in m01 before the turn-4 pens** is unlikely but possible. Its debrief still reads "212 signatures". Fine to ship; or add `everyFlat` to T3 if you want the variant.
+**BGD's eight JSON fixes, and what my text assumes:**
+1. `m02.poisonUsed` written by m02: T1, hook text and Mirek use it.
+2. Flags prefixed consistently: see the rename list above.
+3. `prefiled` declared: no text depends on it.
+4. Partial or failure gives `mNN.route = "none"` and `mNN.box = "to be assigned"`: T1, T7, T8 and T10 use `none` and the "to be assigned" wording.
+5. STD-P/S/E map to SAR/TAM/WEL: `campaign.roster.start[].code`.
+6. Dockside line in m04 `blank1`: "A gull is entered as cargo." `blank2` keeps "The foghorn is tested. Nobody asked for it."
+7. `directed: true` renamed: not used by my text.
+8. Ostrova note reworded: T10 uses "asked properly".
 
-**For Code Monkey 1 (display only, no rules):**
-1. Operative lines (`assign`, `success`, `failure`) need a slot: the Staff Office pick, the route-complete log and the route-fail log. `box` and `speech` ride on T1 and T8.
-2. The optional 11th hook is Weil and the m04 sergeant. Fallback: no line.
-3. `logRepeat` is for the m05 speech's `repeatEachTurn`, so the log doesn't print the same quote four times.
+**Resolved since the first pass:**
+- Ivo is Halloway's friend (§9a).
+- Standard-officer traits (§2.2).
+- Fennick's m04 photograph is a campaign flag and works on Lenz even when she refuses (F1, §2.3). No change to the text of her override line.
+- m00 is removed (§9a, "m00 dependencies").
 
-**For Jeff (through Grok Bot):**
-1. Is Ivo Halloway's Carbon Copy friend? Still open; nothing assumes it. If yes, add one m05 line: Halloway, on the speech, "He kept the other copy." Text only.
-2. The officers' names and the chapter title, The Quarterly Return, are ready for his review in the build.
-3. m00 is outside the ladder and unchanged. One optional plant: the m00 archive desk could show the nameplate "I. Marek. Back after the party." That is the same prop text m05 uses. It's a text edit to `m00-test-notice.json` for CM1, if Jeff wants the callback.
+**Open, for BGD:**
+1. **Conditions the Carbon Copy lines need.** `deployed: HAL` (C2, C3 Ivo and Dorota, C5) and `HAL on roster` (C1, C3 `ivo_copy`, T8 clause) are display-only conditions on state the roster already holds. If the engine can't test them, every line has a fallback: no line.
+2. **Keen wording.** The rule is yours; my line fits any "Observe Closely, one step better" form.
+3. **`carbon_copy` is not in m01's `options.available`**, though your m01 notes use Carbon Copy across the Tenants landings. I added no m01 `carbon_copy` text. If it should be available, C4's generic lines apply.
+4. **Board art.** `ash_row_archive` reuses "the m00 archive board". With m00 removed, that board art must survive as the Ash Row board (7×5), or be redrawn. The nameplate and in-tray text depend on the archive existing in m05.
+
+**Open, for Code Monkey 1 (display only):**
+1. Operative lines (`assign`, `success`, `failure`) need a slot; `box` and `speech` ride on T1 and T8.
+2. Optional hook: Weil and the m04 sergeant. Fallback: no line.
+3. `logRepeat` is for the m05 speech's `repeatEachTurn`.
+4. Trait flavour lines go under the trait name on the operative file, at Established.
+
+**For Jeff:** nothing is open from this pass. The officers' names, the chapter title (The Quarterly Return) and the Carbon Copy payoff are in the build for review.
 
 ---
 
@@ -117,5 +179,6 @@ The player has just been to a retirement party. Retired needs no extra line.
 | 3.5 | Per-route debriefs, partial and failure | `results.*` (Detain and Sanitation differ); `lose[0,1]` |
 | 3.5 | The chapter-end line | `results.chapterLine`; T9 |
 | 6.3 | Names still needed (5 NPCs + 3 officers) | §2.1; `campaign.roster.start[].name` |
-| 6.4 | T1–T10 | `textHooks[]` (§8) |
+| 6.4 | T1–T10 | `textHooks[]` (§8). T2 is replaced (no m00). |
+| (new) | Carbon Copy payoff, photograph | `textHooks` C1–C5, F1 (§9a) |
 | campaign.json | Chapter title, officer names, join lines | `campaign.name`, `campaign.roster.start[]`, `campaign.roster.joins[]` |

@@ -17,7 +17,8 @@ staff = [
      "box": "That isn't my hand. It isn't even my machine. The e drops. That's the Third Floor.",
      "speech": "He's right. One machine. I could tell you which desk."
    },
-   "rankTraitSuggestion": "Former Clerk (Design doc example trait). BGD to confirm."},
+   "trait": {"name": "Former Clerk", "rule": "Paper cards are one risk step better against clerks. (Design doc example trait; BGD's wording.)",
+             "line": "She has stood behind that counter. Her form is the one on top.", "unlockedAt": "Established"}},
   {"id": "STD-S", "name": "Josef Tamm", "code": "TAM", "title": "Intel Officer", "role": "scout",
    "dossier": "TAM. Tamm, J. Intel Officer. Volunteers. Has been asked not to.",
    "bio": "Tamm is the youngest officer on the Third Floor and the only one who asked to be there. He writes a report on every assignment, including those that did not require one, and files each with a covering note asking whether it was useful. None has been answered. He counts exits, remembers faces and would like his own to be remembered. His name is usually misspelled.",
@@ -29,7 +30,8 @@ staff = [
      "box": "Page four. They've spelled it right. Why would they spell it right?",
      "speech": "He said my name properly. Nobody says it properly."
    },
-   "rankTraitSuggestion": "None of the Design doc example traits fits. Flagged for BGD; no trait invented."},
+   "trait": {"name": "Keen", "rule": "Observe Closely rolls one step better, once per mission. (BGD's likely wording; BGD to confirm.)",
+             "line": "He has already looked. He will look again, with enthusiasm.", "unlockedAt": "Established"}},
   {"id": "STD-E", "name": "Konrad Weil", "code": "WEL", "title": "Security Officer", "role": "enforcer",
    "dossier": "WEL. Weil, K. Security Officer. Large. Apologises in advance.",
    "bio": "Weil spent nine years with the transport police at Central Station, where he was known for helping with luggage. He is very large and very mild. People sign things more readily when he stands near them, which he regrets. He apologises before doors and again after them. He does not carry a pen. He has explained that he does not sign things. He stands next to people who sign things.",
@@ -41,10 +43,11 @@ staff = [
      "box": "I don't sign things. I've never signed anything.",
      "speech": "I stood next to all of it."
    },
-   "rankTraitSuggestion": "Unflappable (Design doc example trait). BGD to confirm."},
+   "trait": {"name": "Unflappable", "rule": "Ignores the first Hurt in each mission. (Design doc example trait; BGD's wording.)",
+             "line": "Bruises are noted. He apologises for them.", "unlockedAt": "Established"}},
 ]
 hire_lines = {
-  "HAL": {"box": "A very good likeness of my initials.", "speech": "One should always be thanked by name. It is how they find you.",
+  "HAL": {"box": "A very good likeness of my initials.", "speech": "I did say there was a friend. I did not say he was listening.",
           "refusal": "Will not deploy where detention has been ordered.", "override": "Of course I'll attend. I'd rather it wasn't minuted."},
   "KES": {"join": "I've been sent. I usually am.", "box": "I knock. I don't sign.", "speech": "He taught me to accept the tea, and to finish it.",
           "oldDebtsRefuses": "Kessler finishes his tea. He does not get up.", "oldDebtsActs": "Kessler puts his cup down. 'You taught me to finish it.'"},
@@ -55,7 +58,7 @@ hire_lines = {
 
 campaign = {
   "id": "chapter-1", "name": "The Quarterly Return",
-  "roster": {"start": [{k: s[k] for k in ("id", "name", "code", "title", "dossier", "bio", "voice", "lines", "rankTraitSuggestion")} for s in staff],
+  "roster": {"start": [{k: s[k] for k in ("id", "name", "code", "title", "dossier", "bio", "voice", "lines", "trait")} for s in staff],
              "hireLines": hire_lines,
              "joins": [
                {"index": 0, "before": "m02-wellness-inspection", "line": "Detention has been ordered. The Desk sends a Senior Visiting Officer."},
@@ -67,7 +70,8 @@ campaign = {
     "overrideConfirm": "This is the campaign's only override. It is not reissued.",
     "m02": {"refusal": "Detention has been ordered: Lind, P. Halloway will not attend."},
     "m05": {"refusalOverrideAvailable": "Sanitation is authorised for this assignment. Fennick will not attend. One override remains.",
-            "refusalOverrideSpent": "Sanitation is authorised for this assignment. Fennick will not attend. The override was used at Mill No. 4."}
+            "refusalOverrideSpent": "Sanitation is authorised for this assignment. Fennick will not attend. The override was used at Mill No. 4.",
+            "photographNote": "Her photograph of the dossier is still Leverage on Lenz."}
   },
   "eve": {"m04-lost-property": "A dossier has been handed in at Central Station. The Committee is convening."}
 }
@@ -87,7 +91,7 @@ M["m01-form-14b"] = {
              {"id": "records_cab", "flavour": "Register 9-C. Bottom drawer, under R."},
              {"id": "drask_desk", "flavour": "A pen, a blotter, a calendar still on last month."},
              {"id": "ho_roster", "flavour": "Who stands where, and when he stops."}],
-   "items": [{"id": "register", "flavour": "Register 9-C. The keeper's initials on every page: I.M."}],
+   "items": [{"id": "register", "flavour": "Register 9-C. The keeper's initials on every page: I.M. A carbon sits behind each page, ticked in pencil."}],
    "targets": [
      {"id": "ostrova", "lines": {"intro": "Form 14-B? Window two. This is window two.",
                                   "key": "The flap sticks. Lift, then push. I didn't tell you.",
@@ -165,6 +169,7 @@ M["m02-wellness-inspection"] = {
   {"id": "locker_room", "flavour": "Coats, boots, and a union board with one notice pinned higher than the rest.",
    "props": [{"id": "union_board", "flavour": "Lind, P. Notes for 13:00. First line: Comrades, we owe our good health to the Directorate."}]}],
  "options": {"overrides": {
+   "carbon_copy": {"ok": "One copy to the file. The other by internal post, as always.", "bad": "The copy is queried. The original is not."},
    "e_poison": {"ok": "A restorative tonic is recorded for {target}. No incident is reported at this time.",
                 "bad": "The tonic is declined. The cup is set aside and noted.",
                 "resolve": "A medical incident is recorded at {target}. Attendance is expected."},
@@ -213,7 +218,7 @@ M["m03-warehouse-3"] = {
   {"id": "warehouse3", "flavour": "Crates stencilled with the star-in-gear, stacked to the roof, counted by nobody.",
    "props": [{"id": "crate17", "flavour": "Crate 17. Never opened. Never moved."},
              {"id": "crane", "flavour": "It turns. Nothing is hanging from it. Yet."}],
-   "items": [{"id": "forms17", "flavour": "Completed Forms, Block 7. Stamped DHO. Still warm from the press."}],
+   "items": [{"id": "forms17", "flavour": "Completed Forms, Block 7. Stamped DHO. A carbon is clipped behind, addressed to Ash Row."}],
    "targets": [{"id": "brannock", "lines": {"intro": "The figure? I've got a figure. It's the one they won't like.",
                                              "quiet": "Give it here. I'll sign for optimism. Spell it for me.",
                                              "leverage": "Where did you get that? That's my log."}},
@@ -225,6 +230,7 @@ M["m03-warehouse-3"] = {
                                            "followUp": "Somebody has to read it.",
                                            "detained": "Nyland is detained. His family is told by Tuesday and has a petition by Wednesday."}}]}],
  "options": {"overrides": {
+   "carbon_copy": {"ok": "One copy to the file. The other by internal post, as always.", "bad": "The copy is queried. The original is not."},
    "p_amend": {"ok": "Manifest D-40: optimism, received. Stamped where Varga points.", "bad": "Wrong stamp. Varga sighs. There is a form for that."},
    "e_declare": {"ok": "Brannock is ordered to find the figure. He finds it in his log.", "bad": "Brannock refuses in front of the dockers. The dockers remember."}}},
  "script": [
@@ -276,9 +282,10 @@ M["m04-lost-property"] = {
    {"id": "pickpocket", "text": "Pickpocket. 1 PC is no longer on file."},
    {"id": "platform", "text": "Platform change. The 14:10 boards from the concourse side, briefly."},
    {"id": "package", "text": "Please do not touch the briefcase.", "escalatedText": "The doors are for your protection."},
-   {"id": "blank1", "text": "A gull is entered as cargo.", "note": "Proposed swap: BGD's 'The tannoy tests itself.' is a Civic Centre gazetteer line; this is Dockside's."},
+   {"id": "blank1", "text": "A gull is entered as cargo."},
    {"id": "blank2", "text": "The foghorn is tested. Nobody asked for it."}]},
  "options": {"overrides": {
+   "carbon_copy": {"ok": "One copy to the file. The other by internal post, as always.", "bad": "The copy is queried. The original is not."},
    "p_forge": {"ok": "Claim ticket 4471. It also gets you through the barrier.", "bad": "The ticket is very good. The number is from next year."},
    "p_amend": {"ok": "Claims book: briefcase, brown, collected by owner. The signature in the claimant box is yours.", "bad": "Pohl's pen is chained to Pohl."},
    "e_custody": {"ok": "{target} detained. The foreign desk will notice. Heat +3."}}},
@@ -312,14 +319,17 @@ M["m05-exit-interview"] = {
      {"id": "ivo", "lines": {"intro": "You'll be from the Third Floor. Sit down. Have some cake. I know who you are.",
                               "observed": "He watches the door, the clock and you, in that order.",
                               "quiet": "He folds his notes and puts them in his jacket. Not the coat.",
-                              "affidavit": "I'll sign. Memory is voluntary. So, it turns out, is forgetting."},
+                              "affidavit": "I'll sign. Memory is voluntary. So, it turns out, is forgetting.",
+                              "toHalloway": "Dorian. Eleven years of second copies. You never asked what I did with them."},
       "schedule": [{"index": 0, "log": "Ivo collects his coat. The taxi is outside."},
                    {"index": 1, "log": "The taxi leaves. Ivo is in it."}]},
      {"id": "dorota", "lines": {"intro": "I typed his letters for 20 years. I know which ones he didn't send.",
                                  "quiet": "He wants to go home. Let him go home.",
-                                 "choice": "If you take him tonight, take me as well. I typed it."}},
+                                 "choice": "If you take him tonight, take me as well. I typed it.",
+                                 "toHalloway": "You're the Reception man. The envelopes were camel-coloured. I thought it was the paper."}},
      {"id": "lenz", "lines": {"intro": "The Desk sends its regards. I am the regards.",
                                "leverage": "Lenz looks at the photograph, then at the initials, then at his drink.",
+                               "leverageAbsent": "The photograph arrives without its photographer. Lenz looks at the initials, then at his drink.",
                                "quiet": "Lenz decides the call can wait until Monday."},
       "schedule": [{"index": 0, "log": "Deputy Secretary Lenz goes to the telephone."}]},
      {"id": "guests", "lines": {"intro": "37 years, and he never once lost a file."}}]},
@@ -335,7 +345,7 @@ M["m05-exit-interview"] = {
              {"id": "taxi", "flavour": "Booked: Marek, I. One passenger. One way."}]},
   {"id": "ash_row_archive", "flavour": "The archive after hours. His desk is cleared except for the nameplate.",
    "props": [{"id": "reg_cab", "flavour": "Register 9-C. 37 years, one hand."},
-             {"id": "ivo_desk", "flavour": "I. Marek. Back after the party."}],
+             {"id": "ivo_desk", "flavour": "I. Marek. Back after the party. The in-tray holds one camel-coloured envelope, opened once and resealed."}],
    "items": [{"id": "register", "flavour": "Register 9-C. His initials on every page, until this one."}],
    "targets": [{"id": "duty_clerk", "lines": {"intro": "We're closed. He's at his party. You should be at his party."}}]}],
  "locationDeck": {"cards": [
@@ -344,6 +354,7 @@ M["m05-exit-interview"] = {
    {"id": "press", "text": "Foreign Press Enquiry. A foreign desk has asked after Iris Haldane. Lenz has been told."},
    {"id": "petition", "text": "Family Petition. Nyland's family has written to the Ministry. Copies are circulating."}]},
  "options": {"overrides": {
+   "carbon_copy": {"ok": "One copy to the file. The other by internal post, as always.", "bad": "The copy is queried. The original is not.", "onIvo": "Halloway repeats himself, for the friend. Ivo has this one already. He has it in writing."},
    "p_amend": {"ok": "Register 9-C: Marek, I. Transfer reclassified: deceased, administrative error. In his own register, at his own desk.",
                "bad": "The page is in his hand. Yours does not match it."},
    "e_custody": {"ok": "{target} is detained under the lamp, before the taxi."},
@@ -388,12 +399,13 @@ hooks = [
            page("m03", "pressure", "Warehouse 3. Figure ordered. Requesting officer: {m03.box}."),
            page("m03", "none", "Warehouse 3. Not returned. Requesting officer: to be assigned."),
            {"when": {"crate17": True}, "text": "Crate 17: removed from Warehouse 3. Receipt attached."}],
-   "footer": "Every box in one hand. Countersigned for the Deputy Secretary: L."},
+   "footer": "Every box in one hand. Countersigned for the Deputy Secretary: L. Distribution: file copy; carbon copy, I. Marek, Ash Row."},
   "reactions": "After the pages, each deployed operative whose code appears in any box says their roster 'box' line (campaign.roster).",
   "fallback": "Entries for this quarter are complete. Every box is filled in."},
- {"id": "T2", "mission": "m04-lost-property", "where": "script.read, page one (m00)", "chosenBy": [],
-  "text": "Test assignment, Ash Row. Entered.", "fallback": "Test assignment, Ash Row. Entered.",
-  "note": "m00 is not saved to campaign state (BGD 6.5), so the fixed line ships."},
+ {"id": "T2", "mission": "m04-lost-property", "where": "script.read, page one (replaces the m00 line; m00 is removed)", "chosenBy": [],
+  "text": "Page one. Register 9-C, Ash Row. Kept by I. Marek. Requesting officer: none was required.",
+  "fallback": "Page one. Register 9-C, Ash Row. Kept by I. Marek. Requesting officer: none was required.",
+  "note": "Fixed text, no state. Replaces BGD's 'Test assignment, Ash Row. Entered.', which depended on the removed m00."},
  {"id": "T3", "mission": "all", "where": "results.success.<route> per mission", "chosenBy": ["outcome", "route"],
   "fallback": {"m01-form-14b": "The heating schedule stands. The declaration is on paper.",
                "m02-wellness-inspection": "Mill No. 4's wellness figures have been brought into line.",
@@ -415,7 +427,7 @@ hooks = [
   "fallback": "Form 14-B. Block 7. Completed."},
  {"id": "T8", "mission": "m05-exit-interview", "where": "script.speech (the names)", "chosenBy": ["m01.box", "m02.box", "m03.box", "m04.box"],
   "template": "He thanks {m01.box}, for Block 7. {m02.box}, for the canteen. {m03.box}, for the optimism. {m04.box}, for coming to collect it.",
-  "rule": "Drop any clause whose box is empty. Then the speech quote. Then each deployed named operative says their 'speech' line.",
+  "rule": "Drop any clause whose box is empty. Then the speech quote. Then, if HAL is on the roster, 'He thanks Halloway separately, for the second copies.' Then each deployed named operative says their 'speech' line.",
   "fallback": "He thanks each of you by name."},
  {"id": "T9", "mission": "m05-exit-interview", "where": "chapter end, before the ending line (Commended / Reassigned / Retired)", "chosenBy": ["m05.route", "copyToAnnex", "lenzCalled"],
   "variants": [{"when": {"copyToAnnex": True}, "text": "The Committee has reviewed the quarter, and one copy it was not sent. It has questions for the Third Floor. The Third Floor has referred them to you."},
@@ -433,13 +445,52 @@ hooks = [
                {"target": "ostrova", "when": {"m01.ostrovaKey": True}, "text": "You again. You asked properly last time. The staff door is this one."},
                {"target": "ostrova", "when": {"m01.flapForced": True}, "text": "You again. The counter flap was new."}],
   "fallback": None},
+ {"id": "C1", "mission": "m05-exit-interview", "where": "results addendum, after the route debrief (Carbon Copy payoff)", "chosenBy": ["m05.route", "outcome", "HAL on roster", "sanitationUsed"],
+  "variants": [
+   {"when": {"outcome": "success", "route": "persuasion"}, "text": "Halloway files the affidavit. The second copy goes to Ash Row, out of habit. It is returned: addressee retired."},
+   {"when": {"outcome": "success", "route": "documentation"}, "text": "Halloway sends a carbon of the amended page to Ash Row. The addressee is recorded as deceased. The post is not forwarded."},
+   {"when": {"outcome": "success", "route": "pressure", "sanitationUsed": False}, "text": "Halloway's second copy has no addressee."},
+   {"when": {"outcome": "success", "route": "pressure", "sanitationUsed": True}, "text": "The friend's copy is addressed to no one. It is filed twice."},
+   {"when": {"outcome": "partial"}, "text": "Ivo's carbons leave in his coat, with eleven years of Halloway's second copies. They were always meant to go somewhere."},
+   {"when": {"outcome": "failure"}, "text": "Among the copies in the Annex is every second copy Halloway ever made. The Committee notes that they are very neat."}],
+  "rule": "Append to the route debrief. Shown whenever HAL is on the roster, deployed or not.",
+  "fallback": "No addendum. The route debrief stands."},
+ {"id": "C2", "mission": "m05-exit-interview", "where": "results, Halloway's own line (HAL deployed in m05)", "chosenBy": ["deployed:HAL", "m05.route", "outcome", "sanitationUsed"],
+  "variants": [
+   {"when": {"outcome": "success", "route": "persuasion"}, "text": "Halloway: 'He never once wrote back. I took that for discretion.'"},
+   {"when": {"outcome": "success", "route": "documentation"}, "text": "Halloway: 'Deceased. In his own hand, nearly.'"},
+   {"when": {"outcome": "success", "route": "pressure", "sanitationUsed": False}, "text": "Halloway offers Ivo a copy of the order. Ivo declines. It is the first thing he has declined."},
+   {"when": {"outcome": "success", "route": "pressure", "sanitationUsed": True}, "text": "Halloway files the order. One for the file. There is no one for the other."},
+   {"when": {"outcome": "partial"}, "text": "Halloway: 'Keep them dry.'"},
+   {"when": {"outcome": "failure"}, "text": "Halloway: 'There was always going to be a friend.'"}],
+  "fallback": "No line."},
+ {"id": "C3", "mission": "m05-exit-interview", "where": "targets ivo and dorota (opening line), items.ivo_copy (on pick-up), script.speech (T8 clause)", "chosenBy": ["deployed:HAL (ivo, dorota)", "HAL on roster (ivo_copy, T8)"],
+  "variants": [
+   {"target": "ivo", "when": {"deployed": "HAL"}, "text": "Dorian. Eleven years of second copies. You never asked what I did with them."},
+   {"target": "dorota", "when": {"deployed": "HAL"}, "text": "You're the Reception man. The envelopes were camel-coloured. I thought it was the paper."},
+   {"target": "ivo_copy", "when": {"HAL": "on roster"}, "text": "Carbon copies, Ash Row. Underneath this quarter's orders: eleven years of second copies, tied with string. The top one is Halloway's."}],
+  "fallback": "No line. Ivo and Dorota use their normal opening lines; ivo_copy keeps its base flavour."},
+ {"id": "C4", "mission": "m02 to m05", "where": "options.overrides.carbon_copy (the card's result log)", "chosenBy": ["option carbon_copy", "target ivo or dorota (m05 only)"],
+  "variants": [
+   {"when": {"outcome": "ok"}, "text": "One copy to the file. The other by internal post, as always."},
+   {"when": {"outcome": "bad"}, "text": "The copy is queried. The original is not."},
+   {"when": {"outcome": "ok", "mission": "m05", "target": "ivo|dorota"}, "text": "Halloway repeats himself, for the friend. Ivo has this one already. He has it in writing."}],
+  "fallback": "The card's own flavour: One for the file, one for the friend."},
+ {"id": "C5", "mission": "m04-lost-property", "where": "reaction after script.read (HAL deployed in m04)", "chosenBy": ["deployed:HAL", "dossierRead"],
+  "text": "Halloway reads the distribution line twice. He puts the page back as he found it.",
+  "fallback": "No line. The distribution line itself is fixed text in the dossier footer (T1)."},
+ {"id": "F1", "mission": "m05-exit-interview", "where": "Staff Office m05 text; targets.lenz.lines (Leverage)", "chosenBy": ["leverage.photographLenz (campaign flag)", "deployed:FEN"],
+  "variants": [
+   {"target": "staffOffice", "when": {"photograph": True, "FEN refuses": True}, "text": "Append to the Sanitation notice: Her photograph of the dossier is still Leverage on Lenz."},
+   {"target": "lenz", "when": {"photograph": True, "FEN not deployed": True}, "text": "The photograph arrives without its photographer. Lenz looks at the initials, then at his drink."}],
+  "fallback": "Notice without the extra sentence; Lenz uses lines.leverage."},
 ]
 
 out = {
  "schema": "narrative-overlay-1",
  "status": "For the build (Jeff approved, 6 Dec 2026). Narrative Writer Bot, NWB-5. Text only: no rules, numbers or ids are changed.",
  "mirrors": "design/mission-data-proposal/*.json (BGD, provisional until Code Monkey 1's format lands)",
- "merge": "Arrays of objects merge by 'id' (locations, targets, props, items, script, deck cards). schedule[] and lose[] merge by 'index'. A 'name' here replaces BGD's [NWB] placeholder name. New keys added by this file: briefing.notice, flavour (location/prop/item), lines (target), fullName, logRepeat (m05 speech), escalatedText (m04 package), script.photo.log, consequenceText, textHooks.",
+ "merge": "Arrays of objects merge by 'id' (locations, targets, props, items, script, deck cards). schedule[] and lose[] merge by 'index'. A 'name' here replaces BGD's [NWB] placeholder name. New keys added by this file: briefing.notice, flavour (location/prop/item), lines (target), fullName, logRepeat (m05 speech), escalatedText (m04 package), script.photo.log, consequenceText, textHooks (T1–T10, C1–C5, F1), roster.start[].trait, campaign.staffOffice.m05.photographNote, targets[].lines.toHalloway / leverageAbsent, options.overrides.carbon_copy.",
  "conventions": {"placeholders": "{target} = target display name (existing). {mNN.box} = display code of the operative in that mission's box.",
                  "style": "ui-string-pass-01 ruleset: sentence case, no exclamation marks or ellipses, numerals for 10+, turns and percentages.",
                  "quotes": "Speech inside log lines uses straight single quotes, as BGD's data does. NPC 'lines' carry no quotation marks; the panel frames them."},

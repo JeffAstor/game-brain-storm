@@ -55,7 +55,7 @@ for i, (mid, m) in enumerate(N['missions'].items(), 1):
     w(f"| Partial | {m['results']['partial']} |\n| Failure | {m['results']['failure']} |")
     for l in m['lose']: w(f"| `lose[{l['index']}]` ({l['type']}) | {l['text']} |")
     if 'chapterLine' in m['results']: w(f"| Chapter line | {m['results']['chapterLine']} |")
-w("\n---\n\n## 8. The ten state hooks (`textHooks`), each with its fallback\n")
+w("\n---\n\n## 8. The state hooks (`textHooks`): T1–T10, the Carbon Copy hooks C1–C5 and F1, each with its fallback\n")
 for h in N['textHooks']:
     w(f"### {h['id']}: {h['where']} ({h['mission']})\n")
     w(f"- **Chosen by:** {', '.join('`'+c+'`' for c in h['chosenBy']) or 'nothing (fixed)'}")

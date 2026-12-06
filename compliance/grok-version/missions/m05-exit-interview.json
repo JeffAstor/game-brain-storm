@@ -3,7 +3,7 @@
  "status": "PROPOSAL (Board-game-designer, mission-redesign-01, 6 Dec 2026)",
  "id": "m05-exit-interview",
  "name": "Exit Interview",
- "classification": "Internal – Policy Alignment Section",
+ "classification": "Internal \u2013 Policy Alignment Section",
  "district": "civic",
  "campaign": {
   "order": 5,
@@ -29,7 +29,7 @@
   "minutesPerTurn": 15
  },
  "economy": {
-  "source": "economy-audit-01 §2 (proposal)",
+  "source": "economy-audit-01 \u00a72 (proposal)",
   "wagesFrom": "tuning.wages (unchanged)",
   "minBudget": 5,
   "suggested": "max(0, min(12, wallet - wages, 6 + loadout PC))",
@@ -93,7 +93,7 @@
   "affidavit": false,
   "reclassified": false,
   "coatSearched": false,
-  "lenzCalled": false
+  "m05.lenzCalled": false
  },
  "locations": [
   {
@@ -495,16 +495,19 @@
   },
   {
    "id": "ash_row_archive",
-   "name": "Records Office, Ash Row – the Archive",
+   "name": "Records Office, Ash Row \u2013 the Archive",
    "purpose": "Documentation: Register 9-C. Ivo's empty desk. Two turns from the club.",
    "board": {
     "cols": 7,
     "rows": 5,
     "walls": "perimeter",
     "tileset": "ash_row_archive",
-    "image": "assets/maps/{mission}/ash_row_archive.jpg",
-    "note": "The m00 archive board, reused: cabinets north, Ivo's cleared desk centre, duty clerk at the door.",
-    "blocked": []
+    "image": "assets/boards/ash-row-archive.jpg",
+    "note": "Ash Row archive. The shared archive board: cabinets north, Ivo's desk centre, duty clerk at the door.",
+    "blocked": [],
+    "tiles": [
+     "assets/tiles/tile_floor_office.png"
+    ]
    },
    "alert": {
     "start": 0
@@ -748,7 +751,7 @@
      }
     ]
    },
-   "setFlag": "lenzCalled",
+   "setFlag": "m05.lenzCalled",
    "heat": 1,
    "bucket": "paperTrail",
    "log": "[NWB] Lenz reports officer initiative."
@@ -834,7 +837,7 @@
     "when": {
      "outcome": "failure"
     },
-    "flag": "copyToAnnex",
+    "flag": "m05.copyToAnnex",
     "heat": 2,
     "bucket": "exposure"
    },
