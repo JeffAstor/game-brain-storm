@@ -25,7 +25,8 @@ function pips(n) {
 }
 
 export function mount(root, ctx) {
-  if (!ctx.campaign || !ctx.campaign.id) ctx.campaign = C.createCampaign();
+  if (!ctx.campaign || ctx.campaign.kind !== 'chapter') ctx.campaign = C.createCampaign();
+  C.bindForced(ctx.campaign, ctx.missions);
   const camp = ctx.campaign;
   let selected = camp.where;
 

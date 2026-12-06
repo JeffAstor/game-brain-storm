@@ -1,0 +1,867 @@
+{
+ "schema": 2,
+ "status": "PROPOSAL (Board-game-designer, mission-redesign-01, 6 Dec 2026)",
+ "id": "m02-wellness-inspection",
+ "name": "The Annual Wellness Inspection",
+ "classification": "Internal – Policy Alignment Section",
+ "district": "tenement",
+ "campaign": {
+  "order": 2,
+  "directed": true,
+  "reads": [
+   "m01.route",
+   "protest.heating"
+  ]
+ },
+ "turnLimit": 7,
+ "clock": {
+  "start": "11:00",
+  "minutesPerTurn": 20
+ },
+ "economy": {
+  "source": "economy-audit-01 §2 (proposal)",
+  "wagesFrom": "tuning.wages (unchanged)",
+  "minBudget": 5,
+  "suggested": "max(0, min(12, wallet - wages, 6 + loadout PC))",
+  "loan": {
+   "pc": 2,
+   "heat": 2,
+   "heatLabel": "Interest",
+   "offeredWhen": "wallet - wages < minBudget",
+   "perDeploy": 1
+  },
+  "directedFallback": {
+   "offeredWhen": "no legal squad deploys normally even with the loan",
+   "wages": 0,
+   "budget": 5,
+   "heat": 2,
+   "fee": 0,
+   "routePayout": "halved, round down",
+   "unspentReturned": false
+  },
+  "fee": {
+   "success": 6,
+   "partial": 2,
+   "failure": 0
+  },
+  "routePayout": "tuning.routePayout (unchanged: persuasion +4; documentation +3, -1 Heat; pressure +5, +2 Heat)",
+  "failureHeat": 1
+ },
+ "squad": {
+  "size": 2,
+  "pool": "roster",
+  "required": [],
+  "detentionOrdered": true,
+  "detentionTarget": "petra",
+  "sanitation": false,
+  "refusalOverride": {
+   "pc": 2,
+   "oncePerCampaign": true
+  },
+  "startLocation": "loom_floor",
+  "startCells": [
+   [
+    0,
+    5
+   ],
+   [
+    1,
+    5
+   ]
+  ]
+ },
+ "publicOrder": {
+  "fromUnrest": true
+ },
+ "flags": {
+  "hygieneFiled": false,
+  "speechGiven": false,
+  "speechPostponed": false,
+  "notesRead": false,
+  "thanked": false
+ },
+ "locations": [
+  {
+   "id": "loom_floor",
+   "name": "Loom floor and foreman's booth",
+   "purpose": "The junction. The foreman watches it from the booth. The time clock tells you who is who.",
+   "board": {
+    "cols": 8,
+    "rows": 6,
+    "walls": "perimeter",
+    "tileset": "loom_floor",
+    "image": "assets/maps/{mission}/loom_floor.jpg",
+    "note": "Loom rows (rows 1 and 3) block sight east-west; booth on a 2x2 raised tile NE.",
+    "blocked": [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      3,
+      1
+     ],
+     [
+      4,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      3
+     ]
+    ]
+   },
+   "alert": {
+    "start": 0
+   },
+   "fog": "visible",
+   "targets": [
+    {
+     "id": "foreman",
+     "name": "[NWB] Mill foreman",
+     "kind": "clerk",
+     "compliance": {
+      "start": 45
+     },
+     "resolve": "M",
+     "resolveKnown": false,
+     "tags": [
+      "Management"
+     ],
+     "cell": [
+      6,
+      1
+     ],
+     "behaviour": {
+      "watch": {
+       "radius": 3
+      }
+     },
+     "quietAt": 60
+    }
+   ],
+   "props": [
+    {
+     "id": "time_clock",
+     "prop": "time_clock",
+     "name": "Time clock",
+     "cell": [
+      0,
+      3
+     ],
+     "use": "Read the time cards: puts Petra and both worker tables on file (Resolve known) before you reach the canteen.",
+     "reveals": [
+      "petra",
+      "table_a",
+      "table_b"
+     ]
+    },
+    {
+     "id": "booth",
+     "prop": "foreman_booth",
+     "name": "Foreman's booth",
+     "cell": [
+      6,
+      0
+     ],
+     "use": "Raised: the foreman's watch covers the loom floor. Talk him to 60% and he stops watching.",
+     "interact": null,
+     "blocksMove": true
+    }
+   ],
+   "items": [],
+   "exits": [
+    {
+     "id": "lf_to_canteen",
+     "cell": [
+      7,
+      5
+     ],
+     "to": "canteen",
+     "toCell": [
+      0,
+      5
+     ],
+     "turns": 1
+    },
+    {
+     "id": "lf_to_lockers",
+     "cell": [
+      0,
+      0
+     ],
+     "to": "locker_room",
+     "toCell": [
+      0,
+      4
+     ],
+     "turns": 1
+    },
+    {
+     "id": "lf_to_kitchen",
+     "cell": [
+      7,
+      3
+     ],
+     "to": "kitchen",
+     "toCell": [
+      0,
+      4
+     ],
+     "turns": 1
+    }
+   ]
+  },
+  {
+   "id": "canteen",
+   "name": "The canteen",
+   "purpose": "Persuasion: the canteen vote. Petra speaks here on turn 5.",
+   "board": {
+    "cols": 9,
+    "rows": 6,
+    "walls": "perimeter",
+    "tileset": "canteen",
+    "image": "assets/maps/{mission}/canteen.jpg",
+    "note": "Two long tables (rows 2 and 4). Serving hatch on the north wall to the kitchen. Side door west to the locker room.",
+    "blocked": []
+   },
+   "alert": {
+    "start": 0
+   },
+   "fog": "visible",
+   "targets": [
+    {
+     "id": "table_a",
+     "name": "Workers, table A",
+     "kind": "group",
+     "compliance": {
+      "start": 30
+     },
+     "resolve": "L",
+     "resolveKnown": false,
+     "tags": [
+      "Union"
+     ],
+     "cell": [
+      3,
+      2
+     ]
+    },
+    {
+     "id": "table_b",
+     "name": "Workers, table B",
+     "kind": "group",
+     "compliance": {
+      "start": 30
+     },
+     "resolve": "M",
+     "resolveKnown": false,
+     "tags": [
+      "Union"
+     ],
+     "cell": [
+      6,
+      4
+     ]
+    },
+    {
+     "id": "petra",
+     "name": "Petra Lind",
+     "kind": "organiser",
+     "compliance": {
+      "start": 15
+     },
+     "resolve": "H",
+     "resolveKnown": false,
+     "tags": [
+      "Union"
+     ],
+     "cell": null,
+     "influence": 3,
+     "schedule": [
+      {
+       "turn": 2,
+       "location": "canteen",
+       "cell": [
+        4,
+        3
+       ],
+       "log": "[NWB] The lunch bell. Petra takes the end of table A."
+      }
+     ],
+     "behaviour": {
+      "undermine": {
+       "target": "table_b",
+       "comp": -9
+      }
+     }
+    },
+    {
+     "id": "vey",
+     "name": "Hanna Vey",
+     "kind": "organiser",
+     "compliance": {
+      "start": 25
+     },
+     "resolve": "M",
+     "resolveKnown": false,
+     "tags": [
+      "Tenants",
+      "Union"
+     ],
+     "cell": [
+      2,
+      2
+     ],
+     "influence": 2,
+     "recurring": "m01",
+     "startFrom": {
+      "m01.route": {
+       "persuasion": {
+        "compliance": 60,
+        "note": "She signed. She is an ally: quiet, and a Union/Tenants bridge for Carbon Copy."
+       },
+       "documentation": {
+        "compliance": 25
+       },
+       "pressure": {
+        "compliance": 10,
+        "influence": 3,
+        "behaviour": {
+         "undermine": {
+          "target": "table_a",
+          "comp": -8
+         }
+        }
+       },
+       "failure": {
+        "compliance": 10,
+        "influence": 3
+       }
+      }
+     },
+     "quietAt": 50
+    },
+    {
+     "id": "watchman",
+     "name": "Mill watchman",
+     "kind": "guard",
+     "compliance": {
+      "start": 60
+     },
+     "resolve": "M",
+     "resolveKnown": false,
+     "tags": [
+      "Security"
+     ],
+     "cell": [
+      8,
+      2
+     ],
+     "behaviour": {
+      "patrol": [
+       [
+        8,
+        2
+       ],
+       [
+        8,
+        4
+       ]
+      ],
+      "watch": {
+       "radius": 2
+      }
+     }
+    }
+   ],
+   "props": [
+    {
+     "id": "tannoy",
+     "prop": "intercom",
+     "name": "Tannoy",
+     "cell": [
+      8,
+      0
+     ],
+     "use": "Scenery with a job: carries the turn-3 announcement (the twist) to every location.",
+     "interact": null
+    }
+   ],
+   "items": [],
+   "exits": [
+    {
+     "id": "ca_to_lf",
+     "cell": [
+      0,
+      5
+     ],
+     "to": "loom_floor",
+     "toCell": [
+      7,
+      5
+     ],
+     "turns": 1
+    },
+    {
+     "id": "ca_to_kitchen",
+     "cell": [
+      4,
+      0
+     ],
+     "to": "kitchen",
+     "toCell": [
+      3,
+      4
+     ],
+     "turns": 1,
+     "note": "Serving hatch. Arriving through it is covert: +1 Alert if the watchman sees it."
+    },
+    {
+     "id": "ca_to_lockers",
+     "cell": [
+      0,
+      1
+     ],
+     "to": "locker_room",
+     "toCell": [
+      5,
+      1
+     ],
+     "turns": 1,
+     "state": "locked",
+     "requires": {
+      "anyOf": [
+       "s_pick",
+       "e_force",
+       "back_channels",
+       "unlocked"
+      ]
+     },
+     "note": "Side door. Locked from the canteen side; open from the locker room side."
+    }
+   ]
+  },
+  {
+   "id": "kitchen",
+   "name": "The kitchen",
+   "purpose": "Documentation (the cook) and the soup. The soup is served on turn 3.",
+   "board": {
+    "cols": 6,
+    "rows": 5,
+    "walls": "perimeter",
+    "tileset": "kitchen",
+    "image": "assets/maps/{mission}/kitchen.jpg",
+    "note": "Range along the north wall, cauldron centre, clipboard by the door.",
+    "blocked": []
+   },
+   "alert": {
+    "start": 0
+   },
+   "fog": "visible",
+   "targets": [
+    {
+     "id": "rusk",
+     "name": "Bea Rusk",
+     "kind": "clerk",
+     "compliance": {
+      "start": 50
+     },
+     "resolve": "L",
+     "resolveKnown": false,
+     "tags": [
+      "Kitchen",
+      "Gossip"
+     ],
+     "cell": [
+      2,
+      1
+     ]
+    }
+   ],
+   "props": [
+    {
+     "id": "cauldron",
+     "prop": "soup_cauldron",
+     "name": "Soup cauldron",
+     "cell": [
+      2,
+      3
+     ],
+     "use": "Food prop for Administer Restorative Tonic until the soup is served (end of turn 2). After that it is scenery.",
+     "interact": "food"
+    },
+    {
+     "id": "clipboard",
+     "prop": "document_stack",
+     "name": "Canteen Requisition 7",
+     "cell": [
+      5,
+      3
+     ],
+     "use": "Search: Requisition 7 (Leverage on Rusk: the stew is short-weight). Makes the hygiene report a step safer and ignores her Resolve."
+    }
+   ],
+   "items": [
+    {
+     "id": "req7",
+     "name": "Canteen Requisition 7",
+     "in": "clipboard",
+     "leverageOn": "rusk",
+     "use": "Leverage on Bea Rusk for the hygiene report."
+    }
+   ],
+   "exits": [
+    {
+     "id": "ki_to_lf",
+     "cell": [
+      0,
+      4
+     ],
+     "to": "loom_floor",
+     "toCell": [
+      7,
+      3
+     ],
+     "turns": 1
+    },
+    {
+     "id": "ki_to_canteen",
+     "cell": [
+      3,
+      4
+     ],
+     "to": "canteen",
+     "toCell": [
+      4,
+      0
+     ],
+     "turns": 1
+    }
+   ]
+  },
+  {
+   "id": "locker_room",
+   "name": "Locker room and union board",
+   "purpose": "Information: Petra's speech notes. The quiet way into the canteen.",
+   "board": {
+    "cols": 6,
+    "rows": 5,
+    "walls": "perimeter",
+    "tileset": "locker_room",
+    "image": "assets/maps/{mission}/locker_room.jpg",
+    "note": "Lockers along both walls (scenery), union board on the east wall, side door NE to the canteen.",
+    "blocked": [
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      2,
+      4
+     ],
+     [
+      3,
+      4
+     ]
+    ]
+   },
+   "alert": {
+    "start": 0
+   },
+   "fog": "visible",
+   "targets": [],
+   "props": [
+    {
+     "id": "union_board",
+     "prop": "notice_board",
+     "name": "Union board",
+     "cell": [
+      5,
+      2
+     ],
+     "use": "Read: Petra's notes. Sets notesRead (the twist, early) and puts Petra on file. (Fennick is not on staff yet in m02, so there is no photograph here.)",
+     "reveals": [
+      "petra"
+     ],
+     "setsFlag": "notesRead"
+    }
+   ],
+   "items": [],
+   "exits": [
+    {
+     "id": "lo_to_lf",
+     "cell": [
+      0,
+      4
+     ],
+     "to": "loom_floor",
+     "toCell": [
+      0,
+      0
+     ],
+     "turns": 1
+    },
+    {
+     "id": "lo_to_canteen",
+     "cell": [
+      5,
+      1
+     ],
+     "to": "canteen",
+     "toCell": [
+      0,
+      1
+     ],
+     "turns": 1,
+     "note": "Side door. Opens from this side; arrival in the canteen is unseen unless the watchman is within 2."
+    }
+   ]
+  }
+ ],
+ "mapView": {
+  "image": "assets/maps/m02/mill-map.jpg",
+  "nodes": {
+   "loom_floor": [
+    0.3,
+    0.55
+   ],
+   "canteen": [
+    0.72,
+    0.55
+   ],
+   "kitchen": [
+    0.75,
+    0.2
+   ],
+   "locker_room": [
+    0.25,
+    0.2
+   ]
+  }
+ },
+ "options": {
+  "available": [
+   "t_present",
+   "t_stipend",
+   "t_cite",
+   "t_reassure",
+   "p_counter",
+   "p_hygiene",
+   "e_presence",
+   "e_cite",
+   "e_force",
+   "e_custody",
+   "e_poison",
+   "s_observe",
+   "s_copy",
+   "s_pick",
+   "s_radio",
+   "x_read",
+   "x_search",
+   "x_observe",
+   "x_talk",
+   "x_assist",
+   "carbon_copy",
+   "back_channels"
+  ],
+  "overrides": {
+   "e_poison": {
+    "requires": {
+     "adjacentPropInteract": "food",
+     "beforeTurn": 3
+    },
+    "delayedTarget": "petra"
+   },
+   "e_cite": {
+    "atTurn5OnPetra": {
+     "setFlag": "speechPostponed"
+    }
+   }
+  }
+ },
+ "script": [
+  {
+   "id": "bell",
+   "turn": 2,
+   "log": "[NWB] The lunch bell. The canteen fills."
+  },
+  {
+   "id": "soup",
+   "turn": 3,
+   "propOff": "cauldron",
+   "log": "[NWB] The soup is served."
+  },
+  {
+   "id": "tannoy",
+   "turn": 3,
+   "allLocations": true,
+   "setFlag": "twistPublic",
+   "log": "[NWB] TWIST (tannoy): Comrade Lind will deliver the vote of thanks to the Directorate at 13:00."
+  },
+  {
+   "id": "speech",
+   "turn": 5,
+   "location": "canteen",
+   "unless": {
+    "anyOf": [
+     {
+      "targetRemoved": "petra"
+     },
+     {
+      "flag": "speechPostponed"
+     }
+    ]
+   },
+   "setFlag": "speechGiven",
+   "compliance": [
+    {
+     "tag": "Union",
+     "delta": 15
+    }
+   ],
+   "log": "[NWB] The vote of thanks. The canteen applauds the Directorate."
+  },
+  {
+   "id": "shift",
+   "turn": 7,
+   "log": "[NWB] Shift change."
+  }
+ ],
+ "win": [
+  {
+   "type": "anyOf",
+   "of": [
+    {
+     "route": "persuasion",
+     "type": "allOf",
+     "of": [
+      {
+       "type": "targetCompliance",
+       "target": "petra",
+       "atLeast": 50
+      },
+      {
+       "type": "targetCompliance",
+       "target": "table_a",
+       "atLeast": 50
+      },
+      {
+       "type": "targetCompliance",
+       "target": "table_b",
+       "atLeast": 50
+      }
+     ],
+     "text": "The canteen votes to report its wellness accurately."
+    },
+    {
+     "route": "documentation",
+     "type": "flag",
+     "flag": "hygieneFiled",
+     "text": "Bea Rusk has signed the hygiene report."
+    },
+    {
+     "route": "pressure",
+     "type": "targetRemoved",
+     "target": "petra",
+     "beforeTurn": 5,
+     "text": "Petra Lind is not in the canteen."
+    }
+   ]
+  }
+ ],
+ "partial": [
+  {
+   "type": "flag",
+   "flag": "speechPostponed",
+   "text": "The vote of thanks is postponed."
+  }
+ ],
+ "lose": [
+  {
+   "type": "turnsExhausted",
+   "text": "[NWB] loss line per mission"
+  },
+  {
+   "type": "pcAtMost",
+   "value": 0,
+   "cause": "penalty",
+   "text": "The Regional Security Office has assumed responsibility for the file."
+  },
+  {
+   "type": "publicOrderAtMost",
+   "value": 0,
+   "text": "The Regional Security Office has assumed responsibility for the file."
+  }
+ ],
+ "carry": {
+  "writes": [
+   {
+    "flag": "m02.route",
+    "value": "route"
+   },
+   {
+    "flag": "m02.box",
+    "value": "operativeWhoCompleted"
+   },
+   {
+    "when": {
+     "flag": "speechGiven"
+    },
+    "heat": 2,
+    "bucket": "exposure",
+    "label": "The bulletin prints the thanks."
+   },
+   {
+    "when": {
+     "poisonUsed": true
+    },
+    "consequence": "ward",
+    "alsoSeedsM05": "unanswered"
+   },
+   {
+    "when": {
+     "refusalOverrideUsed": true
+    },
+    "campaignFlag": "refusalOverrideUsed"
+   }
+  ]
+ },
+ "results": {
+  "success": {
+   "persuasion": "[NWB]",
+   "documentation": "[NWB]",
+   "pressure": "[NWB] (Detain and Poison lines differ)"
+  },
+  "partial": "[NWB]",
+  "failure": "[NWB]"
+ }
+}

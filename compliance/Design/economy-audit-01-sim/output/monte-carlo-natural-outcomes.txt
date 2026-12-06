@@ -1,0 +1,24 @@
+
+== MC BEFORE N=120
+chapter/normal   {"runs":120,"softLocked":42,"deploys<4PC budget":99,"directed":0,"loans":44,"winRate":0.75,"startMedian":{"m03":21,"m04":16,"m05":11},"startP10":{"m03":21,"m04":7,"m05":8}}
+chapter/weak     {"runs":120,"softLocked":88,"deploys<4PC budget":32,"directed":0,"loans":0,"winRate":0.48,"startMedian":{"m03":21,"m04":16,"m05":10},"startP10":{"m03":21,"m04":16,"m05":10}}
+chapter/strong   {"runs":120,"softLocked":40,"deploys<4PC budget":94,"directed":0,"loans":34,"winRate":0.73,"startMedian":{"m03":21,"m04":16,"m05":11},"startP10":{"m03":21,"m04":8,"m05":10}}
+ladder/normal    {"runs":120,"softLocked":120,"deploys<4PC budget":55,"directed":0,"loans":17,"winRate":0.72,"startMedian":{"m01":20,"m02":19,"m03":12,"m04":7},"startP10":{"m01":20,"m02":19,"m03":11,"m04":7}}
+ladder/weak      {"runs":120,"softLocked":120,"deploys<4PC budget":97,"directed":0,"loans":3,"winRate":0.78,"startMedian":{"m01":20,"m02":19,"m03":11},"startP10":{"m01":20,"m02":19,"m03":10}}
+ladder/strong    {"runs":120,"softLocked":120,"deploys<4PC budget":71,"directed":0,"loans":21,"winRate":0.82,"startMedian":{"m01":20,"m02":19,"m03":11,"m04":7},"startP10":{"m01":20,"m02":19,"m03":10,"m04":7}}
+
+== MC AFTER N=120
+chapter/normal   {"runs":120,"softLocked":0,"deploys<4PC budget":0,"directed":52,"loans":0,"winRate":0.8,"startMedian":{"m03":23,"m04":24,"m05":23},"startP10":{"m03":23,"m04":9,"m05":8}}
+chapter/weak     {"runs":120,"softLocked":0,"deploys<4PC budget":0,"directed":128,"loans":0,"winRate":0.53,"startMedian":{"m03":23,"m04":24,"m05":7},"startP10":{"m03":23,"m04":8,"m05":7}}
+chapter/strong   {"runs":120,"softLocked":0,"deploys<4PC budget":0,"directed":38,"loans":0,"winRate":0.84,"startMedian":{"m03":23,"m04":24,"m05":25},"startP10":{"m03":23,"m04":10,"m05":11}}
+ladder/normal    {"runs":120,"softLocked":0,"deploys<4PC budget":0,"directed":143,"loans":49,"winRate":0.75,"startMedian":{"m01":20,"m02":25,"m03":23,"m04":12,"m05":12},"startP10":{"m01":20,"m02":25,"m03":10,"m04":10,"m05":0}}
+ladder/weak      {"runs":120,"softLocked":0,"deploys<4PC budget":0,"directed":94,"loans":15,"winRate":0.81,"startMedian":{"m01":20,"m02":25,"m03":23,"m04":22,"m05":14},"startP10":{"m01":20,"m02":25,"m03":9,"m04":10,"m05":7}}
+ladder/strong    {"runs":120,"softLocked":0,"deploys<4PC budget":0,"directed":100,"loans":10,"winRate":0.82,"startMedian":{"m01":20,"m02":25,"m03":23,"m04":22,"m05":15},"startP10":{"m01":20,"m02":25,"m03":9,"m04":10,"m05":9}}
+
+== MC AFTER + levyFloor 5 N=120
+chapter/normal   {"runs":120,"softLocked":0,"deploys<4PC budget":0,"directed":52,"loans":0,"winRate":0.8,"startMedian":{"m03":23,"m04":24,"m05":23},"startP10":{"m03":23,"m04":9,"m05":8}}
+chapter/weak     {"runs":120,"softLocked":0,"deploys<4PC budget":0,"directed":128,"loans":0,"winRate":0.53,"startMedian":{"m03":23,"m04":24,"m05":7},"startP10":{"m03":23,"m04":8,"m05":7}}
+chapter/strong   {"runs":120,"softLocked":0,"deploys<4PC budget":0,"directed":38,"loans":0,"winRate":0.84,"startMedian":{"m03":23,"m04":24,"m05":25},"startP10":{"m03":23,"m04":10,"m05":11}}
+ladder/normal    {"runs":120,"softLocked":0,"deploys<4PC budget":0,"directed":143,"loans":49,"winRate":0.75,"startMedian":{"m01":20,"m02":25,"m03":23,"m04":12,"m05":12},"startP10":{"m01":20,"m02":25,"m03":10,"m04":10,"m05":0}}
+ladder/weak      {"runs":120,"softLocked":0,"deploys<4PC budget":0,"directed":94,"loans":15,"winRate":0.81,"startMedian":{"m01":20,"m02":25,"m03":23,"m04":22,"m05":14},"startP10":{"m01":20,"m02":25,"m03":9,"m04":10,"m05":7}}
+ladder/strong    {"runs":120,"softLocked":0,"deploys<4PC budget":0,"directed":100,"loans":10,"winRate":0.82,"startMedian":{"m01":20,"m02":25,"m03":23,"m04":22,"m05":15},"startP10":{"m01":20,"m02":25,"m03":9,"m04":10,"m05":9}}

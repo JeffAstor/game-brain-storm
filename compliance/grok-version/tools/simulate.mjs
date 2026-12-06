@@ -288,8 +288,8 @@ export function playOnce(mission, catalog, props, squad, route, seed, trace) {
   return { win: s.outcome.result === 'win', route: s.outcome.route, reason: s.outcome.reason, turn: s.turn, pc: s.pc, po: s.po };
 }
 
-export function simulate({ games = 1000, missionFile = 'm00-test-notice.json' } = {}) {
-  const mission = J('missions/' + missionFile), catalog = J('missions/options.json'), props = J('data/props.json').props;
+export function simulate({ games = 1000, missionFile = 'tests/fixtures/m00-test-notice.json' } = {}) {
+  const mission = J(missionFile), catalog = J('missions/options.json'), props = J('data/props.json').props;
   const pool = mission.squad.pool, rows = [];
   const kit = kitFor(mission);
   for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) {

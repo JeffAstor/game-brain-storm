@@ -42,7 +42,13 @@ export function worldMp(op, base = 2) {
 }
 
 /** Halloway refuses detention orders. Fennick refuses sanitation. Override is once per campaign. */
-export function refusalFor(operative, mission, campaign = {}) {
+export function refusalFor(operative, mission = {}, campaign = {}) {
+  for (const r of mission.refusals || []) {
+    const match = (r.hired && operative.hired === r.hired) || (r.id && operative.id === r.id) || (r.role && operative.role === r.role);
+    if (!match) continue;
+    if (r.when && !mission[r.when]) continue;
+    return { refused: true, line: r.line, flavour: r.flavour || '', hired: operative.hired };
+  }
   const who = operative.hired && TUNING.roster[operative.hired];
   if (!who || !who.refusal) return { refused: false };
   const hit = (who.refusal === 'detention' && mission.detentionOrdered) || (who.refusal === 'sanitation' && mission.sanitation);
@@ -57,8 +63,9 @@ export function applyRefusalOverride(campaign) {
 
 export function chapterEnding({ quotaMet, heat, lostInquiries = 0 }) {
   const lines = TUNING.chapters.lines;
-  if (!quotaMet && (heat >= 8 || lostInquiries >= 2)) return { id: 'retired', line: lines.retired };
-  if (quotaMet && heat <= 7) return { id: 'commended', line: lines.commended };
+  const band = TUNING.chapters.heat;
+  if ((lostInquiries | 0) >= band.lostInquiriesRetired || (!quotaMet && heat >= band.retiredAtLeast)) return { id: 'retired', line: lines.retired };
+  if (quotaMet && heat <= band.commendedAtMost) return { id: 'commended', line: lines.commended };
   return { id: 'reassigned', line: lines.reassigned };
 }
 
@@ -72,11 +79,15 @@ export function protestRider(cardId, unrest) {
 /**
  * Add Heat, then apply the daily gain cap and the day guard.
  * If the day started below 8, the result cannot pass 9.
+ * `gainedToday` is Heat already added today, so a later gain cannot slip past the cap.
+ * A negative gain is ignored. Heat that falls uses `reduceHeat`.
  */
-export function applyHeatGain(heat, gain, { dayStartHeat = heat } = {}) {
+export function applyHeatGain(heat, gain, { dayStartHeat = heat, gainedToday = 0 } = {}) {
   const t = TUNING.heat;
+  const already = Math.max(0, gainedToday | 0);
+  const room = Math.max(0, t.dailyGainCap - already);
   const wanted = Math.max(0, gain | 0);
-  const capped = Math.min(t.dailyGainCap, wanted);
+  const capped = Math.min(room, wanted);
   let next = (heat | 0) + capped;
   let guarded = false;
   if ((dayStartHeat | 0) < t.guard.ifStartBelow && next > t.guard.cannotExceed) {
@@ -84,7 +95,14 @@ export function applyHeatGain(heat, gain, { dayStartHeat = heat } = {}) {
     guarded = true;
   }
   next = clamp(next, t.min, t.max);
-  return { heat: next, gained: next - (heat | 0), guarded, cappedGain: capped };
+  const gained = Math.max(0, next - (heat | 0));
+  return { heat: next, gained, gainedToday: already + gained, guarded, cappedGain: capped };
+}
+
+/** Lower Heat. Does not count toward the daily gain cap. */
+export function reduceHeat(heat, loss) {
+  const next = clamp((heat | 0) - Math.max(0, loss | 0), TUNING.heat.min, TUNING.heat.max);
+  return { heat: next, lost: (heat | 0) - next };
 }
 
 export function alertBand(alert) {
@@ -147,44 +165,147 @@ export function slottedPc(card, operativeRole) {
   return base + ((gate.spec && gate.spec.pc) || 0);
 }
 
-/**
- * Pay wages from the wallet first, then move `budget` PC (or the suggestion) into the mission.
- * One Directorate loan (+2 PC, +2 Heat) if wages cannot be paid.
- */
-export function deployBudget({ wallet, heat = 0, dayStartHeat = heat, operatives = [], cardsPc = 0, budget = null, takeLoan = false }) {
-  let w = wallet | 0;
-  let h = heat | 0;
-  const start = dayStartHeat | 0;
-  let loan = false;
-  const wages = wagesFor(operatives);
-  if (w < wages) {
-    if (!takeLoan) return { ok: false, reason: 'wages', wages, wallet: w, heat: h, loan: false };
-    w += TUNING.wallet.loan.pc;
-    h = applyHeatGain(h, TUNING.wallet.loan.heat, { dayStartHeat: start }).heat;
-    loan = true;
-    if (w < wages) return { ok: false, reason: 'wages', wages, wallet: w, heat: h, loan: true };
+/** PC on the cards already locked into the case (role defaults and the signature). */
+export function knownCardsPc(operatives, catalog) {
+  const byId = Object.fromEntries(((catalog && catalog.options) || []).map(o => [o.id, o]));
+  let n = 0;
+  for (const op of operatives || []) {
+    const ids = [...(TUNING.loadout.defaults[op.role] || [])];
+    const hired = op.hired && TUNING.roster[op.hired];
+    if (hired && hired.signature) ids.push(hired.signature);
+    for (const id of ids) {
+      const card = byId[id];
+      if (card) n += slottedPc({ ...card, offRole: TUNING.offRole.cards[id] || card.offRole }, op.role);
+    }
   }
-  w -= wages;
-  const suggested = suggestedBudget({ wallet: wallet + (loan ? TUNING.wallet.loan.pc : 0), wages, cardsPc });
-  const maxTake = Math.max(0, Math.min(TUNING.wallet.missionBudgetMax, w));
-  const want = budget == null ? suggested : budget;
-  const take = Math.max(0, Math.min(maxTake, want));
-  w -= take;
-  return { ok: true, wallet: w, budget: take, wages, heat: h, loan, suggested, maxTake };
+  return n;
+}
+
+function combinations(pool, size) {
+  const out = [];
+  const rec = (start, acc) => {
+    if (acc.length === size) { out.push(acc.slice()); return; }
+    for (let i = start; i < pool.length; i++) { acc.push(pool[i]); rec(i + 1, acc); acc.pop(); }
+  };
+  if (size > 0 && pool && pool.length >= size) rec(0, []);
+  return out;
 }
 
 /**
- * Unspent mission PC returns to the wallet.
- * Penalty PC is returned only when `pcPenaltiesGoneForGood` is turned off for a test.
+ * What the deploy screen can offer for this wallet.
+ * Directed is offered only when no legal squad can hold the minimum budget, even with the loan.
  */
-export function debriefWallet({ wallet, missionPc, penalties = 0, route = null, won = false }) {
-  const cap = TUNING.wallet.cap;
-  let w = Math.min(cap, (wallet | 0) + Math.max(0, missionPc | 0));
-  const refundPenalties = !TUNING.wallet.pcPenaltiesGoneForGood;
-  if (refundPenalties) w = Math.min(cap, w + Math.max(0, penalties | 0));
-  const pay = won && route ? TUNING.routePayout[route] : null;
-  if (pay) w = Math.min(cap, w + (pay.pc || 0));
-  return { wallet: w, refundedPenalties: refundPenalties ? Math.max(0, penalties | 0) : 0, payout: pay };
+export function assessDeploy({ mission, pool, wallet }) {
+  const people = pool || (mission.squad && mission.squad.pool) || [];
+  const size = (mission.squad && mission.squad.size) || people.length;
+  const legal = combinations(people, size).filter(S => S.every(op => !refusalFor(op, mission).refused));
+  const minB = TUNING.wallet.minBudget;
+  const loanPc = TUNING.wallet.loan.pc;
+  const normal = [];
+  const loan = [];
+  for (const S of legal) {
+    const wages = wagesFor(S);
+    if (wallet - wages >= minB) normal.push({ squad: S, wages });
+    else if (wallet + loanPc - wages >= minB) loan.push({ squad: S, wages });
+  }
+  const directed = (normal.length || loan.length) ? [] : legal.map(S => ({ squad: S, wages: 0 }));
+  const mode = normal.length ? 'normal' : loan.length ? 'loan' : directed.length ? 'directed' : 'blocked';
+  return { ok: mode !== 'blocked', mode, normal, loan, directed, legal };
+}
+
+/**
+ * Pay wages, then move a budget into the mission.
+ * A loan (+2 PC, +2 Heat, once) is taken only when asked and the leftover is below the minimum budget.
+ * `directed` waives wages, sets the budget to the directed figure, and adds its Heat through the daily cap.
+ * Pass `budget: null` for the suggestion, which is never below the minimum budget.
+ * Pass a number to take that much, down to the stepper minimum.
+ */
+export function deployBudget({ wallet, heat = 0, dayStartHeat = heat, gainedToday = 0, operatives = [], cardsPc = 0, budget = null, takeLoan = false, directed = false }) {
+  const start = dayStartHeat | 0;
+  let gToday = gainedToday | 0;
+  if (directed) {
+    const g = applyHeatGain(heat, TUNING.wallet.directed.heat, { dayStartHeat: start, gainedToday: gToday });
+    return {
+      ok: true, mode: 'directed', directed: true, loan: false, wages: 0,
+      budget: TUNING.wallet.directed.budget, wallet: wallet | 0, heat: g.heat,
+      gainedToday: g.gainedToday, heatGained: g.gained, suggested: TUNING.wallet.directed.budget,
+    };
+  }
+  const minB = TUNING.wallet.minBudget;
+  const wages = wagesFor(operatives);
+  let w = wallet | 0;
+  let h = heat | 0;
+  let loan = false;
+  if (w - wages < minB) {
+    if (!takeLoan) return { ok: false, reason: 'budget', mode: 'blocked', wages, wallet: w, heat: h, loan: false, directed: false };
+    w += TUNING.wallet.loan.pc;
+    const g = applyHeatGain(h, TUNING.wallet.loan.heat, { dayStartHeat: start, gainedToday: gToday });
+    h = g.heat;
+    gToday = g.gainedToday;
+    loan = true;
+    if (w - wages < minB) return { ok: false, reason: 'budget', mode: 'blocked', wages, wallet: w, heat: h, loan: true, directed: false, gainedToday: gToday };
+  }
+  w -= wages;
+  const suggested = suggestedBudget({ wallet: w + wages, wages, cardsPc });
+  const maxTake = Math.max(0, Math.min(TUNING.wallet.missionBudgetMax, w));
+  const floor = budget == null ? minB : TUNING.wallet.stepperMin;
+  const want = budget == null ? Math.max(suggested, minB) : budget;
+  const take = Math.max(floor, Math.min(maxTake, want));
+  if (take > maxTake) return { ok: false, reason: 'budget', wages, wallet: w, heat: h, loan, directed: false };
+  w -= take;
+  return {
+    ok: true, mode: loan ? 'loan' : 'normal', directed: false, loan, wages, budget: take, wallet: w,
+    heat: h, gainedToday: gToday, heatGained: gToday - (gainedToday | 0), suggested, maxTake,
+  };
+}
+
+/**
+ * Debrief, in order: unspent PC (not on a Directed assignment), route payout on a win,
+ * Directorate fee, then the wallet cap once.
+ * A partial pays the fee and no route payout. A failure pays nothing.
+ * Positive payout Heat counts toward the daily cap. Negative payout Heat uses reduceHeat.
+ */
+export function debriefWallet({ wallet, missionPc = 0, penalties = 0, route = null, won = false, outcome = null, directed = false, heat = 0, dayStartHeat = 0, gainedToday = 0, fee = null }) {
+  const kind = outcome || (won ? 'win' : 'failure');
+  const table = fee || TUNING.wallet.fee;
+  let w = wallet | 0;
+  const refundedPenalties = TUNING.wallet.pcPenaltiesGoneForGood ? 0 : Math.max(0, penalties | 0);
+  const unspent = directed ? 0 : Math.max(0, missionPc | 0);
+  w += unspent + refundedPenalties;
+  let h = heat | 0;
+  let gToday = gainedToday | 0;
+  let payout = null;
+  if (kind === 'win' && route && TUNING.routePayout[route]) {
+    const src = TUNING.routePayout[route];
+    let pc = src.pc | 0;
+    if (directed && TUNING.wallet.directed.halvePayout) pc = Math.floor(pc / 2);
+    payout = { pc, heat: src.heat | 0, route };
+    w += pc;
+    if (payout.heat > 0) {
+      const g = applyHeatGain(h, payout.heat, { dayStartHeat, gainedToday: gToday });
+      h = g.heat;
+      gToday = g.gainedToday;
+    } else if (payout.heat < 0) {
+      h = reduceHeat(h, -payout.heat).heat;
+    }
+  }
+  const feePaid = directed ? 0 : (table[kind] | 0);
+  w += feePaid;
+  w = Math.max(0, Math.min(TUNING.wallet.cap, w));
+  return {
+    wallet: w, refunded: unspent + refundedPenalties, refundedPenalties, unspent,
+    payout, fee: feePaid, outcome: kind, heat: h, gainedToday: gToday,
+    penalties: penalties | 0, route: route || null, directed: !!directed,
+  };
+}
+
+/** Win, partial (turn limit with PC left and Public Order above collapse), or failure. */
+export function classifyOutcome(state) {
+  if (state.outcome && state.outcome.result === 'win') return 'win';
+  const collapse = (state.mission.scales.publicOrder.collapseLevel ?? 0);
+  const partialWhen = (state.mission.economy && state.mission.economy.partialWhen) || 'turnLimit';
+  if (partialWhen === 'turnLimit' && state.turn >= state.mission.turnLimit && state.pc > 0 && state.po > collapse) return 'partial';
+  return 'failure';
 }
 
 export function cardFrameFor(card) {

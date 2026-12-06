@@ -92,13 +92,26 @@ export const TUNING = {
     cap: 30,
     missionBudgetMax: 12,
     missionPcMax: 20,
-    /** Standalone missions (no campaign yet) start the wallet here. */
+    /** Every mode starts here. `standaloneStart` is the same number for older callers. */
+    campaignStart: 20,
     standaloneStart: 20,
+    /** A squad is legal only when wallet − wages leaves at least this much. */
+    minBudget: 5,
+    /** The stepper can go down to this. The suggested budget does not. */
+    stepperMin: 1,
     /**
      * Interest is only this loan's +2 Heat. The Watched income charge is Levy, not Interest.
      * `heat` is the same number, kept so older callers still read it.
+     * Offered once per deploy when wallet − wages is below minBudget.
      */
     loan: { pc: 2, heat: 2, interestHeat: 2 },
+    /** Directorate fee on debrief. A win also pays the route. A partial pays only this. */
+    fee: { win: 6, partial: 2, failure: 0 },
+    /**
+     * Offered only when no legal squad can deploy even with the loan.
+     * Wages 0, budget not refunded, no fee, route PC halved (Heat unchanged).
+     */
+    directed: { wages: 0, budget: 5, heat: 2, fee: 0, halvePayout: true, refundUnspent: false },
     /**
      * suggested = max(0, min(budgetMax, wallet - wages, base + slotted card PC)).
      * `base` is the 6 in that formula.
@@ -207,8 +220,15 @@ export const TUNING = {
   },
   attendSite: { button: 'Attend Site', verb: 'Deploy' },
   refusals: { overridePc: 2, oncePerCampaign: true },
+  /** Scheduled joins are free. An extra standard recruit costs this. The roster cannot pass the cap. */
+  rosterRules: { recruitFee: 2, recruitWage: 2, cap: 7, squadSize: 2, establishedAfter: 3, seniorAfter: 5 },
+  /** m00 is not on the ladder. The m04 dossier uses this line for that page. */
+  text: { m00Page: 'Test assignment, Ash Row. Entered.' },
   chapters: {
     endings: ['commended', 'reassigned', 'retired'],
+    /** Districts at Cooperative or better. Heat bands are separate from the quota. */
+    quotaDistricts: 2,
+    heat: { commendedAtMost: 7, retiredAtLeast: 8, lostInquiriesRetired: 2 },
     lines: {
       commended: 'The quota is recorded as met. Your cooperation has been noted.',
       reassigned: 'Your cooperation is noted. You are required elsewhere.',

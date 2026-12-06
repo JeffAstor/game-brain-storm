@@ -999,6 +999,34 @@
         "alert": 1,
         "text": "{target} keeps the ledger."
       }
+    },
+    {
+      "id": "p_forge",
+      "role": "paper",
+      "title": "Forge Permit",
+      "plain": "Write a permit the file does not contain.",
+      "risk": "high",
+      "pc": 1,
+      "covert": true,
+      "kinds": ["desk", "clerk"],
+      "preview": "A permit that was not issued.",
+      "ok": { "text": "A permit is now on file." },
+      "bad": { "alert": 1, "text": "The forgery is noticed." }
+    },
+    {
+      "id": "as_minuted",
+      "role": "paper",
+      "title": "As Minuted",
+      "signature": true,
+      "oncePerMission": true,
+      "use": "exhaust",
+      "risk": "low",
+      "pc": 0,
+      "kinds": [],
+      "plain": "What was just said is now on the record for the rest of the mission, in every location.",
+      "preview": "Recorded.",
+      "ok": { "setFlag": "recorded", "text": "As minuted." },
+      "bad": { "text": "The minute is not accepted." }
     }
   ]
 }

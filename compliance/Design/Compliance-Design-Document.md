@@ -1862,3 +1862,109 @@ This list replaces U1.9 for tracking.
 1. **Card-frame footers.** Reprint the eight frames with "Directorate of Harmonious Outcomes", or keep "Directorate of Compliance" as old printed stock?
 2. **Place and year.** The city and country are still unnamed. Do they stay that way?
 3. **String pass.** Narrative Writer Bot can now produce the full UI / briefing / event string pass from the decided canon.
+
+
+## Economy pass 01 (6 Dec 2026)
+
+**Status: Proposed (Board-game-designer), pending Jeff's choice and agreement with Code Monkey 1.** These are config values, not final. They keep the first-pass wages, income, Levy, route payouts and loan numbers, and add the missing floor under them. Source: `design/economy-audit-01.md`.
+
+### E1.1 Why
+
+From m02 on a deploy costs 9 or 10 PC in wages (two of the three named hires). A won mission returns about 4 PC in route payout, and a chapter day adds +1 to +3 PC. The wallet fell about 5 to 7 PC a mission, nothing reserved a mission budget, and a forced mission could not be skipped. A playtest could not start a later mission.
+
+### E1.2 Wallet and budget (Proposed)
+
+- Starting wallet is **20 PC** for standalone play and for the chapter.
+- A normal deploy must leave at least **5 PC** for the mission budget (`minBudget`). The player may then take less than 5, down to 1.
+- The Directorate loan stays **+2 PC and +2 Heat**, once per deploy. It is now offered whenever the wallet minus wages is below 5, not only when wages cannot be paid. The loan Heat is still "Interest".
+- Wallet cap 30, mission budget up to 12, and mission maximum 20 are unchanged.
+
+### E1.3 Directorate fee (Proposed)
+
+At the debrief, after unspent PC and any route payout, the Directorate pays a fee: **win +6, partial +2, failure 0**. Partial is a loss on the turn limit with PC and Public Order above collapse (placeholder; a mission may define its own). The wallet is capped at 30 after the fee. Route payouts are unchanged (Persuasion +4, Documentation +3 and −1 Heat, Pressure +5 and +2 Heat).
+
+### E1.4 Directed assignment (Proposed)
+
+If no legal squad can deploy normally even with the loan, a **Directed assignment** is offered. It is never offered when a normal deploy is possible.
+
+- The player picks any legal squad. An operative who refuses the mission cannot be picked, and the override is not offered.
+- Wages are 0. The Directorate supplies a **5 PC** mission budget. The wallet does not change, and unspent budget is not returned.
+- Heat **+2** at deploy, through the daily cap.
+- No fee. Route payout is halved, rounded down (Persuasion +2, Documentation +1, Pressure +2). The Heat parts of the payout are unchanged.
+- It can be used as often as needed. Heat is the limit: Heat 10 forces an Inquiry mission, which is itself a Directed assignment.
+- The forced day-4 mission and the Inquiry mission use this same rule, so a forced day is never a dead end.
+
+### E1.5 Refusals (Proposed)
+
+The override (+2 PC, once per campaign) stays, and is never required to start a mission. Every mission must keep at least as many non-refusing operatives in its pool as its squad size (m05 without Halloway: Kessler and Fennick).
+
+### E1.6 Target and checks
+
+A plain run that wins every mission never needs the loan or a Directed assignment. Median wallet at the start of m01 to m05 is 20, 25, 24, 24, 22 (standalone) and, for m03 to m05 on days 4 to 6, 23, 24, 25 (chapter). A weak run is squeezed by Heat and a thin 5 PC budget, and is never blocked.
+
+> **Supersedes:** the wage and loan clause of U1.7 (L1586) for when the loan is offered; the chapter wallet of 18 in `test-missions-proposal.md` L76 (becomes 20); the "suggested PC" note in U2.13 (L1817) only in that it is now at least 5 on a normal deploy. Wages (U2.14), income (U1.8) and Levy (U2.7) are unchanged.
+```
+
+*Agreed with Code Monkey 1 (6 Dec 2026): the ladder is the default campaign (data switch to the chapter); Retry is removed in campaign mode.*
+
+## Mission redesign 01 (6 Dec 2026)
+
+> **Status: Proposal**, Board Game Design Bot. Waiting for Jeff's review. Full detail: `design/mission-redesign-01.md`; data proposal in `design/mission-data-proposal/`. No new mechanics: these are structural rules for existing pieces.
+
+**Why.** Jeff: "the missions were boring and it didn't all hang together." The old missions were each one room with one target. Most props did nothing, and the squad came from a fixed list. The staff didn't feel like a staff.
+
+**R1. Missions are several sites.**
+- Each mission has 2–4 locations. Each location is its own board with its own Alert (0–5).
+- Travel takes the operative's whole turn; they arrive at the start of the next turn (2-turn links arrive one turn later).
+- Links can be locked (with a key, a lockpick or Force), closed to arrivals after turn N, or watched.
+- Alert spreads between locations only through scripted links (Gossip).
+- Information, Leverage and Resolve on file persist across locations.
+
+**R2. Every prop has a use.** A prop without a mechanical use is cut.
+
+**R3. Every mission has a partial.**
+- Partial pays the Directorate fee of 2 (win 6, failure 0) and writes its own carry flags.
+- The economy follows `economy-audit-01.md`: wallet start 20; minimum budget 5; loan +2 PC / +2 Heat; Directed fallback.
+
+**R4. One staff, one ladder.**
+- The chapter is m01→m05 on one save and one wallet; Retry is removed.
+- **Staff:**
+  - Start with Halloway plus three standard officers (Records, Intel, Security).
+  - Kessler is assigned before m02.
+  - Before m03, choose Solt or Fennick; the other joins before m04.
+  - Recruit standard officers for 2 PC at any Staff Office (cap 7).
+- **Ranks:** Established after 3 deployed missions ending in success or partial; Senior after 5.
+- **Guarantee:** if fewer than 2 non-refusers are available, the Desk lends a Probationary officer.
+- A **Staff Office** step runs after every mission. Two world-map prep days happen before m03 only.
+
+**R5. Refusals sit in different missions.**
+- m02 orders detention, so Halloway refuses.
+- m05 is a sanitation assignment, so Fennick refuses.
+- The once-per-campaign override (+2 PC) can only cover one of them.
+
+**R6. Each mission pays off an earlier one:**
+- **m02:** Hanna Vey's start depends on how m01 was won.
+- **m03:** Crate 17 holds m01's completed Form 14-B.
+- **m04:** Ostrova has been transferred to Lost Property, with her start set by m01. The dossier lists every box.
+- **m05:** Fennick's m04 photograph is Leverage on Lenz. Consequence cards seed the deck. Old Debts applies, and Ash Row reuses the m00 board.
+
+**Missions:**
+
+| | Goal | Sites | Twist |
+|---|---|---|---|
+| m01 Form 14-B | Block 7 consents to the heating cut | Housing Office, Block 7 stairwell, Co-op Store No. 9 | T4: the pens. Vey has a pen for every flat. |
+| m02 Wellness Inspection | Bring the mill's wellness figure down before it is reported | Loom floor, canteen, kitchen, locker room | T3: the tannoy announces Petra's vote of thanks |
+| m03 Reallocation of Optimism | A signed figure for the shipment | The Tally, Harbour Registry, Warehouse 3, quay | Crate 17 is m01's form; T5 the crane splits it |
+| m04 Lost Property | Recover the dossier unread | Concourse, Lost Property, Platform 2, stationmaster's office | The dossier is about you, handed in by I. Marek |
+| m05 Exit Interview | Ivo says nothing in his retirement speech | Function room, bar and cloakroom, back alley, Ash Row archive | T4–5: Lenz phones the Desk. Ivo's carbon copy is in his coat. |
+
+**Endings.** The `tally()` rule is fixed:
+- **Commended** when the quota is met and Heat ≤ 7.
+- **Reassigned** otherwise.
+- **Retired** after two lost Inquiries.
+
+**Open.**
+- Is Ivo Halloway's *Carbon Copy* friend? Open; nothing depends on it.
+- Should Recorded carry? Recommended no.
+- Should the PC-0 loss apply only when a penalty causes it?
+

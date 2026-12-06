@@ -9,7 +9,8 @@
   --olive: #6b7c5e; --olive-hi: #8da35a; --olive-dim: #3b4630;
   --amber: #b08d57; --brick: #8f4a4a; --brick-hi: #c4584f;
   --cream: #d9d3c5;
-  --bs-body-bg: var(--bg); --bs-body-color: var(--text); --bs-border-radius: 0; --bs-border-radius-sm: 0; --bs-border-radius-lg: 0;
+  --radius-sm: 6px; --radius-md: 8px; --radius-lg: 10px;
+  --bs-body-bg: var(--bg); --bs-body-color: var(--text); --bs-border-radius: var(--radius-md); --bs-border-radius-sm: var(--radius-sm); --bs-border-radius-lg: var(--radius-lg);
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; background: var(--bg-deep); color: var(--text); overflow: hidden;

@@ -24,7 +24,7 @@ The page loads JSON, so it has to be served. Opening `index.html` as a file will
 
 ```
 node tests/rules.test.mjs
-node tools/simulate.mjs 20 m00-test-notice.json
+node tools/simulate.mjs 20 tests/fixtures/m00-test-notice.json
 node tools/simulate.mjs 10 m03-warehouse-3.json
 node tools/simulate.mjs 1 campaign
 ```
@@ -33,7 +33,7 @@ node tools/simulate.mjs 1 campaign
 
 ## How a session is organised
 
-**Single assignments** (m00, m01, m02) start from Select assignment. They use the standalone wallet.
+**Single assignments** (m01, m02) start from Select assignment. They use the standalone wallet. m00 is not shipped.
 
 **The chapter** is the card **Reallocation of Optimism**. It is one save (`js/game/campaign.js`) for three site missions:
 
@@ -49,7 +49,7 @@ Close of day pays district Allocation minus the Heat **Levy**, draws one city ca
 
 | Id | Name | What it is |
 |---|---|---|
-| `m00-test-notice` | Test Notice | Records Office, Civic Centre. Three routes. Cell walls. |
+| `m01-form-14b` | Form 14-B | Tenement Row. Three locations. The ladder starts here. |
 | `m01-form-14b` | Form 14-B | Housing office, Tenement Row. Resolve, Leverage, Alert. |
 | `m02-wellness-inspection` | The Annual Wellness Inspection | Mill canteen. Loadout, Carbon Copy, Detain, Poison. |
 | `m03-warehouse-3` | Warehouse 3 | Dockside. First chapter site. |
@@ -94,4 +94,4 @@ Numbers that change play live in `js/data/tuning.js`. Card titles and log lines 
 3. Options come from `missions/options.json`. A mission only offers ids in `options.available`.
 4. `node tests/rules.test.mjs` checks that the file loads, the layout is rectangular, and every option id exists.
 
-Edge walls, when a mission has them, are `map.edges`: `{ c, r, side: "n"|"w", kind: "wall"|"window"|"door"|"post", state }`. The south edge of a cell is the north edge of the cell below. Missions without `edges` keep blocking cells, as m00–m03 do.
+Edge walls, when a mission has them, are `map.edges`: `{ c, r, side: "n"|"w", kind: "wall"|"window"|"door"|"post", state }`. The south edge of a cell is the north edge of the cell below. Missions without `edges` keep blocking cells.

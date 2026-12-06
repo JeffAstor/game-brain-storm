@@ -11,12 +11,18 @@
   "crisis": false,
   "economy": {
     "entryCost": 0,
+    "partialWhen": "turnLimit",
     "payouts": {
       "persuasion": { "pc": 4, "heat": 0 },
-      "documentation": { "pc": 2, "heat": 1 },
-      "pressure": { "pc": 1, "heat": 2 }
+      "documentation": { "pc": 3, "heat": -1 },
+      "pressure": { "pc": 5, "heat": 2 }
     }
   },
+  "heatStart": 0,
+  "forcedOn": { "day": 4 },
+  "refusals": [
+    { "hired": "halloway", "when": "detentionOrdered", "line": "Will not deploy where detention has been ordered." }
+  ],
   "squad": {
     "size": 2,
     "required": [],

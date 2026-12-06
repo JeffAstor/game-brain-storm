@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "id": "m05-exit-interview",
+  "name": "Exit Interview",
+  "classification": "Internal – Policy Alignment Section",
+  "difficulty": "Field",
+  "description": "The Ministry staff social club. Ivo Marek is retiring, and he remembers too much. Portraits here are placeholders.",
+  "turnLimit": 6,
+  "economy": { "partialWhen": "turnLimit" },
+  "detentionOrdered": true,
+  "refusals": [
+    { "hired": "halloway", "when": "detentionOrdered", "line": "Will not deploy where detention has been ordered.", "flavour": "A custody order is not a conversation." }
+  ],
+  "sanitation": false,
+  "heat": 4,
+  "personal": { "kesslerIvo": true },
+  "loadout": { "extraSlots": 2 },
+  "briefing": {
+    "location": "Ministry Staff Social Club, Civic Centre",
+    "objective": "Ivo signs the affidavit, the transfer is reclassified, or he is detained before his taxi.",
+    "text": [
+      "After 37 years of filing, Ivo Marek is retiring. The Directorate of Harmonious Outcomes would like the names he remembers to stay in the room. His wife, a deputy, and the bartender are already here.",
+      "Kessler's Old Debts may fire if he is sent against Ivo. Consequence cards from earlier assignments are on the file. Choose two operatives."
+    ],
+    "routes": [
+      {
+        "route": "persuasion",
+        "name": "Persuasion",
+        "roles": ["talker"],
+        "helpers": ["scout", "enforcer"],
+        "text": "Ivo reaches 60% compliance, or he signs the affidavit.",
+        "steps": [{ "label": "Ivo settled", "check": { "type": "anyOf", "of": [
+          { "type": "targetCompliance", "target": "ivo", "atLeast": 60 },
+          { "type": "flag", "flag": "affidavit" }
+        ] } }]
+      },
+      {
+        "route": "documentation",
+        "name": "Documentation",
+        "roles": ["paper", "talker", "scout"],
+        "text": "Register 9-C reclassifies the transfer.",
+        "steps": [{ "label": "Transfer reclassified", "check": { "type": "flag", "flag": "reclassified" } }]
+      },
+      {
+        "route": "pressure",
+        "name": "Pressure",
+        "roles": ["enforcer"],
+        "helpers": ["talker"],
+        "text": "Detain Ivo before the taxi. Kessler may refuse.",
+        "steps": [{ "label": "Ivo detained", "check": { "type": "flag", "flag": "ivoDetained" } }]
+      }
+    ],
+    "notes": [
+      "Turn 1 the toast. Turn 3 the speech. Turn 5 the taxi, if nothing is settled.",
+      "For the Desk. T. Hask."
+    ]
+  },
+  "clock": { "day": 8, "start": "19:00", "minutesPerPhase": 10 },
+  "district": { "name": "Civic Centre", "unrest": 0, "control": "Cooperative" },
+  "alert": { "start": 1, "onFailure": true },
+  "scales": {
+    "pc": { "label": "PC", "name": "Political Capital", "start": 12, "min": 0, "max": 20 },
+    "publicOrder": {
+      "label": "Public Order", "start": 5, "collapseLevel": 0,
+      "levels": [
+        { "level": 5, "name": "Secure" }, { "level": 4, "name": "Stable" }, { "level": 3, "name": "Tense" },
+        { "level": 2, "name": "Disturbed" }, { "level": 1, "name": "Critical" }, { "level": 0, "name": "Collapse" }
+      ],
+      "disturbance": { "level": 2, "pcCost": 3 }
+    },
+    "compliance": { "label": "Compliance", "max": 100, "goalLine": 60 }
+  },
+  "rules": {
+    "movementPoints": 4,
+    "allowOffRole": true,
+    "resolutionOrder": ["talker", "paper", "enforcer", "scout"],
+    "successChance": { "veryLow": 0.95, "low": 0.85, "moderate": 0.65, "high": 0.45, "veryHigh": 0.25 },
+    "resources": { "lockpicks": 0 }
+  },
+  "locationDeck": [
+    { "id": "toast", "tier": "minor", "name": "The Toast", "text": "Everyone looks at the cake.", "effect": "none" },
+    { "id": "lunch", "tier": "blank", "name": "The Clerk Takes Lunch", "text": "Nothing happens. Tea is served.", "effect": "none" },
+    { "id": "favour", "tier": "minor", "name": "A Favour Outstanding", "text": "Someone is still owed a call.", "effect": "pc" }
+  ],
+  "map": {
+    "size": { "cols": 9, "rows": 7 },
+    "legend": {
+      ".": { "name": "Club floor", "style": "concourse", "cost": 1, "blocksSight": false },
+      "b": { "name": "Bar", "style": "office", "cost": 1, "blocksSight": false },
+      "f": { "name": "Function room", "style": "lobby", "cost": 1, "blocksSight": false }
+    },
+    "layout": [
+      ".........",
+      ".b..fffff",
+      ".b..fffff",
+      "...ffffff",
+      ".........",
+      ".........",
+      "........."
+    ],
+    "tiles": [
+      { "image": "assets/tiles/tile_bench_2x1.png", "c": 4, "r": 1, "w": 2, "h": 1, "px": [256, 128] },
+      { "image": "assets/props/cauldron.png", "c": 1, "r": 1, "w": 1, "h": 1, "px": [192, 192] }
+    ],
+    "landmarks": [
+      { "name": "Function room", "at": [5, 2] },
+      { "name": "Bar", "at": [1, 1.5] }
+    ]
+  },
+  "flags": { "affidavit": false, "reclassified": false, "ivoDetained": false },
+  "script": [
+    { "id": "toast", "turn": 1, "log": "The toast pulls the room toward the cake." },
+    { "id": "speech", "turn": 3, "log": "Ivo begins to thank people by name." },
+    { "id": "taxi", "turn": 5, "leave": "ivo", "log": "A taxi is at the door." }
+  ],
+  "squad": {
+    "size": 2,
+    "required": [],
+    "startCells": [[0, 6], [1, 6]],
+    "pool": [
+      { "id": "HAL", "label": "Liaison", "role": "talker", "hired": "halloway", "trait": "smooth", "color": "#7d9a3c", "mp": 4, "vision": 4 },
+      { "id": "KES", "label": "Visiting Officer", "role": "enforcer", "hired": "kessler", "trait": "longStanding", "color": "#c4584f", "mp": 4, "vision": 4 },
+      { "id": "FEN", "label": "Photographer", "role": "scout", "hired": "fennick", "trait": "sensibleShoes", "color": "#3f7cc0", "mp": 4, "vision": 5 }
+    ]
+  },
+  "roles": {
+    "talker": { "label": "Talker", "title": "Liaison Officer", "portrait": "assets/tokens/op-halloway.png", "zoom": 1, "figure": "assets/tokens/op-halloway.png", "description": "Dorian Halloway." },
+    "enforcer": { "label": "Enforcer", "title": "Senior Visiting Officer", "portrait": "assets/tokens/op-kessler.png", "zoom": 1, "figure": "assets/tokens/op-kessler.png", "description": "Matthias Kessler. Old Debts may fire against Ivo." },
+    "scout": { "label": "Scout", "title": "Records Photographer", "portrait": "assets/tokens/op-fennick.png", "zoom": 1, "figure": "assets/tokens/op-fennick.png", "description": "Livia Fennick." },
+    "paper": { "label": "Paper", "title": "Clerk", "portrait": "assets/tokens/op-solt.png", "zoom": 1, "figure": "assets/portraits/op-solt-portrait.png", "description": "Irena Solt. Draft portrait." }
+  },
+  "targets": [
+    { "id": "ivo", "kind": "organiser", "name": "Ivo Marek", "tag": "IVO", "portrait": "assets/tokens/npc-stationmaster.png", "filePortrait": "assets/portraits/npc-stationmaster-portrait.png", "cell": [4, 2], "known": true, "compliance": { "start": 25 }, "resolve": "H", "tags": ["Ministry"] },
+    { "id": "wife", "kind": "clerk", "name": "Ivo's wife", "tag": "WIF", "portrait": "assets/tokens/npc-commuters.png", "cell": [5, 2], "known": true, "compliance": { "start": 50 }, "resolve": "L", "tags": ["Family"] },
+    { "id": "deputy", "kind": "clerk", "name": "Ministry deputy", "tag": "DEP", "portrait": "assets/tokens/npc-dock-foreman.png", "filePortrait": "assets/portraits/npc-dock-foreman-portrait.png", "cell": [6, 3], "known": true, "compliance": { "start": 60 }, "resolve": "M", "tags": ["Party"], "influence": 2 },
+    { "id": "bartender", "kind": "clerk", "name": "Bartender", "tag": "BAR", "portrait": "assets/tokens/npc-smuggler.png", "filePortrait": "assets/portraits/npc-smuggler-portrait.png", "cell": [1, 2], "known": true, "compliance": { "start": 40 }, "resolve": "L", "tags": ["Gossip"] },
+    { "id": "guard", "kind": "guard", "name": "Club guard", "tag": "GRD", "portrait": "assets/tokens/npc-guard.png", "cell": [7, 5], "known": true, "compliance": { "start": 60 }, "resolve": "M", "tags": ["Security"], "behaviour": { "watch": { "radius": 2 }, "patrol": [[7, 5], [7, 4], [6, 5], [7, 5]] } }
+  ],
+  "props": [],
+  "items": [],
+  "options": {
+    "available": [
+      "t_present", "t_stipend", "t_cite", "x_affidavit",
+      "p_counter", "p_amend",
+      "e_presence", "e_custody",
+      "s_observe", "s_copy",
+      "x_observe", "x_talk", "x_assist", "x_dossier",
+      "carbon_copy", "home_visit"
+    ],
+    "overrides": {
+      "t_present": { "kinds": ["site", "clerk", "group", "organiser"] },
+      "t_stipend": { "kinds": ["site", "clerk", "group", "organiser"] },
+      "e_custody": {
+        "ok": { "remove": true, "pc": 1, "alert": 1, "setFlag": "ivoDetained", "text": "{target} detained before the taxi." }
+      },
+      "x_dossier": {
+        "ok": { "setFlag": "reclassified", "text": "Register 9-C now says the transfer was an administrative error." }
+      }
+    }
+  },
+  "fog": { "enabled": false },
+  "win": [{
+    "type": "anyOf",
+    "text": "Ivo's evening is on the file.",
+    "of": [
+      { "type": "targetCompliance", "target": "ivo", "atLeast": 60, "route": "persuasion", "name": "Persuasion", "text": "Ivo has signed, in spirit." },
+      { "type": "flag", "flag": "affidavit", "route": "persuasion", "name": "Persuasion", "text": "The affidavit is signed." },
+      { "type": "flag", "flag": "reclassified", "route": "documentation", "name": "Documentation", "text": "The transfer is reclassified." },
+      { "type": "flag", "flag": "ivoDetained", "route": "pressure", "name": "Pressure", "text": "Ivo was detained." }
+    ]
+  }],
+  "lose": [
+    { "type": "turnsExhausted", "text": "The party ends. Ivo kept his stories." },
+    { "type": "pcAtMost", "value": 0, "text": "Political Capital reaches 0. The Regional Security Office assumes the file." },
+    { "type": "publicOrderAtMost", "value": 0, "text": "Public Order collapsed. The Regional Security Office has assumed responsibility for the file." }
+  ],
+  "results": {
+    "win": { "title": "Interview closed", "text": "The Directorate thanks Ivo for his service. The names stay in the room." },
+    "lose": { "title": "Interview open", "text": "Ivo left with the evening intact." }
+  }
+}

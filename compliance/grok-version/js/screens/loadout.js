@@ -6,7 +6,7 @@ import { LOGO_SVG } from '../ui/icons.js';
 import { esc, qs, qsa } from '../ui/dom.js';
 import { TUNING } from '../data/tuning.js';
 import { fixedCards, validateLoadout } from '../game/loadout.js';
-import { canSlotOffRole } from '../game/metrics.js';
+import { canSlotOffRole, suggestedBudget, slottedPc } from '../game/metrics.js';
 import { cardModel } from '../ui/cardFace.js';
 
 const POOL = ['t_stipend', 't_cite', 't_reassure', 'p_counter', 'p_dup', 'p_amend', 'p_hygiene', 'e_presence', 'e_cite', 'e_force', 'e_custody', 'e_poison', 's_observe', 's_copy', 's_pick', 's_radio'];
@@ -73,7 +73,28 @@ export function mount(root, ctx, params) {
       if (!v.ok) return;
       loadouts[p.id] = v.cards;
     }
-    ctx.go('game', { ...params, loadouts });
+    let next = { ...params, loadouts };
+    if (!params.directed && !params.budgetTouched && ctx.campaign) {
+      let pc = 0;
+      for (const p of picked) {
+        for (const id of loadouts[p.id] || []) {
+          const opt = byId[id];
+          if (opt) pc += slottedPc({ ...opt, offRole: TUNING.offRole.cards[id] || null }, p.role);
+        }
+      }
+      const wages = params.wages || 0;
+      const held = params.budget || 0;
+      const wall = ctx.campaign.wallet + held;
+      const sug = suggestedBudget({ wallet: wall + wages, wages, cardsPc: pc });
+      const maxTake = Math.min(TUNING.wallet.missionBudgetMax, wall);
+      const want = Math.max(TUNING.wallet.minBudget, Math.min(sug, maxTake));
+      const delta = want - held;
+      if (delta > 0 && ctx.campaign.wallet >= delta) {
+        ctx.campaign.wallet -= delta;
+        next = { ...next, budget: want };
+      }
+    }
+    ctx.go('game', next);
   });
   render();
 }

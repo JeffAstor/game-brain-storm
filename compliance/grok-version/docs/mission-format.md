@@ -1,6 +1,36 @@
 # Mission format
 
-One engine reads this data. Nothing in the engine may branch on a mission id. Adding a mission means adding a mission file and, if it is played from the campaign, a site entry. The current m01–m05 files are sample data only. Board-game-designer and Narrative Writer Bot are replacing their content. They should write to this format, not to the sample files.
+One engine reads this data. Nothing in the engine may branch on a mission id. The live missions are `missions/m01-form-14b.json` through `m05-exit-interview.json`, written from Board-game-designer's proposal (`compliance/Design/mission-data-proposal/`). The ladder roster is `data/campaign.json`.
+
+## Mapping from the proposal
+
+The proposal JSON is kept. Where a name differs from an earlier note, this is the live name.
+
+| Proposal | Live field | Note |
+|---|---|---|
+| `economy.fee.success` | `economy.fee.success` | The engine also accepts `win`. Same number: 6. |
+| `partial[]` | `partial[]` | This is `economy.partialWhen`. Checked after a win and before a loss. |
+| `roster.start` | `roster.start` | The earlier note called this `startingStaff`. |
+| `roster.joins` | `roster.joins` | Scheduled joins. Fee 0. The cost of an extra recruit is `tuning.rosterRules.recruitFee` (2). |
+| `squad.pool: "roster"` | same | A filter on the campaign roster, not a fixed list. |
+| `to: "exit"` | same as `to: "out"` | The mission exit. No return link. |
+| `campaign.heatStart` | same | `{ atLeast: 8 }` on m04. |
+| `squad.detentionOrdered`, `squad.sanitation` | same | Refusal triggers. Halloway in m02, Fennick in m05. |
+| `startFrom` | same | A flat flag lookup. The first true branch sets the starting compliance. |
+
+Decisions on the proposal's format questions:
+
+1. One file per mission. Locations sit inside it.
+2. Travel between locations takes the whole turn.
+3. `when` is a condition. One evaluator, `js/game/conditions.js`.
+4. The roster lives in `data/campaign.json`.
+5. `startFrom` is a flat flag lookup.
+6. New props are in `data/props.json`. `p_forge` and `as_minuted` are in `missions/options.json`.
+7. Each location has its own Alert. Only guards at the current location act in Opposition.
+
+Numbers that the proposal repeats (wallet 20, cap 30, fees, loan, recruit fee 2, cap 7, ranks at 3 and 5, Heat 7 / 8) live in `js/data/tuning.js`. The campaign file lists who joins and when. m00 is not on the ladder. Its dossier line is `tuning.text.m00Page`: "Test assignment, Ash Row. Entered."
+
+One engine reads this data. Nothing in the engine may branch on a mission id. Adding a mission means adding a mission file and a row in `data/campaign.json` `order`.
 
 There are three boards, nested:
 
@@ -306,16 +336,36 @@ A speech that must not happen if someone was detained is `unless.removed`, not a
 
 ## Economy
 
-On the mission:
+Numbers live in `js/data/tuning.js` (`wallet.campaignStart`, `wallet.minBudget`, `wallet.fee`, `wallet.directed`, `wallet.loan`, `routePayout`). A mission may override the fee. It does not set wages.
 
 | Field | Meaning |
 |---|---|
-| `economy.entryCost` | Extra PC paid at Attend Site, after wages. `0` if the only cost is wages. |
-| `economy.payouts` | `{ routeId: { pc, heat } }` added to the save if that route won. Heat uses the daily cap and the day guard. |
+| `economy.entryCost` | Extra PC paid at Attend Site, after wages. `0` when the only cost is wages. |
+| `economy.payouts` | `{ routeId: { pc, heat } }` if this mission pays differently from `routePayout`. Heat may be negative. |
+| `economy.fee` | Optional `{ win, partial, failure }`. Omitted means the tuning fee: win 6, partial 2, failure 0. |
+| `economy.partialWhen` | `turnLimit` (the provisional rule): the turn limit is reached with PC left and Public Order above collapse. |
+| `squad.size` | How many operatives deploy. |
+| `squad.pool[].wage` or `rank` | Optional. Otherwise the wage comes from `hired` in the tuning table. |
+| `refusals` | `{ hired or id or role, when, line }`. `when` is a mission flag such as `detentionOrdered`. |
+| `forcedOn` | `{ day }` or `{ heatAtLeast }`. The close of that day is blocked until the mission is done. Deploy uses the same rule as any other day, including Directed assignment, so a forced day is not a dead end. |
+| `heatStart` | Heat at the start of this mission when it is played alone. The campaign Heat is used when a save is in progress. |
 
-Wages, the Levy, the loan's Interest, and the chapter's starting wallet stay in `js/data/tuning.js`. The mission does not set them. A site does not set them either, so a rewrite of the five missions cannot quietly change the economy.
+A squad is legal when wallet − wages is at least `wallet.minBudget` (5). The stepper can go down to 1. The suggested budget does not start below 5. If no legal squad can deploy even with the loan, the screen offers a Directed assignment: wages 0, budget 5, not refunded, Heat +2, no fee, route PC halved and rounded down.
 
-Unspent mission PC returns to the wallet. PC lost to penalties does not.
+Debrief order: unspent PC (skipped when Directed), route payout on a win only, Directorate fee (skipped when Directed), then the wallet cap of 30 once. A partial pays the fee and no route payout. A failure pays 0.
+
+The engine writes two records, both plain objects with no DOM:
+
+| Record | Fields |
+|---|---|
+| Deploy | `mode` (`normal`, `loan`, `directed`), `wages`, `budget`, `loan`, `heat` |
+| Debrief | `outcome` (`win`, `partial`, `failure`), `route`, `unspent`, `penalties`, `payout`, `fee`, `wallet`, `heat` |
+
+Campaign shape is `data/campaigns.json`. Each entry lists `missions` and `carryWallet`. `default` is `ladder` (one wallet, a day between missions, no district income). `chapter` is the world map. Adding a campaign is a new key in that file, not a branch in the engine.
+
+Wages, the Levy, Income, the refusal override, and the loan's Interest stay in `js/data/tuning.js`.
+
+Unspent mission PC returns to the wallet, except on a Directed assignment. PC lost to penalties does not.
 
 ---
 

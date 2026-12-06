@@ -6,6 +6,7 @@
 import { key } from './board.js';
 import { TUNING } from '../data/tuning.js';
 import { publicOrderStart } from './metrics.js';
+import { asPlayable } from './mission.js';
 
 const normResolve = v => {
   const x = String(v || 'm').toLowerCase();
@@ -32,6 +33,7 @@ function parseClock(s) { const [h, m] = String(s || '09:00').split(':').map(Numb
  * @param propDefs data/props.json `props` (id -> definition); needed only when the mission places props
  */
 export function createState(mission, catalog, seed, propDefs = {}) {
+  mission = asPlayable(mission);
   // Option catalogue: only the ids the mission lists, with optional per-mission overrides merged on top.
   const options = {};
   const byId = Object.fromEntries(catalog.options.map(o => [o.id, o]));
@@ -55,8 +57,9 @@ export function createState(mission, catalog, seed, propDefs = {}) {
     pc: mission.scales.pc.start,
     po: poStart,
     alert: (mission.alert && mission.alert.start) || 0,
-    heat: mission.heat || 0,
-    dayStartHeat: mission.heat || 0,
+    heat: mission.heatStart ?? mission.heat ?? 0,
+    dayStartHeat: mission.heatStart ?? mission.heat ?? 0,
+    heatGainedToday: 0,
     spotted: false,
     exposureHeat: false,
     scriptDone: {},

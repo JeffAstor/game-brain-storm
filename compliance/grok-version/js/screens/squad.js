@@ -10,7 +10,7 @@ import { tipAttr } from '../ui/tooltips.js';
 import { roleOptions } from '../game/optionInfo.js';
 import * as SQ from '../game/squad.js';
 import { TUNING } from '../data/tuning.js';
-import { deployBudget, wageFor, suggestedBudget, refusalFor, applyRefusalOverride, heatEffects } from '../game/metrics.js';
+import { deployBudget, wageFor, suggestedBudget, refusalFor, applyRefusalOverride, heatEffects, assessDeploy, knownCardsPc } from '../game/metrics.js';
 
 const RISK = { low: 'Low', moderate: 'Moderate', high: 'High' };
 const coord = ([c, r]) => String.fromCharCode(65 + c) + (r + 1);
@@ -34,7 +34,7 @@ export function mount(root, ctx, { missionId, squad: initial }) {
   if (!SQ.hasSquad(m)) { ctx.go('game', { missionId, squad: null }); return; }   // fixed-operative mission: nothing to choose
   const sq = m.squad, sc = m.scales;
   let sel = (initial || []).filter(id => sq.pool.some(p => p.id === id)).slice(0, sq.size);
-  let take = null, loan = false;
+  let take = null, loan = false, budgetTouched = false;
   const camp = ctx.campaign || { wallet: TUNING.wallet.standaloneStart, heat: 0, dayStartHeat: 0 };
   ctx.campaign = camp;
 
@@ -102,35 +102,45 @@ export function mount(root, ctx, { missionId, squad: initial }) {
     qs('#squadMsg', root).textContent = st.missing.length ? `Required: ${st.missing.map(r => m.roles[r].label).join(', ')}.` : '';
     const ops = sel.map(id => sq.pool.find(p => p.id === id));
     const wages = ops.reduce((n, o) => n + wageFor(o), 0);
-    const wall = camp.wallet + (loan ? TUNING.wallet.loan.pc : 0);
-    const left = wall - wages;
-    const suggested = suggestedBudget({ wallet: wall, wages, cardsPc: 0 });
-    const maxTake = Math.max(0, Math.min(TUNING.wallet.missionBudgetMax, left));
-    if (take === null || take > maxTake) take = Math.min(suggested, maxTake);
-    const neg = left < 0;
+    const picture = assessDeploy({ mission: m, pool: sq.pool, wallet: camp.wallet });
+    const directedOnly = picture.mode === 'directed';
+    const cardsPc = knownCardsPc(ops, ctx.catalog);
+    const wall = camp.wallet + (!directedOnly && loan ? TUNING.wallet.loan.pc : 0);
+    const pay = directedOnly ? 0 : wages;
+    const left = wall - pay;
+    const minB = TUNING.wallet.minBudget;
+    const short = !directedOnly && left < minB;
+    const suggested = directedOnly ? TUNING.wallet.directed.budget : suggestedBudget({ wallet: wall, wages: pay, cardsPc });
+    const maxTake = directedOnly ? TUNING.wallet.directed.budget : Math.max(0, Math.min(TUNING.wallet.missionBudgetMax, left));
+    if (directedOnly) take = TUNING.wallet.directed.budget;
+    else if (take === null || take > maxTake) take = Math.min(Math.max(suggested, minB), maxTake);
     const levy = heatEffects(camp.heat || 0);
     const levyLine = levy.levy ? `<p class="t-muted"${tipAttr(levy.levy === -1 ? 'levy.watched' : 'levy.referred')}>${esc(levy.levyLabel)}: ${levy.levy} PC per day.</p>` : '';
+    const loanFixes = !directedOnly && short && (camp.wallet + TUNING.wallet.loan.pc - wages >= minB);
     const box = qs('#wallet', root);
-    box.innerHTML = `<div class="wallet${neg ? ' is-neg' : ''}"><h3${tipAttr('pc')}>PC</h3>
-      <div class="flow" aria-label="Wallet ${wall}, minus wages ${wages}, equals ${left}"><div><small>Wallet</small><b>${wall}</b></div><span>−</span><div><small>Wages</small><b class="wg">${wages}</b></div><span>=</span><div><small>Left</small><b class="${neg ? 'neg' : ''}">${left}</b></div></div>
-      <div class="take"><small>Then take into the mission (max ${TUNING.wallet.missionBudgetMax})</small>
-        <div class="stepper"><button type="button" class="btn-ghost" id="dec" ${neg ? 'disabled' : ''}>−</button><output id="takeval">${neg ? 0 : take}</output><button type="button" class="btn-ghost" id="inc" ${neg ? 'disabled' : ''}>+</button><span class="t-muted">Suggested ${suggested}. Wallet after: ${neg ? 0 : left - take}</span></div></div>
-      <div class="wl-msg${neg ? ' neg' : ''}"><b>${neg ? 'Cannot pay' : 'Wages first'}</b> ${neg ? 'Dismiss someone or take a Directorate loan (+2 PC). Interest is +2 Heat.' : 'Wages come out of the wallet, then you choose the mission budget.'}</div>
+    const after = directedOnly ? camp.wallet : (short ? camp.wallet : left - take);
+    box.innerHTML = `<div class="wallet${short ? ' is-neg' : ''}"><h3${tipAttr('pc')}>PC</h3>
+      <div class="flow" aria-label="Wallet ${wall}, minus wages ${pay}, equals ${left}"><div><small>Wallet</small><b>${wall}</b></div><span>−</span><div><small>Wages</small><b class="wg">${pay}</b></div><span>=</span><div><small>Left</small><b class="${short ? 'neg' : ''}">${left}</b></div></div>
+      <div class="take"><small>${directedOnly ? 'Directed assignment budget' : 'Then take into the mission (max ' + TUNING.wallet.missionBudgetMax + ')'}</small>
+        <div class="stepper"><button type="button" class="btn-ghost" id="dec" ${short || directedOnly ? 'disabled' : ''}>−</button><output id="takeval">${short ? 0 : take}</output><button type="button" class="btn-ghost" id="inc" ${short || directedOnly ? 'disabled' : ''}>+</button><span class="t-muted">Suggested ${suggested}. Wallet after: ${after}</span></div></div>
+      <div class="wl-msg${short ? ' neg' : ''}"><b>${directedOnly ? 'Directed assignment' : short ? 'Below the minimum budget' : 'Wages first'}</b> ${directedOnly ? 'No legal squad can deploy. Wages are waived, Heat +2, and the 5 PC budget is not returned.' : short ? 'The mission needs at least ' + minB + ' PC after wages. Take a Directorate loan (+2 PC). Interest is +2 Heat.' : 'Wages come out of the wallet, then you choose the mission budget.'}</div>
       ${levyLine}
-      ${neg ? '<button type="button" class="btn-main" id="loan" style="margin-top:8px"' + tipAttr('interest') + '>Take Directorate loan</button>' : (loan ? '<button type="button" class="btn-plain" id="loan" style="margin-top:8px">Repay loan</button>' : '')}
+      ${loanFixes && !loan ? '<button type="button" class="btn-main" id="loan" style="margin-top:8px"' + tipAttr('interest') + '>Take Directorate loan</button>' : (loan && !directedOnly ? '<button type="button" class="btn-plain" id="loan" style="margin-top:8px">Repay loan</button>' : '')}
     </div>`;
     const dec = qs('#dec', root), inc = qs('#inc', root);
-    if (dec) dec.onclick = () => { take = Math.max(0, take - 1); render(); };
-    if (inc) inc.onclick = () => { take = Math.min(maxTake, take + 1); render(); };
+    if (dec) dec.onclick = () => { take = Math.max(TUNING.wallet.stepperMin, take - 1); budgetTouched = true; render(); };
+    if (inc) inc.onclick = () => { take = Math.min(maxTake, take + 1); budgetTouched = true; render(); };
     const loanBtn = qs('#loan', root);
-    if (loanBtn) loanBtn.onclick = () => { loan = !loan; take = null; render(); };
-    const refused = ops.map(o => refusalFor(o, m, camp)).find(r => r.refused && !camp.refusalOverrideUsed);
+    if (loanBtn) loanBtn.onclick = () => { loan = !loan; take = null; budgetTouched = false; render(); };
+    const refused = !directedOnly && ops.map(o => refusalFor(o, m, camp)).find(r => r.refused && !camp.refusalOverrideUsed);
+    const directedRefused = directedOnly && ops.some(o => refusalFor(o, m, camp).refused);
     if (refused) {
       box.insertAdjacentHTML('beforeend', `<p class="wl-msg neg"><b>${esc(refused.line)}</b> ${esc(refused.flavour || '')}</p><button type="button" class="btn-main" id="override">Direct them to attend anyway. +2 PC</button>`);
       const ov = qs('#override', root);
       if (ov) ov.onclick = () => { const applied = applyRefusalOverride(camp); if (applied.ok) { camp.refusalOverrideUsed = true; camp.wallet = Math.max(0, camp.wallet - applied.pc); take = null; render(); } };
     }
-    conf.disabled = !st.valid || neg || !!refused;
+    if (directedRefused) box.insertAdjacentHTML('beforeend', `<p class="wl-msg neg"><b>This operative refuses.</b> A Directed assignment cannot override a refusal.</p>`);
+    conf.disabled = !st.valid || short || !!refused || directedRefused;
   }
 
   function toggle(id) {
@@ -145,11 +155,23 @@ export function mount(root, ctx, { missionId, squad: initial }) {
   qs('#btnConfirm', root).addEventListener('click', () => {
     if (!SQ.squadStatus(m, sel).valid) return;
     const ops = sel.map(id => sq.pool.find(p => p.id === id));
-    const dep = deployBudget({ wallet: camp.wallet, heat: camp.heat, dayStartHeat: camp.dayStartHeat ?? camp.heat, operatives: ops, budget: take, takeLoan: loan });
-    if (!dep.ok) { qs('#squadMsg', root).textContent = 'The wallet cannot cover the wages.'; return; }
-    camp.wallet = dep.wallet; camp.heat = dep.heat;
+    const picture = assessDeploy({ mission: m, pool: sq.pool, wallet: camp.wallet });
+    const directed = picture.mode === 'directed';
+    const dep = deployBudget({
+      wallet: camp.wallet, heat: camp.heat, dayStartHeat: camp.dayStartHeat ?? camp.heat,
+      gainedToday: camp.heatGainedToday || 0, operatives: ops,
+      budget: directed ? null : take, takeLoan: loan, directed,
+      cardsPc: knownCardsPc(ops, ctx.catalog),
+    });
+    if (!dep.ok) { qs('#squadMsg', root).textContent = 'The wallet cannot cover a legal deploy.'; return; }
+    camp.wallet = dep.wallet; camp.heat = dep.heat; camp.heatGainedToday = dep.gainedToday;
+    if (camp.deployment) camp.deployment.directed = dep.directed;
     const next = m.loadout ? 'loadout' : 'game';
-    ctx.go(next, { missionId, squad: [...sel], budget: dep.budget, wages: dep.wages, heat: dep.heat, dayStartHeat: camp.dayStartHeat ?? 0 });
+    ctx.go(next, {
+      missionId, squad: [...sel], budget: dep.budget, wages: dep.wages, heat: dep.heat,
+      dayStartHeat: camp.dayStartHeat ?? 0, gainedToday: dep.gainedToday, directed: dep.directed,
+      budgetTouched, deploy: { mode: dep.mode, wages: dep.wages, budget: dep.budget, loan: dep.loan, heat: dep.heat },
+    });
   });
   render();
 }

@@ -366,8 +366,9 @@ export function changeAlert(s, n, why) {
   logLine(s, `Alert ${s.alert > before ? '+' : ''}${s.alert - before} to ${s.alert} (${band.name})${why ? ' — ' + why : ''}.`, s.alert > before ? 'bad' : 'good');
   if (before < TUNING.alert.max && s.alert >= TUNING.alert.max && !s.exposureHeat) {
     s.exposureHeat = true;
-    const gain = applyHeatGain(s.heat || 0, TUNING.heat.sources.exposure, { dayStartHeat: s.dayStartHeat ?? s.heat ?? 0 });
+    const gain = applyHeatGain(s.heat || 0, TUNING.heat.sources.exposure, { dayStartHeat: s.dayStartHeat ?? s.heat ?? 0, gainedToday: s.heatGainedToday || 0 });
     s.heat = gain.heat;
+    s.heatGainedToday = (s.heatGainedToday || 0) + gain.gained;
     logLine(s, `Heat +${gain.gained} (a site reached Alert ${TUNING.alert.max}).`, 'bad');
   }
   return s.alert;
@@ -512,8 +513,9 @@ function resolveOne(s, op) {
   if (!ok && s.mission.alert && s.mission.alert.onFailure && !smooth) changeAlert(s, TUNING.alert.sources.failedAction, 'failed action');
   if (res.alert && !smooth) changeAlert(s, res.alert, opt.title);
   if (res.heat) {
-    const gain = applyHeatGain(s.heat || 0, res.heat, { dayStartHeat: s.dayStartHeat ?? s.heat ?? 0 });
+    const gain = applyHeatGain(s.heat || 0, res.heat, { dayStartHeat: s.dayStartHeat ?? s.heat ?? 0, gainedToday: s.heatGainedToday || 0 });
     s.heat = gain.heat;
+    s.heatGainedToday = (s.heatGainedToday || 0) + gain.gained;
     if (gain.gained) logLine(s, `Heat +${gain.gained}.`, 'bad');
   }
   if (ok && res.disappeared && !isProp) t.tags = [...(t.tags || []), 'Disappeared'];

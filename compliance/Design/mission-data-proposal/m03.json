@@ -1,0 +1,952 @@
+{
+ "schema": 2,
+ "status": "PROPOSAL (Board-game-designer, mission-redesign-01, 6 Dec 2026)",
+ "id": "m03-warehouse-3",
+ "name": "Quarterly Reallocation of Optimism",
+ "classification": "Internal – Policy Alignment Section",
+ "district": "dockside",
+ "campaign": {
+  "order": 3,
+  "directed": true,
+  "directedLine": "Directed by: see attached.",
+  "reads": [
+   "m01.route",
+   "m02.poisonUsed"
+  ],
+  "prepDays": 2,
+  "prepEffects": [
+   {
+    "macro": "meetContact",
+    "district": "dockside",
+    "effect": {
+     "target": "mirek",
+     "complianceStart": 70
+    }
+   },
+   {
+    "macro": "cultivateContact",
+    "district": "dockside",
+    "effect": {
+     "target": "mirek",
+     "complianceStart": 70
+    },
+    "alsoBlocks": "dockStrike"
+   },
+   {
+    "macro": "patrolDistrict",
+    "district": "dockside",
+    "alsoBlocks": "dockStrike"
+   },
+   {
+    "macro": "surveilSite",
+    "effect": {
+     "resolveKnown": "all",
+     "fog": "all"
+    }
+   },
+   {
+    "macro": "requisition",
+    "effect": {
+     "resources": {
+      "lockpicks": 1
+     }
+    }
+   },
+   {
+    "macro": "prefile",
+    "effect": {
+     "startItem": "blank_manifest"
+    }
+   },
+   {
+    "macro": "homeVisit",
+    "effect": {
+     "target": "brannock",
+     "resolveStep": -1
+    }
+   }
+  ],
+  "protest": {
+   "card": "dockStrike",
+   "drawnEndOfDay": 5,
+   "effect": {
+    "allLocationsAlert": 1
+   }
+  }
+ },
+ "turnLimit": 8,
+ "clock": {
+  "start": "06:00",
+  "minutesPerTurn": 30
+ },
+ "economy": {
+  "source": "economy-audit-01 §2 (proposal)",
+  "wagesFrom": "tuning.wages (unchanged)",
+  "minBudget": 5,
+  "suggested": "max(0, min(12, wallet - wages, 6 + loadout PC))",
+  "loan": {
+   "pc": 2,
+   "heat": 2,
+   "heatLabel": "Interest",
+   "offeredWhen": "wallet - wages < minBudget",
+   "perDeploy": 1
+  },
+  "directedFallback": {
+   "offeredWhen": "no legal squad deploys normally even with the loan",
+   "wages": 0,
+   "budget": 5,
+   "heat": 2,
+   "fee": 0,
+   "routePayout": "halved, round down",
+   "unspentReturned": false
+  },
+  "fee": {
+   "success": 6,
+   "partial": 2,
+   "failure": 0
+  },
+  "routePayout": "tuning.routePayout (unchanged: persuasion +4; documentation +3, -1 Heat; pressure +5, +2 Heat)",
+  "failureHeat": 1
+ },
+ "squad": {
+  "size": 2,
+  "pool": "roster",
+  "required": [],
+  "detentionOrdered": false,
+  "sanitation": false,
+  "startLocation": "the_tally",
+  "startCells": [
+   [
+    0,
+    3
+   ],
+   [
+    0,
+    4
+   ]
+  ]
+ },
+ "publicOrder": {
+  "fromUnrest": true
+ },
+ "flags": {
+  "manifestAmended": false,
+  "figureOrdered": false,
+  "crate17Taken": false,
+  "crateSplit": false,
+  "logRead": false
+ },
+ "locations": [
+  {
+   "id": "the_tally",
+   "name": "The Tally",
+   "purpose": "Information. The foreman's cousin knows which crate and keeps a key to the yard gate.",
+   "board": {
+    "cols": 6,
+    "rows": 5,
+    "walls": "perimeter",
+    "tileset": "the_tally",
+    "image": "assets/maps/{mission}/the_tally.jpg",
+    "note": "Café by the gate. Counter north, four tables.",
+    "blocked": []
+   },
+   "alert": {
+    "start": 0
+   },
+   "fog": "visible",
+   "targets": [
+    {
+     "id": "mirek",
+     "name": "[NWB] Foreman's cousin",
+     "kind": "clerk",
+     "compliance": {
+      "start": 40
+     },
+     "resolve": "L",
+     "resolveKnown": false,
+     "tags": [
+      "Dockers",
+      "Gossip"
+     ],
+     "cell": [
+      2,
+      1
+     ],
+     "keyFor": "ta_to_wh",
+     "quietAt": 60,
+     "startFrom": {
+      "m02.poisonUsed": {
+       "true": {
+        "complianceDelta": -10,
+        "note": "The mill and the docks share a polyclinic."
+       }
+      }
+     },
+     "talkReveals": {
+      "atLeast": 60,
+      "onFile": [
+       "brannock"
+      ],
+      "setFlag": "crateTip",
+      "log": "[NWB] 'Seventeen. Never been opened. Never been moved.'"
+     }
+    },
+    {
+     "id": "off_shift",
+     "name": "Dockers off shift",
+     "kind": "group",
+     "compliance": {
+      "start": 35
+     },
+     "resolve": "M",
+     "resolveKnown": false,
+     "tags": [
+      "Dockers"
+     ],
+     "cell": [
+      4,
+      3
+     ]
+    }
+   ],
+   "props": [],
+   "items": [],
+   "exits": [
+    {
+     "id": "ta_to_quay",
+     "cell": [
+      0,
+      3
+     ],
+     "to": "quay",
+     "toCell": [
+      0,
+      1
+     ],
+     "turns": 1
+    },
+    {
+     "id": "ta_to_registry",
+     "cell": [
+      5,
+      4
+     ],
+     "to": "registry",
+     "toCell": [
+      0,
+      4
+     ],
+     "turns": 1
+    },
+    {
+     "id": "ta_to_wh",
+     "cell": [
+      0,
+      4
+     ],
+     "to": "warehouse3",
+     "toCell": [
+      0,
+      6
+     ],
+     "turns": 1,
+     "state": "locked",
+     "requires": {
+      "anyOf": [
+       "t_key",
+       "s_pick",
+       "e_force",
+       "back_channels",
+       "unlocked"
+      ]
+     },
+     "note": "Yard gate. Mirek's key at 50%+. Forcing it: +1 Alert at Warehouse 3. Otherwise the long way round by the quay (2 turns)."
+    },
+    {
+     "id": "ta_to_wh_long",
+     "cell": [
+      0,
+      2
+     ],
+     "to": "warehouse3",
+     "toCell": [
+      7,
+      0
+     ],
+     "turns": 2,
+     "note": "The long way round, via the front gate."
+    }
+   ]
+  },
+  {
+   "id": "registry",
+   "name": "Harbour Registry",
+   "purpose": "Documentation: Manifest D-40 is amended at the desk with the inbound log in hand. Closes after turn 4.",
+   "board": {
+    "cols": 7,
+    "rows": 5,
+    "walls": "perimeter",
+    "tileset": "registry",
+    "image": "assets/maps/{mission}/registry.jpg",
+    "note": "Public counter row 2; manifest cabinets east; clerk's desk behind.",
+    "blocked": [
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      2
+     ]
+    ]
+   },
+   "alert": {
+    "start": 0
+   },
+   "fog": "visible",
+   "targets": [
+    {
+     "id": "varga",
+     "name": "[NWB] Customs clerk",
+     "kind": "clerk",
+     "compliance": {
+      "start": 45
+     },
+     "resolve": "M",
+     "resolveKnown": false,
+     "tags": [
+      "Customs"
+     ],
+     "cell": [
+      4,
+      1
+     ]
+    }
+   ],
+   "props": [
+    {
+     "id": "manifests",
+     "prop": "filing_cabinet",
+     "name": "Manifest cabinet",
+     "cell": [
+      6,
+      1
+     ],
+     "use": "Search: Manifest D-40. Needed in hand for the amendment."
+    },
+    {
+     "id": "reg_desk",
+     "prop": "desk_office",
+     "name": "Registry desk",
+     "cell": [
+      5,
+      3
+     ],
+     "use": "Amend the Register here: Manifest D-40 + the inbound log (or the Crate 17 forms) in hand = route complete."
+    }
+   ],
+   "items": [
+    {
+     "id": "manifest",
+     "name": "Manifest D-40",
+     "in": "manifests",
+     "use": "The document the Documentation route amends."
+    }
+   ],
+   "exits": [
+    {
+     "id": "rg_to_tally",
+     "cell": [
+      0,
+      4
+     ],
+     "to": "the_tally",
+     "toCell": [
+      5,
+      4
+     ],
+     "turns": 1,
+     "closesAfterTurn": 4,
+     "note": "The Registry closes to arrivals after turn 4. Anyone inside may finish and leave."
+    },
+    {
+     "id": "rg_to_quay",
+     "cell": [
+      6,
+      4
+     ],
+     "to": "quay",
+     "toCell": [
+      7,
+      1
+     ],
+     "turns": 1,
+     "closesAfterTurn": 4,
+     "note": "The customs walk along the quay. Same closing rule."
+    }
+   ]
+  },
+  {
+   "id": "warehouse3",
+   "name": "Warehouse 3",
+   "purpose": "Persuasion: Brannock signs the figure in his office. Crate 17 is here.",
+   "board": {
+    "cols": 8,
+    "rows": 7,
+    "walls": "perimeter",
+    "tileset": "warehouse3",
+    "image": "assets/maps/{mission}/warehouse3.jpg",
+    "note": "Crate rows (rows 2 and 4) with an aisle (row 3); crane NE; foreman's office NW (2x2); yard gate SW; quay doors S.",
+    "blocked": [
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      4,
+      2
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      2,
+      4
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      4,
+      4
+     ]
+    ]
+   },
+   "alert": {
+    "start": 0
+   },
+   "fog": "visible",
+   "targets": [
+    {
+     "id": "brannock",
+     "name": "Brannock",
+     "kind": "clerk",
+     "compliance": {
+      "start": 35
+     },
+     "resolve": "M",
+     "resolveKnown": false,
+     "tags": [
+      "Dockers"
+     ],
+     "cell": [
+      1,
+      1
+     ],
+     "influence": 2,
+     "quietAt": 60
+    },
+    {
+     "id": "wh_guard",
+     "name": "Yard guard",
+     "kind": "guard",
+     "compliance": {
+      "start": 60
+     },
+     "resolve": "M",
+     "resolveKnown": false,
+     "tags": [
+      "Security"
+     ],
+     "cell": [
+      4,
+      3
+     ],
+     "behaviour": {
+      "patrol": [
+       [
+        2,
+        3
+       ],
+       [
+        6,
+        3
+       ]
+      ],
+      "watch": {
+       "radius": 2
+      }
+     }
+    },
+    {
+     "id": "dockers",
+     "name": "Dockers, Warehouse 3",
+     "kind": "group",
+     "compliance": {
+      "start": 30
+     },
+     "resolve": "M",
+     "resolveKnown": false,
+     "tags": [
+      "Dockers"
+     ],
+     "cell": [
+      5,
+      5
+     ]
+    }
+   ],
+   "props": [
+    {
+     "id": "crate17",
+     "prop": "crate_stencilled",
+     "name": "Crate 17",
+     "cell": [
+      6,
+      2
+     ],
+     "use": "Search (covert): Completed Forms, Block 7. Works in place of the inbound log at the Registry desk. Removes the turn-5 split.",
+     "setsFlag": "crate17Taken"
+    },
+    {
+     "id": "crane",
+     "prop": "crane",
+     "name": "Crane",
+     "cell": [
+      6,
+      0
+     ],
+     "use": "Blocks sight. The turn-5 script lifts Crate 17 with it.",
+     "interact": null,
+     "blocksMove": true
+    }
+   ],
+   "items": [
+    {
+     "id": "forms17",
+     "name": "Completed Forms, Block 7",
+     "in": "crate17",
+     "use": "Substitutes for the inbound log at the Registry desk; feeds the m04 dossier text."
+    }
+   ],
+   "exits": [
+    {
+     "id": "wh_to_tally",
+     "cell": [
+      0,
+      6
+     ],
+     "to": "the_tally",
+     "toCell": [
+      0,
+      4
+     ],
+     "turns": 1
+    },
+    {
+     "id": "wh_to_quay",
+     "cell": [
+      4,
+      6
+     ],
+     "to": "quay",
+     "toCell": [
+      4,
+      0
+     ],
+     "turns": 1
+    },
+    {
+     "id": "wh_front",
+     "cell": [
+      7,
+      0
+     ],
+     "to": "the_tally",
+     "toCell": [
+      0,
+      2
+     ],
+     "turns": 2
+    }
+   ]
+  },
+  {
+   "id": "quay",
+   "name": "The quay edge",
+   "purpose": "Pressure: Nyland holds the inbound log (Leverage on Brannock). Where the lights don't reach.",
+   "board": {
+    "cols": 8,
+    "rows": 4,
+    "walls": "perimeter",
+    "tileset": "quay",
+    "image": "assets/maps/{mission}/quay.jpg",
+    "note": "Quay edge along row 3 (impassable water beyond), bollards, a dark stretch at the east end (vision −1 there).",
+    "blocked": [
+     [
+      0,
+      3
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      3
+     ],
+     [
+      5,
+      3
+     ],
+     [
+      6,
+      3
+     ],
+     [
+      7,
+      3
+     ]
+    ]
+   },
+   "alert": {
+    "start": 0
+   },
+   "fog": "visible",
+   "targets": [
+    {
+     "id": "nyland",
+     "name": "Nyland",
+     "kind": "smuggler",
+     "compliance": {
+      "start": 20
+     },
+     "resolve": "L",
+     "resolveKnown": false,
+     "tags": [
+      "Black Market"
+     ],
+     "cell": [
+      6,
+      1
+     ],
+     "behaviour": {
+      "watch": {
+       "radius": 2
+      }
+     }
+    }
+   ],
+   "props": [
+    {
+     "id": "bollards",
+     "prop": "bollard",
+     "name": "Bollards",
+     "cell": [
+      3,
+      2
+     ],
+     "use": "Blocks sight along the quay: approach Nyland unseen from the west.",
+     "interact": null,
+     "blocksMove": true
+    }
+   ],
+   "items": [
+    {
+     "id": "inbound_log",
+     "name": "Inbound log, Warehouse 3",
+     "held": "nyland",
+     "leverageOn": "brannock",
+     "use": "Leverage on Brannock (Pressure), or the document the Registry amendment needs (Documentation). Take the Ledger, Copy Document, or Detain Nyland and pick it up."
+    }
+   ],
+   "exits": [
+    {
+     "id": "qu_to_tally",
+     "cell": [
+      0,
+      1
+     ],
+     "to": "the_tally",
+     "toCell": [
+      0,
+      3
+     ],
+     "turns": 1
+    },
+    {
+     "id": "qu_to_wh",
+     "cell": [
+      4,
+      0
+     ],
+     "to": "warehouse3",
+     "toCell": [
+      4,
+      6
+     ],
+     "turns": 1
+    },
+    {
+     "id": "qu_to_registry",
+     "cell": [
+      7,
+      1
+     ],
+     "to": "registry",
+     "toCell": [
+      6,
+      4
+     ],
+     "turns": 1,
+     "closesAfterTurn": 4,
+     "note": "No arrivals at the Registry after turn 4."
+    }
+   ]
+  }
+ ],
+ "mapView": {
+  "image": "assets/maps/m03/dockside-map.jpg",
+  "nodes": {
+   "the_tally": [
+    0.2,
+    0.7
+   ],
+   "registry": [
+    0.2,
+    0.25
+   ],
+   "warehouse3": [
+    0.65,
+    0.4
+   ],
+   "quay": [
+    0.7,
+    0.85
+   ]
+  }
+ },
+ "options": {
+  "available": [
+   "t_present",
+   "t_stipend",
+   "t_cite",
+   "t_key",
+   "t_reassure",
+   "p_counter",
+   "p_amend",
+   "e_presence",
+   "e_cite",
+   "e_force",
+   "e_custody",
+   "e_declare",
+   "s_observe",
+   "s_copy",
+   "s_pick",
+   "s_radio",
+   "x_search",
+   "x_observe",
+   "x_talk",
+   "x_assist",
+   "x_contraband",
+   "carbon_copy",
+   "back_channels",
+   "as_minuted"
+  ],
+  "overrides": {
+   "p_amend": {
+    "requires": {
+     "carrying": "manifest",
+     "carryingAny": [
+      "inbound_log",
+      "forms17"
+     ],
+     "adjacentProp": "reg_desk"
+    },
+    "ok": {
+     "setFlag": "manifestAmended"
+    }
+   },
+   "e_declare": {
+    "title": "Order the figure",
+    "target": "brannock",
+    "requires": {
+     "carrying": "inbound_log"
+    },
+    "ok": {
+     "setFlag": "figureOrdered"
+    }
+   }
+  }
+ },
+ "script": [
+  {
+   "id": "shift",
+   "turn": 1,
+   "log": "[NWB] The early shift. The quay is quiet."
+  },
+  {
+   "id": "registry_closing",
+   "turn": 4,
+   "location": "registry",
+   "log": "[NWB] The Registry closes at the end of this turn."
+  },
+  {
+   "id": "split",
+   "turn": 5,
+   "unless": {
+    "flag": "crate17Taken"
+   },
+   "location": "warehouse3",
+   "setFlag": "crateSplit",
+   "compliance": [
+    {
+     "target": "brannock",
+     "delta": -15
+    },
+    {
+     "target": "dockers",
+     "delta": -10
+    }
+   ],
+   "publicOrder": -1,
+   "log": "[NWB] TWIST: Crate 17 is craned out and splits on the quay. Forms, stamped DHO. Block 7. Completed."
+  },
+  {
+   "id": "log_read",
+   "when": {
+    "anyOf": [
+     {
+      "itemPicked": "inbound_log"
+     },
+     {
+      "copied": "inbound_log"
+     },
+     {
+      "itemPicked": "forms17"
+     }
+    ]
+   },
+   "setFlag": "logRead",
+   "log": "[NWB] TWIST (private): the cargo is Directorate stationery. Forty crates. In transit for three years."
+  }
+ ],
+ "win": [
+  {
+   "type": "anyOf",
+   "of": [
+    {
+     "route": "persuasion",
+     "type": "targetCompliance",
+     "target": "brannock",
+     "atLeast": 60,
+     "text": "Brannock signs the figure."
+    },
+    {
+     "route": "documentation",
+     "type": "flag",
+     "flag": "manifestAmended",
+     "text": "Manifest D-40 records the optimism as received."
+    },
+    {
+     "route": "pressure",
+     "type": "flag",
+     "flag": "figureOrdered",
+     "text": "Brannock has been ordered to find the figure."
+    }
+   ]
+  }
+ ],
+ "partial": [
+  {
+   "type": "itemCarriedAnyOf",
+   "items": [
+    "inbound_log",
+    "forms17"
+   ],
+   "text": "The paperwork is in hand. The figure is not."
+  }
+ ],
+ "lose": [
+  {
+   "type": "turnsExhausted",
+   "text": "[NWB] loss line per mission"
+  },
+  {
+   "type": "pcAtMost",
+   "value": 0,
+   "cause": "penalty",
+   "text": "The Regional Security Office has assumed responsibility for the file."
+  },
+  {
+   "type": "publicOrderAtMost",
+   "value": 0,
+   "text": "The Regional Security Office has assumed responsibility for the file."
+  }
+ ],
+ "carry": {
+  "writes": [
+   {
+    "flag": "m03.route",
+    "value": "route"
+   },
+   {
+    "flag": "m03.box",
+    "value": "operativeWhoCompleted"
+   },
+   {
+    "when": {
+     "flag": "crate17Taken"
+    },
+    "flag": "crate17"
+   },
+   {
+    "when": {
+     "flag": "crateSplit"
+    },
+    "flag": "crateSplitPublic"
+   },
+   {
+    "when": {
+     "targetRemoved": "nyland"
+    },
+    "consequence": "petition"
+   }
+  ]
+ },
+ "results": {
+  "success": {
+   "persuasion": "[NWB]",
+   "documentation": "[NWB]",
+   "pressure": "[NWB]"
+  },
+  "partial": "[NWB]",
+  "failure": "[NWB]"
+ }
+}

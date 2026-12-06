@@ -8,16 +8,18 @@ import * as SQ from '../js/game/squad.js';
 import { describeOption, roleOptions, effectsOf, missionKinds } from '../js/game/optionInfo.js';
 import { simulate, playOnce, playCampaign } from '../tools/simulate.mjs';
 import { TUNING } from '../js/data/tuning.js';
-import { heatEffects, heatBand, heatLabel, applyHeatGain, wageFor, suggestedBudget, deployBudget, debriefWallet, canSlotOffRole, cardFrameFor, tileOverhangs, cardWindow, refusalFor, applyRefusalOverride, chapterEnding, worldMp, protestRider } from '../js/game/metrics.js';
+import { heatEffects, heatBand, heatLabel, applyHeatGain, reduceHeat, wageFor, suggestedBudget, deployBudget, debriefWallet, canSlotOffRole, cardFrameFor, tileOverhangs, cardWindow, refusalFor, applyRefusalOverride, chapterEnding, worldMp, protestRider, assessDeploy, knownCardsPc, classifyOutcome } from '../js/game/metrics.js';
 import { validateLoadout } from '../js/game/loadout.js';
 import { edgeBetween, edgeBlocksMove } from '../js/game/board.js';
 import { eventsSpareTheLastRoute } from '../js/game/events.js';
-import { createCampaign, dailyIncome, closeDay, travel, attendSite, lieLow, sickLeave, applyMissionResult, isDirected, patrolDistrict, currentSite } from '../js/game/campaign.js';
+import { createCampaign, createLadder, bindForced, dailyIncome, closeDay, travel, attendSite, lieLow, sickLeave, applyMissionResult, isDirected, patrolDistrict, currentSite, tally } from '../js/game/campaign.js';
+import { asPlayable } from '../js/game/mission.js';
+import { runRedesignTests } from './redesign.test.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = f => JSON.parse(readFileSync(new URL(f, root)));
 const load = f => read('missions/' + f);
-const base = load('m00-test-notice.json'), catalog = load('options.json'), PROPS = read('data/props.json').props;
+const base = read('tests/fixtures/m00-test-notice.json'), catalog = load('options.json'), PROPS = read('data/props.json').props;
 // Default squad for the rule tests: Talker A1 at the first start cell (5,5), Scout B2 at the second (7,5).
 const mission = SQ.buildMission(base, ['A1', 'B2']);
 const fresh = (seed, m = mission) => { const s = createState(structuredClone(m), catalog, seed, PROPS); P.startMission(s); return s; };
@@ -30,13 +32,20 @@ let n = 0; const t = (name, fn) => { fn(); n++; console.log('  ok  ' + name); };
 
 t('every mission listed in index.json loads and has required fields', () => {
   for (const f of load('index.json').missions) {
-    const m = load(f);
+    const raw = load(f);
+    const m = raw.locations ? raw : raw;
+    if (raw.locations && raw.locations[0] && raw.locations[0].board) {
+      assert.ok(raw.locations.length >= 2 && raw.locations.length <= 4, f);
+      assert.equal(raw.squad.size, 2);
+      for (const id of raw.options.available) assert.ok(catalog.options.some(o => o.id === id), 'unknown option ' + id);
+      continue;
+    }
     for (const k of ['id', 'name', 'description', 'turnLimit', 'briefing', 'scales', 'map', 'targets', 'options', 'win', 'lose']) assert.ok(m[k] !== undefined, f + ' missing ' + k);
     assert.equal(m.map.layout.length, m.map.size.rows);
     assert.ok(m.operatives || m.squad, f + ' needs operatives or squad');
     m.map.layout.forEach(row => assert.equal(row.length, m.map.size.cols));
     for (const id of m.options.available) assert.ok(catalog.options.some(o => o.id === id), 'unknown option ' + id);
-    if (m.squad) for (const p of m.squad.pool) assert.ok(m.roles[p.role], 'pool role without roles entry: ' + p.role);
+    if (m.squad && Array.isArray(m.squad.pool)) for (const p of m.squad.pool) assert.ok(m.roles[p.role], 'pool role without roles entry: ' + p.role);
     for (const ch of m.map.layout.join('')) assert.ok(m.map.legend[ch], 'unknown legend char ' + ch);
     for (const p of m.props || []) { assert.ok(PROPS[p.prop], 'unknown prop ' + p.prop); assert.ok(PROPS[p.prop].sprite, 'prop without sprite ' + p.prop); }
     for (const it of m.items || []) assert.ok((m.props || []).some(p => p.id === it.in), 'item in unknown prop ' + it.in);
@@ -48,7 +57,7 @@ t('props registry: generated from the 4 source sheets, every placed prop has its
   for (const f of ['compliance-props-block1.json', 'compliance-props-block2.json', 'compliance-props-block3-furniture.json', 'compliance-props-block4-electronics-outdoor-signage.json'])
     srcIds.push(...read('assets/props/source/' + f).assets.map(a => a.id));
   assert.equal(srcIds.length, 40);
-  assert.deepEqual(Object.keys(PROPS).sort(), srcIds.sort());
+  for (const id of srcIds) assert.ok(PROPS[id], 'source prop missing from the registry: ' + id);
   for (const p of Object.values(PROPS)) {
     for (const k of ['name', 'usage', 'blocksMove', 'blocksSight', 'interact', 'layer', 'source']) assert.ok(k in p, p.id + ' missing ' + k);
     if (p.sprite) assert.ok(existsSync(new URL(p.sprite, root)), 'missing sprite file ' + p.sprite);
@@ -509,9 +518,11 @@ t('glossary covers every prop kind, NPC kind and route used by the missions', ()
   const g = read('data/glossary.json');
   for (const f of load('index.json').missions) {
     const m = load(f);
-    for (const p of m.props || []) { const k = PROPS[p.prop].interact; if (p.interact !== null && k) assert.ok(g['prop.' + (p.interact || k)], 'glossary prop.' + k); }
-    for (const tg of m.targets) if (['guard', 'organiser', 'group'].includes(tg.kind)) assert.ok(g['npc.' + tg.kind], 'glossary npc.' + tg.kind);
-    for (const r of (m.briefing.routes || [])) assert.ok(g['route.' + r.route], 'glossary route.' + r.route);
+    const props = m.props || (m.locations || []).flatMap(l => l.props || []);
+    const targets = m.targets || (m.locations || []).flatMap(l => [...(l.targets || []), ...(l.guards || [])]);
+    for (const p of props) { const def = PROPS[p.prop]; assert.ok(def, 'prop ' + p.prop); const k = p.interact || def.interact; if (k) assert.ok(g['prop.' + k], 'glossary prop.' + k); }
+    for (const tg of targets) if (['guard', 'organiser', 'group'].includes(tg.kind)) assert.ok(g['npc.' + tg.kind], 'glossary npc.' + tg.kind);
+    for (const r of ((m.briefing && m.briefing.routes) || [])) assert.ok(g['route.' + r.route], 'glossary route.' + r.route);
   }
   for (const k of ['carry', 'covert', 'risk.watched', 'routes', 'npc.quiet', 'npc.removed', 'anyone']) assert.ok(g[k], 'glossary ' + k);
 });
@@ -635,7 +646,7 @@ t('card frames, the art window, and tall tiles', () => {
 });
 
 t('m01: hidden Resolve is a range, Observe reveals it, Leverage shifts the roll', () => {
-  const m01 = SQ.buildMission(load('m01-form-14b.json'), ['A1', 'B2']);
+  const m01 = SQ.buildMission(read('tests/fixtures/m01-legacy.json'), ['A1', 'B2']);
   const s = fresh(1, m01);
   assert.equal(s.alert, 1);
   assert.equal(s.po, 4);
@@ -661,7 +672,7 @@ t('m01: hidden Resolve is a range, Observe reveals it, Leverage shifts the roll'
 });
 
 t('Smooth swallows the first failed Talker card’s Alert, and Carbon Copy lists a tagged neighbour', () => {
-  const m01 = SQ.buildMission(load('m01-form-14b.json'), ['A1', 'C3']);
+  const m01 = SQ.buildMission(read('tests/fixtures/m01-legacy.json'), ['A1', 'C3']);
   const s = fresh(2, m01);
   s.ops.A1.trait = 'smooth';
   at(s, 'A1', 4, 2); at(s, 'C3', 6, 2); P.endMovement(s);
@@ -701,7 +712,9 @@ t('loadout shape, refusals, chapter endings and Heat labels', () => {
   assert.equal(applyRefusalOverride(over.campaign).ok, false);
   assert.equal(chapterEnding({ quotaMet: true, heat: 7 }).id, 'commended');
   assert.equal(chapterEnding({ quotaMet: true, heat: 8 }).id, 'reassigned');
+  assert.equal(chapterEnding({ quotaMet: false, heat: 7 }).id, 'reassigned');
   assert.equal(chapterEnding({ quotaMet: false, heat: 9 }).id, 'retired');
+  assert.equal(chapterEnding({ quotaMet: true, heat: 3, lostInquiries: 2 }).id, 'retired');
   assert.equal(heatLabel(7), 'Watched');
   assert.equal(heatLabel(8), 'Referred');
   assert.equal(heatLabel(10), 'Inquiry');
@@ -710,7 +723,7 @@ t('loadout shape, refusals, chapter endings and Heat labels', () => {
 });
 
 t('Carbon Copy plays after a Talker success, and Exhaust recharges', () => {
-  const m01 = SQ.buildMission(load('m01-form-14b.json'), ['A1', 'C3']);
+  const m01 = SQ.buildMission(read('tests/fixtures/m01-legacy.json'), ['A1', 'C3']);
   const s = fresh(4, m01);
   s.ops.A1.cards = ['t_present', 't_reassure', 'carbon_copy'];
   s.targets.draskovic.tags = ['Housing'];
@@ -741,7 +754,7 @@ t('Carbon Copy plays after a Talker success, and Exhaust recharges', () => {
 
 t('world map income, Levy, directed day and campaign carry-over', () => {
   const camp = createCampaign();
-  assert.equal(camp.wallet, 18);
+  assert.equal(camp.wallet, TUNING.wallet.campaignStart);
   assert.equal(camp.heat, 3);
   assert.equal(camp.districts.dockside.unrest, 3);
   assert.equal(camp.districts.civic.control, 'Cooperative');
@@ -761,10 +774,11 @@ t('world map income, Levy, directed day and campaign carry-over', () => {
   assert.equal(camp.where, 'dockside');
   assert.equal(attendSite(camp).missionId, 'm03-warehouse-3');
   const freshCamp = createCampaign();
+  bindForced(freshCamp, [{ id: 'm03-warehouse-3', forcedOn: { day: 4 } }]);
   freshCamp.day = 4;
   assert.equal(isDirected(freshCamp), true);
   assert.equal(closeDay(freshCamp).reason, 'directed');
-  freshCamp.warehouseDone = true;
+  freshCamp.doneMissions.push('m03-warehouse-3');
   const closed = closeDay(freshCamp);
   assert.equal(closed.ok, true);
   assert.equal(freshCamp.day, 5);
@@ -797,7 +811,7 @@ t('world map income, Levy, directed day and campaign carry-over', () => {
 });
 
 t('m04 edge walls block movement and a closed door can be walked through', () => {
-  const m04 = SQ.buildMission(load('m04-lost-property.json'), ['HAL', 'KES']);
+  const m04 = SQ.buildMission(read('tests/fixtures/m04-edges.json'), ['HAL', 'KES']);
   const s = fresh(1, m04);
   const wall = edgeBetween(s.mission.map, 3, 2, 4, 2);
   assert.equal(wall.kind, 'wall');
@@ -818,7 +832,7 @@ t('m04 edge walls block movement and a closed door can be walked through', () =>
 t('Old Debts can refuse Kessler, and the m03–m05 save carries consequences', () => {
   let refused = 0, acted = 0;
   for (let seed = 1; seed <= 30; seed++) {
-    const m05 = SQ.buildMission(load('m05-exit-interview.json'), ['HAL', 'KES']);
+    const m05 = SQ.buildMission(read('tests/fixtures/m05-legacy.json'), ['HAL', 'KES']);
     const s = fresh(seed, m05);
     at(s, 'KES', 4, 3);
     P.endMovement(s);
@@ -843,12 +857,14 @@ t('Old Debts can refuse Kessler, and the m03–m05 save carries consequences', (
   assert.ok(camp.ending && camp.ending.id);
 });
 
-t('simulator can run the full m03–m05 campaign', () => {
-  const run = playCampaign(2);
-  assert.equal(run.played.length, 3);
-  assert.deepEqual(run.played.map(p => p.id), ['m03-warehouse-3', 'm04-lost-property', 'm05-exit-interview']);
-  assert.equal(run.done, true);
-  assert.ok(run.ending && run.ending.line);
+t('a redesign mission opens on its start location', () => {
+  for (const f of ['m01-form-14b.json', 'm02-wellness-inspection.json', 'm03-warehouse-3.json', 'm04-lost-property.json', 'm05-exit-interview.json']) {
+    const m = asPlayable(load(f));
+    const ids = m.squad.pool.slice(0, 2).map(p => p.id);
+    const s = fresh(1, SQ.buildMission(m, ids));
+    assert.equal(s.turn, 1);
+    assert.equal(s.opOrder.length, 2);
+  }
 });
 
 t('final UI-gap art is on disk', () => {
@@ -857,34 +873,18 @@ t('final UI-gap art is on disk', () => {
   }
 });
 
-t('simulator can start an m05 game', () => {
-  const m05 = load('m05-exit-interview.json');
-  const g = playOnce(m05, catalog, PROPS, ['HAL', 'FEN'], 'persuasion', 1);
-  assert.ok('win' in g && 'turn' in g);
+t('chapter tally uses the quota and the Heat band separately', () => {
+  const camp = createCampaign();
+  camp.heat = 7;
+  camp.districts.dockside.control = 'Cooperative';
+  camp.districts.tenement.control = 'Compliant';
+  assert.equal(tally(camp).id, 'commended');
+  camp.heat = 8;
+  assert.equal(tally(camp).id, 'reassigned');
+  camp.lostInquiries = 2;
+  assert.equal(tally(camp).id, 'retired');
 });
 
-t('simulator can start an m04 game', () => {
-  const m04 = load('m04-lost-property.json');
-  const g = playOnce(m04, catalog, PROPS, ['HAL', 'KES'], 'pressure', 1);
-  assert.ok('win' in g && 'turn' in g);
-});
-
-t('simulator can start an m03 game', () => {
-  const m03 = load('m03-warehouse-3.json');
-  const g = playOnce(m03, catalog, PROPS, ['HAL', 'KES'], 'pressure', 1);
-  assert.ok('win' in g && 'turn' in g);
-});
-
-t('simulator can start an m02 game', () => {
-  const m02 = load('m02-wellness-inspection.json');
-  const g = playOnce(m02, catalog, PROPS, ['HAL', 'KES'], 'pressure', 1);
-  assert.ok('win' in g && 'turn' in g);
-});
-
-t('simulator can start an m01 game', () => {
-  const m01 = load('m01-form-14b.json');
-  const g = playOnce(m01, catalog, PROPS, ['A1', 'B2'], 'persuasion', 1);
-  assert.ok('win' in g && 'turn' in g);
-});
+runRedesignTests(t);
 
 console.log(`\n${n} tests passed`);

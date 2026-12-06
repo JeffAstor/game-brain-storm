@@ -1,0 +1,33 @@
+{
+  "default": "ladder",
+  "ladder": {
+    "id": "ladder",
+    "kind": "ladder",
+    "name": "Ladder",
+    "carryWallet": true,
+    "daysBetween": 1,
+    "startWallet": "campaignStart",
+    "startHeat": 0,
+    "missions": [
+      "m01-form-14b",
+      "m02-wellness-inspection",
+      "m03-warehouse-3",
+      "m04-lost-property",
+      "m05-exit-interview"
+    ]
+  },
+  "chapter": {
+    "id": "chapter",
+    "kind": "chapter",
+    "name": "Reallocation of Optimism",
+    "carryWallet": true,
+    "daysBetween": 1,
+    "startWallet": "campaignStart",
+    "startHeat": 3,
+    "missions": [
+      "m03-warehouse-3",
+      "m04-lost-property",
+      "m05-exit-interview"
+    ]
+  }
+}

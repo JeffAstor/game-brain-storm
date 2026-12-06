@@ -5,7 +5,7 @@
  * No DOM. The world-map screen is the only writer besides the result screen.
  */
 import { TUNING } from '../data/tuning.js';
-import { applyHeatGain, heatEffects, publicOrderStart } from './metrics.js';
+import { applyHeatGain, heatEffects, publicOrderStart, chapterEnding } from './metrics.js';
 import { drawCityCard, peekCity } from './events.js';
 
 export const CONTROL = ['Hostile', 'Neutral', 'Cooperative', 'Compliant'];
@@ -17,15 +17,20 @@ export function stepControl(name, dir) {
 
 export function createCampaign() {
   return {
-    id: 'reallocation-of-optimism',
+    id: 'chapter',
+    kind: 'chapter',
     name: 'Reallocation of Optimism',
     chapter: 1,
     day: 1,
     days: 5,
-    wallet: 18,
+    carryWallet: true,
+    missionIds: ['m03-warehouse-3', 'm04-lost-property', 'm05-exit-interview'],
+    wallet: TUNING.wallet.campaignStart,
     heat: 3,
     dayStartHeat: 3,
     heatGainedToday: 0,
+    doneMissions: [],
+    forced: [],
     where: 'civic',
     squad: [
       { id: 'HAL', hired: 'halloway', role: 'talker', name: 'Dorian Halloway', condition: 'fit', exhausted: {}, acted: false },
@@ -48,8 +53,52 @@ export function createCampaign() {
   };
 }
 
+/**
+ * A campaign definition lists its missions and whether the wallet carries.
+ * The ladder is one wallet across m01–m05. The chapter is the world map.
+ */
+export function createLadder(def) {
+  const heat = def.startHeat ?? 0;
+  return {
+    id: def.id || 'ladder',
+    kind: 'ladder',
+    name: def.name || 'Ladder',
+    carryWallet: def.carryWallet !== false,
+    daysBetween: def.daysBetween ?? 1,
+    wallet: TUNING.wallet[def.startWallet || 'campaignStart'] ?? TUNING.wallet.campaignStart,
+    heat,
+    dayStartHeat: heat,
+    heatGainedToday: 0,
+    day: 1,
+    missions: (def.missions || []).slice(),
+    missionIds: (def.missions || []).slice(),
+    index: 0,
+    doneMissions: [],
+    forced: [],
+    refusalOverrideUsed: false,
+    log: [],
+    deployment: null,
+  };
+}
+
+/** Read `forcedOn` off the mission files. Nothing here names a day number. */
+export function bindForced(camp, missions) {
+  if (!camp) return camp;
+  const ids = new Set(camp.missionIds || camp.missions || []);
+  camp.forced = (missions || [])
+    .filter(m => m.forcedOn && (ids.size === 0 || ids.has(m.id)))
+    .map(m => ({ mission: m.id, day: m.forcedOn.day, heatAtLeast: m.forcedOn.heatAtLeast }));
+  return camp;
+}
+
 export function isDirected(camp) {
-  return !!(camp && camp.day === 4 && !camp.warehouseDone);
+  if (!camp) return false;
+  return (camp.forced || []).some(f => {
+    if ((camp.doneMissions || []).includes(f.mission)) return false;
+    if (f.day != null && camp.day === f.day) return true;
+    if (f.heatAtLeast != null && (camp.heat | 0) >= f.heatAtLeast) return true;
+    return false;
+  });
 }
 
 export function districtList(camp) {
@@ -138,9 +187,9 @@ export function patrolDistrict(camp) {
   if (!op) return { ok: false, reason: 'role' };
   const d = camp.districts[camp.where];
   d.unrest = Math.max(0, d.unrest - 1);
-  const g = applyHeatGain(camp.heat, 1, { dayStartHeat: camp.dayStartHeat });
+  const g = applyHeatGain(camp.heat, 1, { dayStartHeat: camp.dayStartHeat, gainedToday: camp.heatGainedToday || 0 });
   camp.heat = g.heat;
-  camp.heatGainedToday += g.gained;
+  camp.heatGainedToday = g.gainedToday;
   if (d.id === 'dockside') camp.flags.patrolledDock = true;
   note(camp, `Patrol in ${d.name}. Unrest −1. Heat +${g.gained}.`);
   return { ok: true };
@@ -210,9 +259,9 @@ export function requisition(camp) {
   const op = spend(camp, 'enforcer');
   if (!op) return { ok: false, reason: 'role' };
   camp.flags.lockpicks = (camp.flags.lockpicks || 0) + 1;
-  const g = applyHeatGain(camp.heat, TUNING.heat.sources.overreach.requisition, { dayStartHeat: camp.dayStartHeat });
+  const g = applyHeatGain(camp.heat, TUNING.heat.sources.overreach.requisition, { dayStartHeat: camp.dayStartHeat, gainedToday: camp.heatGainedToday || 0 });
   camp.heat = g.heat;
-  camp.heatGainedToday += g.gained;
+  camp.heatGainedToday = g.gainedToday;
   note(camp, 'Requisition filed. A lockpick is on the next assignment.');
   return { ok: true };
 }
@@ -235,9 +284,9 @@ function endOfDayMeters(camp) {
   if (hot) {
     const other = districtList(camp).find(d => d.id !== hot.id);
     if (other) other.unrest = Math.min(5, other.unrest + 1);
-    const g = applyHeatGain(camp.heat, 1, { dayStartHeat: camp.dayStartHeat });
+    const g = applyHeatGain(camp.heat, 1, { dayStartHeat: camp.dayStartHeat, gainedToday: camp.heatGainedToday || 0 });
     camp.heat = g.heat;
-    camp.heatGainedToday += g.gained;
+    camp.heatGainedToday = g.gainedToday;
   }
   if (heatEffects(camp.heat).passiveDecay && camp.heatGainedToday === 0 && camp.heat > 0) camp.heat -= 1;
 }
@@ -290,36 +339,22 @@ export function applyMissionResult(camp, report) {
     if (report.po > report.poStart) { d.unrest = Math.max(0, d.unrest - 1); lines.push(`${d.name} Unrest −1. Public Order finished higher.`); }
   }
   camp.heat = Math.max(camp.heat, report.heat | 0);
-  if (!report.won) {
-    const g = applyHeatGain(camp.heat, 1, { dayStartHeat: camp.dayStartHeat });
-    camp.heat = g.heat;
-    camp.heatGainedToday += g.gained;
-    lines.push('Heat +1. The assignment failed.');
-  }
-  if (report.alert >= 4) {
-    const g = applyHeatGain(camp.heat, 1, { dayStartHeat: camp.dayStartHeat });
-    camp.heat = g.heat;
-    camp.heatGainedToday += g.gained;
-    lines.push('Heat +1. The site finished Alarmed.');
-  }
   if (report.won && d) {
     const before = d.control;
     d.control = stepControl(d.control, 1);
     lines.push(`${d.name} Control ${before} → ${d.control}.`);
     if (report.route === 'persuasion') { d.unrest = Math.max(0, d.unrest - 1); lines.push(`${d.name} Unrest −1. Persuasion.`); }
     if (report.route === 'pressure') { d.unrest = Math.min(5, d.unrest + 1); lines.push(`${d.name} Unrest +1. Pressure.`); }
-    if (d.control === 'Compliant' && before !== 'Compliant') {
-      const g = applyHeatGain(camp.heat, 1, { dayStartHeat: camp.dayStartHeat });
-      camp.heat = g.heat;
-      camp.heatGainedToday += g.gained;
-      lines.push('Heat +1. A district reached Compliant.');
-    }
   }
   for (const op of report.operatives || []) {
     const slot = camp.squad.find(s => s.id === op.id);
     if (!slot) continue;
     slot.condition = op.condition || slot.condition;
     slot.exhausted = { ...(op.exhausted || {}) };
+  }
+  if (report.missionId && !(camp.doneMissions || []).includes(report.missionId)) {
+    camp.doneMissions = camp.doneMissions || [];
+    camp.doneMissions.push(report.missionId);
   }
   if (report.missionId === 'm03-warehouse-3') camp.warehouseDone = true;
   if (report.missionId === 'm04-lost-property') camp.stationDone = true;
@@ -335,9 +370,9 @@ export function applyMissionResult(camp, report) {
 
 export function tally(camp) {
   const coop = districtList(camp).filter(d => d.control === 'Cooperative' || d.control === 'Compliant').length;
-  const quotaMet = coop >= 2 && camp.heat < 7;
-  const ending = quotaMet && camp.heat <= 7 ? 'commended' : (!quotaMet && camp.heat >= 8 ? 'retired' : 'reassigned');
-  return { quotaMet, coop, heat: camp.heat, id: ending, line: TUNING.chapters.lines[ending] };
+  const quotaMet = coop >= TUNING.chapters.quotaDistricts;
+  const ending = chapterEnding({ quotaMet, heat: camp.heat, lostInquiries: camp.lostInquiries || 0 });
+  return { quotaMet, coop, heat: camp.heat, id: ending.id, line: ending.line };
 }
 
 export function missionPublicOrder(unrest) {

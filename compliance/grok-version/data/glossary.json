@@ -211,6 +211,38 @@
     "title": "Radio",
     "text": "Office radio. The Enforcer can transmit an Administration Order from it once the organiser is out of the way."
   },
+  "prop.counter": {
+    "title": "Counter",
+    "text": "A hatch or a service counter. The person on the far side is who you talk to."
+  },
+  "prop.documents": {
+    "title": "Documents",
+    "text": "A stack of papers that can be read or carried."
+  },
+  "prop.intercom": {
+    "title": "Intercom",
+    "text": "A tannoy or an intercom. What it says is heard on every board the script names."
+  },
+  "prop.phone": {
+    "title": "Telephone",
+    "text": "A telephone. Standing on it keeps the next caller from using it."
+  },
+  "prop.storage": {
+    "title": "Storage",
+    "text": "A safe or a locker. What is inside can be searched and carried."
+  },
+  "prop.food": {
+    "title": "Food",
+    "text": "A cauldron or a cake. Poison and other food cards need you standing next to it."
+  },
+  "prop.crate": {
+    "title": "Crate",
+    "text": "A crate that can be searched or left for the crane."
+  },
+  "prop.board": {
+    "title": "Board",
+    "text": "A departures board or a time clock. Reading it puts what it shows on file."
+  },
   "prop.notice": {
     "title": "Notice board",
     "text": "Read the duty roster here. It tells you when the guard walks past, so he stops spotting covert work."

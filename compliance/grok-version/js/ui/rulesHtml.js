@@ -2,7 +2,7 @@
 export const RULES_HTML = `
 <div class="rules">
   <h6>Board</h6>
-  <ul><li>Top-down square grid. One token per square; tokens never share a square.</li>
+  <ul><li>Square grid. One token per square; tokens never share a square.</li>
       <li>Adjacent = shares a side (no diagonals). Most Directive options need adjacency.</li>
       <li>Line of sight is a straight line of squares with no buildings. Diagonals allowed for sight, not movement.</li></ul>
   <h6>Turn: three phases, then Opposition</h6>
