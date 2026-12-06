@@ -108,12 +108,7 @@ function resolvePages(hook, state) {
 
 function resolveTemplate(hook, state) {
   const flags = state.flags || {};
-  const parts = [
-    ['m01.box', 'for Block 7'],
-    ['m02.box', 'for the canteen'],
-    ['m03.box', 'for the optimism'],
-    ['m04.box', 'for coming to collect it'],
-  ];
+  const parts = hook.clauses || [];
   const named = parts.filter(([key]) => flags[key]).map(([key, why]) => `${displayCode(flags[key])}, ${why}`);
   if (!named.length) return hook.fallback ?? null;
   return 'He thanks ' + named.join('. ') + '.';

@@ -13,8 +13,8 @@ import { validateLoadout, extraSlotsFor } from '../js/game/loadout.js';
 import { edgeBetween, edgeBlocksMove, edgeBlocksSight } from '../js/game/board.js';
 import { propBlocksMove, propBlocksSight } from '../js/game/state.js';
 import { eventsSpareTheLastRoute } from '../js/game/events.js';
-import { createCampaign, createLadder, bindForced, dailyIncome, closeDay, travel, attendSite, lieLow, sickLeave, applyMissionResult, isDirected, patrolDistrict, currentSite, tally, drawPetition, settlePetition } from '../js/game/campaign.js';
-import { asPlayable } from '../js/game/mission.js';
+import { createLadder, presentLadder, advanceDay, bindForced, dailyIncome, closeDay, travel, attendSite, lieLow, sickLeave, applyMissionResult, isDirected, patrolDistrict, currentSite, tally, drawPetition, settlePetition } from '../js/game/campaign.js';
+import { prepareMission } from '../js/game/mission.js';
 import { runRedesignTests } from './redesign.test.mjs';
 import { runNarrativeTests } from './narrative.test.mjs';
 import { runLiveTests } from './live.test.mjs';
@@ -29,6 +29,19 @@ const squad = (a, b, seed = 1) => fresh(seed, SQ.buildMission(base, [a, b]));
 const at = (s, id, c, r) => { const o = s.ops[id]; o.c = c; o.r = r; R.computeVision(s); };   // test helper: place an operative
 const ids = (s, op, tid) => { const t = op.targets.find(x => x.id === tid); return t ? R.optionsFor(s, op, t).map(o => o.id).sort() : []; };
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('  ok  ' + name); };
+
+function campOf(ids = ['m03-warehouse-3', 'm04-lost-property', 'm05-exit-interview'], heat = 3) {
+  const camp = presentLadder(createLadder({ missions: ids, startHeat: heat, daysBetween: 1 }));
+  camp.days = 5;
+  camp.dayMax = 5;
+  camp.squad = [
+    { id: 'HAL', role: 'talker', name: 'Dorian Halloway', condition: 'fit', exhausted: {}, acted: false },
+    { id: 'KES', role: 'enforcer', name: 'Matthias Kessler', condition: 'fit', exhausted: {}, acted: false },
+    { id: 'FEN', role: 'scout', name: 'Livia Fennick', condition: 'fit', exhausted: {}, acted: false },
+  ];
+  camp.where = 'civic';
+  return camp;
+}
 
 /* ------------------------------------------------------------- data */
 
@@ -649,7 +662,7 @@ t('card frames, the art window, and tall tiles', () => {
 });
 
 t('m01: hidden Resolve is a range, Observe reveals it, Leverage shifts the roll', () => {
-  const m01 = SQ.buildMission(read('tests/fixtures/m01-legacy.json'), ['A1', 'B2']);
+  const m01 = SQ.buildMission(read('tests/fixtures/m01-board.json'), ['A1', 'B2']);
   const s = fresh(1, m01);
   assert.equal(s.alert, 1);
   assert.equal(s.po, 4);
@@ -675,7 +688,7 @@ t('m01: hidden Resolve is a range, Observe reveals it, Leverage shifts the roll'
 });
 
 t('Smooth swallows the first failed Talker card’s Alert, and Carbon Copy lists a tagged neighbour', () => {
-  const m01 = SQ.buildMission(read('tests/fixtures/m01-legacy.json'), ['A1', 'C3']);
+  const m01 = SQ.buildMission(read('tests/fixtures/m01-board.json'), ['A1', 'C3']);
   const s = fresh(2, m01);
   s.ops.A1.trait = 'smooth';
   at(s, 'A1', 4, 2); at(s, 'C3', 6, 2); P.endMovement(s);
@@ -726,7 +739,7 @@ t('loadout shape, refusals, chapter endings and Heat labels', () => {
 });
 
 t('Carbon Copy plays after a Talker success, and Exhaust recharges', () => {
-  const m01 = SQ.buildMission(read('tests/fixtures/m01-legacy.json'), ['A1', 'C3']);
+  const m01 = SQ.buildMission(read('tests/fixtures/m01-board.json'), ['A1', 'C3']);
   const s = fresh(4, m01);
   s.ops.A1.cards = ['t_present', 't_reassure', 'carbon_copy'];
   s.targets.draskovic.tags = ['Housing'];
@@ -756,7 +769,7 @@ t('Carbon Copy plays after a Talker success, and Exhaust recharges', () => {
 });
 
 t('world map income, Levy, directed day and campaign carry-over', () => {
-  const camp = createCampaign();
+  const camp = campOf();
   assert.equal(camp.wallet, TUNING.wallet.campaignStart);
   assert.equal(camp.heat, 3);
   assert.equal(camp.districts.dockside.unrest, 3);
@@ -776,7 +789,7 @@ t('world map income, Levy, directed day and campaign carry-over', () => {
   assert.equal(travel(camp, 'dockside').ok, true);
   assert.equal(camp.where, 'dockside');
   assert.equal(attendSite(camp).missionId, 'm03-warehouse-3');
-  const freshCamp = createCampaign();
+  const freshCamp = campOf();
   bindForced(freshCamp, [{ id: 'm03-warehouse-3', forcedOn: { day: 4 } }]);
   freshCamp.day = 4;
   assert.equal(isDirected(freshCamp), true);
@@ -785,11 +798,11 @@ t('world map income, Levy, directed day and campaign carry-over', () => {
   const closed = closeDay(freshCamp);
   assert.equal(closed.ok, true);
   assert.equal(freshCamp.day, 5);
-  const carry = createCampaign();
+  const carry = campOf();
   carry.squad[1].condition = 'hurt';
   sickLeave(carry);
   assert.equal(carry.squad[1].condition, 'fit');
-  const again = createCampaign();
+  const again = campOf();
   travel(again, 'dockside');
   again.squad[0].condition = 'hurt';
   applyMissionResult(again, {
@@ -799,18 +812,18 @@ t('world map income, Levy, directed day and campaign carry-over', () => {
   assert.equal(again.districts.dockside.control, 'Cooperative');
   assert.equal(again.squad.find(o => o.id === 'KES').condition, 'hurt');
   assert.equal(again.squad.find(o => o.id === 'KES').exhausted.e_custody, 3);
-  assert.equal(again.warehouseDone, true);
-  const strike = createCampaign();
+  assert.ok(again.doneMissions.includes('m03-warehouse-3'));
+  const strike = campOf();
   closeDay(strike); closeDay(strike);
   assert.equal(strike.day, 3);
   assert.equal(strike.districts.dockside.unrest, 4);
   assert.equal(strike.flags.dockAlert, true);
-  const held = createCampaign();
+  const held = campOf();
   travel(held, 'dockside');
   patrolDistrict(held);
   closeDay(held); closeDay(held);
   assert.equal(held.flags.dockAlert, undefined);
-  lieLow(createCampaign());
+  lieLow(campOf());
 });
 
 t('m04 edge walls block movement and a closed door blocks until it is open', () => {
@@ -850,7 +863,7 @@ t('glazed walls block movement and not sight; a prop flag is per prop', () => {
   assert.equal(extraSlotsFor({ id: 'SAR', role: 'paper', rank: 2 }), 3);
   assert.equal(extraSlotsFor({ role: 'paper', rank: 1 }), 3);
   assert.equal(extraSlotsFor({ hired: 'halloway', rank: 1, establishedPick: 'slot' }), 3);
-  const camp = createCampaign();
+  const camp = campOf();
   camp.dayStartHeat = 0;
   camp.heatGainedToday = 0;
   camp.districts.civic.unrest = 3;
@@ -867,7 +880,7 @@ t('glazed walls block movement and not sight; a prop flag is per prop', () => {
 t('Old Debts can refuse Kessler, and the m03–m05 save carries consequences', () => {
   let refused = 0, acted = 0;
   for (let seed = 1; seed <= 30; seed++) {
-    const m05 = SQ.buildMission(read('tests/fixtures/m05-legacy.json'), ['HAL', 'KES']);
+    const m05 = SQ.buildMission(read('tests/fixtures/m05-board.json'), ['HAL', 'KES']);
     const s = fresh(seed, m05);
     at(s, 'KES', 4, 3);
     P.endMovement(s);
@@ -876,11 +889,10 @@ t('Old Debts can refuse Kessler, and the m03–m05 save carries consequences', (
     else if (ok) acted++;
   }
   assert.ok(refused > 0 && acted > 0);
-  const camp = createCampaign();
+  const camp = campOf();
   travel(camp, 'dockside');
   assert.equal(currentSite(camp).missionId, 'm03-warehouse-3');
   applyMissionResult(camp, { missionId: 'm03-warehouse-3', won: true, route: 'pressure', po: 4, poStart: 4, heat: 3, alert: 1, detained: true, operatives: [] });
-  assert.equal(camp.warehouseDone, true);
   assert.equal(currentSite(camp).missionId, 'm04-lost-property');
   applyMissionResult(camp, { missionId: 'm04-lost-property', won: true, route: 'pressure', po: 4, poStart: 4, heat: 6, alert: 2, journalistDetained: true, operatives: [{ id: 'KES', condition: 'hurt', exhausted: { e_custody: 2 } }] });
   assert.ok(camp.consequences.some(c => c.id === 'press'));
@@ -894,7 +906,7 @@ t('Old Debts can refuse Kessler, and the m03–m05 save carries consequences', (
 
 t('a redesign mission opens on its start location', () => {
   for (const f of ['m01-form-14b.json', 'm02-wellness-inspection.json', 'm03-warehouse-3.json', 'm04-lost-property.json', 'm05-exit-interview.json']) {
-    const m = asPlayable(load(f));
+    const m = prepareMission(load(f));
     const ids = m.squad.pool.slice(0, 2).map(p => p.id);
     const s = fresh(1, SQ.buildMission(m, ids));
     assert.equal(s.turn, 1);
@@ -909,7 +921,7 @@ t('final UI-gap art is on disk', () => {
 });
 
 t('chapter tally uses the quota and the Heat band separately', () => {
-  const camp = createCampaign();
+  const camp = campOf();
   camp.heat = 7;
   camp.districts.dockside.control = 'Cooperative';
   camp.districts.tenement.control = 'Compliant';

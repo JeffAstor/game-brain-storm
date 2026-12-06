@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import campaignDef from '../data/campaign.json' with { type: 'json' };
 import { checkNarrativeIds, resolveHook, hookById, officer, displayCode, officerLine, NARRATIVE } from '../js/game/narrative.js';
 import { operativeDeployed, operativeOnRoster } from '../js/game/conditions.js';
-import { auditFlags, carryDefaults, expireRecorded, conditionMet, asPlayable } from '../js/game/mission.js';
+import { auditFlags, carryDefaults, expireRecorded, conditionMet, prepareMission } from '../js/game/mission.js';
 import { rankReward, standardTrait } from '../js/game/roster.js';
 import { applyRefusalOverride } from '../js/game/metrics.js';
 import { TUNING } from '../js/data/tuning.js';
@@ -117,7 +117,7 @@ export function runNarrativeTests(t) {
   t('player-facing copy has no placeholder tags', () => {
     const banned = /\[NWB\]|to be assigned|\bpending\b/i;
     for (const id of IDS) {
-      const m = asPlayable(read('missions/' + id + '.json'));
+      const m = prepareMission(read('missions/' + id + '.json'));
       const logs = (m.script || []).map(e => String(e.log || '')).join('\n');
       assert.equal(banned.test(logs), false, id);
     }
@@ -131,4 +131,27 @@ export function runNarrativeTests(t) {
     const hit = lines.find(s => banned.test(s));
     assert.equal(hit, undefined, hit);
   });
+
+  t('shipped data has no placeholder copy in display strings', () => {
+    const bannedWord = /\[NWB\]|\bpending\b|Placeholder|to be assigned/i;
+    const files = ['data/campaign.json', 'data/campaigns.json', 'data/narrative.json', 'data/glossary.json'];
+    for (const id of IDS) files.push('missions/' + id + '.json');
+    const walk = (v, where, hits) => {
+      if (typeof v === 'string' && bannedWord.test(v)) hits.push(where + ': ' + v.slice(0, 80));
+      else if (Array.isArray(v)) v.forEach((item, i) => walk(item, where + '[' + i + ']', hits));
+      else if (v && typeof v === 'object') for (const [k, val] of Object.entries(v)) walk(val, where + '.' + k, hits);
+    };
+    const hits = [];
+    for (const f of files) walk(read(f), f, hits);
+    assert.deepEqual(hits, []);
+  });
+}
+
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  let n = 0;
+  const t = (name, fn) => { fn(); n++; console.log('  ok  ' + name); };
+  runNarrativeTests(t);
+  console.log(`\n${n} tests passed`);
 }

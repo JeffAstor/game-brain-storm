@@ -3,7 +3,7 @@
  "status": "PROPOSAL (Board-game-designer, mission-redesign-01, 6 Dec 2026)",
  "id": "m03-warehouse-3",
  "name": "Quarterly Reallocation of Optimism",
- "classification": "Internal \u2013 Policy Alignment Section",
+ "classification": "Internal – Policy Alignment Section",
  "district": "dockside",
  "campaign": {
   "order": 3,
@@ -80,7 +80,7 @@
   "minutesPerTurn": 30
  },
  "economy": {
-  "source": "economy-audit-01 \u00a72 (proposal)",
+  "source": "economy-audit-01 §2 (proposal)",
   "wagesFrom": "tuning.wages (unchanged)",
   "minBudget": 5,
   "suggested": "max(0, min(12, wallet - wages, 6 + loadout PC))",
@@ -147,7 +147,7 @@
     "walls": "perimeter",
     "tileset": "the_tally",
     "image": "assets/maps/{mission}/the_tally.jpg",
-    "note": "Caf\u00e9 by the gate. Counter north, four tables.",
+    "note": "Café by the gate. Counter north, four tables.",
     "blocked": [
      [
       1,
@@ -210,7 +210,7 @@
        "brannock"
       ],
       "setFlag": "crateTip",
-      "log": "[NWB] 'Seventeen. Never been opened. Never been moved.'"
+      "log": "'Seventeen. Never been opened. Never been moved.'"
      }
     },
     {
@@ -656,7 +656,6 @@
       0
      ],
      "use": "Blocks movement and sight. Footprint also [6,1] and [7,1]; the front-gate exit at [7,0] stays open. The turn-5 script lifts Crate 17 with it.",
-     "interact": null,
      "blocksMove": true,
      "blocksSight": true
     }
@@ -723,7 +722,7 @@
     "walls": "perimeter",
     "tileset": "quay",
     "image": "assets/maps/{mission}/quay.jpg",
-    "note": "Quay edge along row 3 (impassable water beyond), bollards, a dark stretch at the east end (vision \u22121 there).",
+    "note": "Quay edge along row 3 (impassable water beyond), bollards, a dark stretch at the east end (vision −1 there).",
     "blocked": [
      [
       0,
@@ -805,7 +804,6 @@
       2
      ],
      "use": "Blocks sight along the quay: approach Nyland unseen from the west.",
-     "interact": null,
      "blocksMove": true,
      "blocksSight": true
     }
@@ -942,13 +940,13 @@
   {
    "id": "shift",
    "turn": 1,
-   "log": "[NWB] The early shift. The quay is quiet."
+   "log": "The early shift. The quay is quiet."
   },
   {
    "id": "registry_closing",
    "turn": 4,
    "location": "registry",
-   "log": "[NWB] The Registry closes at the end of this turn."
+   "log": "The Registry closes at the end of this turn."
   },
   {
    "id": "split",
@@ -969,7 +967,7 @@
     }
    ],
    "publicOrder": -1,
-   "log": "[NWB] TWIST: Crate 17 is craned out and splits on the quay. Forms, stamped DHO. Block 7. Completed."
+   "log": "Crate 17 is craned out and splits on the quay. Forms, stamped DHO. Block 7. Completed."
   },
   {
    "id": "log_read",
@@ -987,7 +985,7 @@
     ]
    },
    "setFlag": "logRead",
-   "log": "[NWB] TWIST (private): the cargo is Directorate stationery. Forty crates. In transit for three years."
+   "log": "TWIST (private): the cargo is Directorate stationery. Forty crates. In transit for three years."
   }
  ],
  "win": [
@@ -1028,8 +1026,7 @@
  ],
  "lose": [
   {
-   "type": "turnsExhausted",
-   "text": "[NWB] loss line per mission"
+   "type": "turnsExhausted"
   },
   {
    "type": "pcAtMost",
@@ -1080,17 +1077,11 @@
    },
    "box": {
     "onSuccess": "display code of the operative who completed the route (roster.code, e.g. HAL, SAR, TAM, WEL, KES, FEN, SOL)",
-    "onPartialOrFailure": "to be assigned"
+    "onPartialOrFailure": "none"
    }
   }
  },
  "results": {
-  "success": {
-   "persuasion": "[NWB]",
-   "documentation": "[NWB]",
-   "pressure": "[NWB]"
-  },
-  "partial": "[NWB]",
-  "failure": "[NWB]"
+  "success": {}
  }
 }

@@ -18,7 +18,7 @@ import { tipAttr, hideTips } from '../ui/tooltips.js';
 import { playResolution } from '../ui/resolutionPopup.js';
 import { renderNpcPanel, clearPanelPops } from '../ui/npcPanel.js';
 import { heatEffects, publicOrderStart, alertBand } from '../game/metrics.js';
-import { applyPrep, asPlayable } from '../game/mission.js';
+import { applyPrep, prepareMission } from '../game/mission.js';
 import { timerHtml, timersFor } from '../ui/timer.js';
 
 const TEMPLATE = (m) => `
@@ -106,7 +106,7 @@ const TEMPLATE = (m) => `
 export function mount(root, ctx, params = {}) {
   const { missionId, squad } = params;
   const found = ctx.missions.find(x => x.id === missionId);
-  const base = found && found.locations ? asPlayable(found) : found;
+  const base = found && found.locations ? prepareMission(found) : found;
   // Squad missions need a confirmed selection; without one, go and choose.
   if (SQ.hasSquad(base) && !(squad && SQ.squadStatus(base, squad).valid)) { ctx.go('squad', { missionId }); return; }
   const mission = SQ.buildMission(base, squad || []);
@@ -166,10 +166,30 @@ export function mount(root, ctx, params = {}) {
           s.outcome = R.checkOutcome(s) || { result: 'win', reason: 'The route is complete.', route: 'persuasion' };
           ctx.go('result', { missionId, state: s, squad });
         },
+        split() {
+          const ids = s.opOrder;
+          const boards = (s.mission.playLocations || []).filter(l => l.board);
+          if (ids[1] && boards.length > 1) {
+            s.ops[ids[1]].location = boards[1].id;
+            s.ops[ids[1]].c = 1;
+            s.ops[ids[1]].r = 1;
+            if (!s.view) s.view = boards[0].id;
+            R.switchView(s, boards[0].id);
+          }
+          if (typeof renderAll === 'function') renderAll();
+        },
+        where() {
+          return {
+            view: s.view,
+            ops: s.opOrder.map(id => ({ id, location: s.ops[id].location, c: s.ops[id].c, r: s.ops[id].r })),
+            boards: (s.mission.playLocations || []).filter(l => l.board).map(l => l.id),
+          };
+        },
       };
     }
   } catch (e) { /* sessionStorage is unavailable in some embeds */ }
-  if (ctx.campaign && ctx.campaign.consequences && ctx.campaign.consequences.length && mission.id === 'm05-exit-interview') {
+  const lastId = ctx.campaign && ctx.campaign.missions && ctx.campaign.missions[ctx.campaign.missions.length - 1];
+  if (ctx.campaign && ctx.campaign.consequences && ctx.campaign.consequences.length && mission.id === lastId) {
     const extra = ctx.campaign.consequences.map(c => ({ id: c.id, name: c.name, text: 'Brought forward from an earlier assignment.', effect: 'alert' }));
     s.mission = { ...s.mission, locationDeck: [...(s.mission.locationDeck || []), ...extra] };
     logLine(s, 'Consequence cards on the file: ' + ctx.campaign.consequences.map(c => c.name).join(', ') + '.');

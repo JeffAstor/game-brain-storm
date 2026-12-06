@@ -236,3 +236,12 @@ export function runRedesignTests(t) {
     assert.equal(early.has('SOL'), false);
   });
 }
+
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  let n = 0;
+  const t = (name, fn) => { fn(); n++; console.log('  ok  ' + name); };
+  runRedesignTests(t);
+  console.log(`\n${n} tests passed`);
+}

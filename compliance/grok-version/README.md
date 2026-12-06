@@ -32,16 +32,18 @@ The page loads JSON, so it has to be served. Opening `index.html` as a file will
 ## Test
 
 ```
-node tests/rules.test.mjs
+node tests/run.mjs
 node tools/ladder-check.mjs
-node tools/simulate.mjs 1
+node tools/simulate.mjs --games 5 --campaign
 node tools/unused-assets.mjs
 node tools/play-ladder.mjs
 ```
 
-`play-ladder.mjs` needs Playwright on `NODE_PATH` and Chrome at `CHROME` (default `/usr/local/bin/google-chrome`). It writes `docs/screenshots/`.
+`node tests/run.mjs` is the whole suite. `node tests/rules.test.mjs`, `node tests/live.test.mjs`, `node tests/narrative.test.mjs` and `node tests/redesign.test.mjs` each run on their own.
 
-`campaign` plays Warehouse 3, Lost Property, and the Exit Interview on one save and prints the chapter ending.
+`play-ladder.mjs` needs Playwright on `NODE_PATH` and Chrome at `CHROME` (default `/usr/local/bin/google-chrome`). It writes `docs/screenshots/`. The first visit to each screen is the one that is saved.
+
+`simulate.mjs --games N --campaign` plays the ladder through the same engine and prints a win rate for each mission.
 
 ## Mission walkthrough
 
@@ -60,7 +62,7 @@ Dossier and the timer sheet are `?shot=dossier` and `?shot=timers`.
 
 ## How a session is organised
 
-New assignment is one save for m01 through m05. Sample files still open a single mission. The wallet starts at 20 and caps at 30. Unspent PC returns. Penalty PC does not. Heat and rank carry forward. Finishing m05 writes Commended, Reassigned, or Retired.
+New assignment is the only campaign: one wallet for m01 through m05. Continue appears on the title when this browser already holds a save. The wallet starts at 20 and caps at 30. Unspent PC returns. Penalty PC does not. Heat and rank carry forward. The world map shows the mission as n of 5, and the day never passes its cap. Finishing the last mission writes Commended, Reassigned, or Retired.
 
 ## Missions
 
@@ -78,27 +80,30 @@ New assignment is one save for m01 through m05. Sample files still open a single
 index.html              shell. Loads Bootstrap, css, js/main.js
 run.bat                 Windows launcher
 css/                    main.css, phase2.css, world.css
-js/main.js              screen router
-js/screens/             title, missionSelect, briefing, squad, loadout, world, game, result
+js/main.js              screen router. ?shot=<screen>&mission=<id> opens one screen
+js/screens/             title, world, staff, missionMap, squad, transition, game, result, chapter, dossier, timers
 js/game/                no DOM, imported by the tests
   board.js                grid, line of sight, edge walls
   state.js                mission JSON → state, seeded RNG
   rules.js                movement, directives, resolution, opposition
   phases.js               Movement → Directive → Resolution → Opposition
+  mission.js              one board preparation, scripts, carry
+  conditions.js           one win and loss check
   metrics.js              Heat, Levy, wages, budget, refusals (reads tuning.js)
-  campaign.js             the m03–m05 save
+  campaign.js             the ladder: wallet, day, districts, tally
   events.js               location deck and city deck
   loadout.js              two role cards, signature, two extras
   squad.js                who can be picked
+  roster.js               joins from data/campaign.json
 js/ui/                  board, sidebar, cards, NPC file, tooltips
 js/data/tuning.js       the numbers: Heat bands, wages, Levy, off-role costs, events
-data/glossary.json      tooltip text
-data/props.json         prop registry
+data/                   campaign.json, campaigns.json, glossary, narrative, props
 missions/               index.json, options.json, one JSON file per mission
-assets/                 approved art, plus draft m04/m05 art called out in design/m04-drafts/DRAFTS.md
-design/                 mission proposal, sim logs, mockups, draft notes
-tests/rules.test.mjs    node test suite
-tools/simulate.mjs      scripted play of one mission, or `campaign`
+assets/                 portraits, tokens, figures, boards, maps
+tests/run.mjs           runs the whole suite. Each *.test.mjs also runs on its own
+tools/simulate.mjs      bot play. --games N --campaign reports a win rate per mission
+tools/ladder-check.mjs  wallet curve
+tools/play-ladder.mjs   browser pass and screenshots
 ```
 
 Numbers that change play live in `js/data/tuning.js`. Card titles and log lines live in `missions/options.json`. Tooltip sentences live in `data/glossary.json`.

@@ -20,19 +20,21 @@
  },
  "districts": {
   "dockside": {
+   "name": "Dockside",
    "unrest": 3,
    "control": "Neutral"
   },
   "tenement": {
+   "name": "Tenement Row",
    "unrest": 2,
    "control": "Hostile"
   },
   "civic": {
+   "name": "Civic Centre",
    "unrest": 0,
    "control": "Cooperative"
   }
  },
- "noLegacyMissions": true,
  "roster": {
   "cap": 7,
   "minAvailableNonRefusers": 2,
@@ -83,7 +85,7 @@
     "operative": "KES",
     "how": "assigned",
     "fee": 0,
-    "line": "[NWB] The Desk sends a Senior Visiting Officer. Detention has been ordered."
+    "line": "The Desk sends a Senior Visiting Officer. Detention has been ordered."
    },
    {
     "before": "m03-warehouse-3",
@@ -94,11 +96,15 @@
     ],
     "how": "assigned",
     "fee": 0,
-    "line": "[NWB] One transfer is approved now. The other is pending."
+    "line": "One transfer is approved now. The other transfer follows later."
    },
    {
     "before": "m04-lost-property",
-    "operative": "the other of SOL/FEN",
+    "operative": "the other",
+    "of": [
+     "SOL",
+     "FEN"
+    ],
     "how": "assigned",
     "fee": 0
    }
@@ -221,7 +227,7 @@
       "missions": 1
      }
     ],
-    "lineHook": "[NWB] The Favour now sits next to the friend: pay 3 PC and Halloway can be in the room with Ivo, or leave him out and he does not have to be."
+    "lineHook": "The Favour now sits next to the friend: pay 3 PC and Halloway can be in the room with Ivo, or leave him out and he does not have to be."
    }
   }
  },

@@ -1,18 +1,18 @@
 /**
- * Reads a redesign mission (schema 2) and checks it.
- * `asPlayable` is the bridge the current board still uses: the start location
- * becomes the one grid. Travel and the other boards stay on the mission object.
+ * Reads a mission and lays the start location out as the board the phases play.
+ * Travel and the other boards stay on the mission object. One preparation, one board.
  */
 import { TUNING } from '../data/tuning.js';
 import { rosterAt } from './roster.js';
+import { portraitFor } from './cast.js';
 import { conditionMet, whenMet, classify, startFrom } from './conditions.js';
 import { hookById } from './narrative.js';
 
 const ROLE = {
-  talker: { label: 'Liaison', title: 'Talker', portrait: 'assets/tokens/op-halloway.png', figure: null, description: '' },
-  paper: { label: 'Records', title: 'Paper', portrait: 'assets/tokens/op-solt.png', figure: null, description: '' },
-  scout: { label: 'Photographer', title: 'Scout', portrait: 'assets/tokens/op-fennick.png', figure: null, description: '' },
-  enforcer: { label: 'Visiting Officer', title: 'Enforcer', portrait: 'assets/tokens/op-kessler.png', figure: null, description: '' },
+  talker: { label: 'Liaison', title: 'Talker', portrait: 'assets/tokens/op-halloway.png', figure: 'assets/figures/talker.jpg', description: '' },
+  paper: { label: 'Records', title: 'Paper', portrait: 'assets/tokens/op-solt.png', figure: 'assets/figures/paper.jpg', description: '' },
+  scout: { label: 'Photographer', title: 'Scout', portrait: 'assets/tokens/op-fennick.png', figure: 'assets/figures/scout.jpg', description: '' },
+  enforcer: { label: 'Visiting Officer', title: 'Enforcer', portrait: 'assets/tokens/op-kessler.png', figure: 'assets/figures/enforcer.jpg', description: '' },
 };
 const COLOR = { talker: '#7d9a3c', paper: '#b08d57', scout: '#3f7cc0', enforcer: '#c4584f' };
 
@@ -23,7 +23,7 @@ export function boardImage(mission, loc) {
   return String(raw).replaceAll('{mission}', String(mission.id || '').slice(0, 3));
 }
 
-export function isRedesign(mission) {
+function hasBoard(mission) {
   return !!(mission && mission.locations && mission.locations[0] && mission.locations[0].board);
 }
 
@@ -140,12 +140,18 @@ export function fireScripts(mission, state) {
     }
     if (ev.allLocations) state.allLocations = ev.allLocations;
     if (ev.behaviourOff && state.behaviour) state.behaviour[ev.behaviourOff] = null;
-    if (ev.influence) state.influence = Object.assign(state.influence || {}, ev.influence);
+    if (ev.influence && ev.influence.target) state.influenceDeltas = (state.influenceDeltas || []).concat(ev.influence);
+    else if (ev.influence) state.influence = Object.assign(state.influence || {}, ev.influence);
     if (ev.propOff) state.propOff = (state.propOff || []).concat(ev.propOff);
     if (ev.showProp) state.showProp = (state.showProp || []).concat(ev.showProp);
     if (ev.publicOrder) state.po = (state.po || 0) + ev.publicOrder;
     if (ev.vision) state.vision = ev.vision;
-    if (ev.siteCompliance) state.siteCompliance = ev.siteCompliance;
+    if (typeof ev.siteCompliance === 'number') state.siteDeltas = (state.siteDeltas || []).concat({ delta: ev.siteCompliance, exclude: ev.exclude || [], location: ev.location || null });
+    if (ev.move) state.scriptMoves = (state.scriptMoves || []).concat(ev.move);
+    if (ev.moves) state.scriptMoves = (state.scriptMoves || []).concat(ev.moves);
+    if (typeof ev.leave === 'string') state.leaves = (state.leaves || []).concat({ id: ev.leave, unless: ev.unlessFlags || [], unlessCompliance: ev.unlessCompliance, flag: ev.flag, lose: ev.lose });
+    if (typeof ev.depart === 'string') state.departs = (state.departs || []).concat(ev.depart);
+    if (typeof ev.log === 'string') state.lines = (state.lines || []).concat(ev.log);
     state.log = state.log || [];
     state.compliance = state.compliance || {};
     state.log.push(ev.id);
@@ -242,16 +248,18 @@ function stripNwb(v) {
   return v;
 }
 
-export function asPlayable(mission) {
-  if (!isRedesign(mission)) return mission;
+export function prepareMission(mission) {
+  if (!hasBoard(mission)) return mission;
   mission = stripNwb(structuredClone(mission));
-  if (JSON.stringify(mission).includes('[NWB]')) throw new Error('Unresolved [NWB] in ' + mission.id);
   const startId = mission.squad.startLocation || mission.locations[0].id;
   const loc = mission.locations.find(l => l.id === startId) || mission.locations[0];
-  const roster = rosterAt(mission.id, 'SOL');
+  const preview = rosterAt(mission.id);
+  const pick = (preview.def.joins || []).find(j => j.choose && j.of);
+  const roster = rosterAt(mission.id, pick && pick.of && pick.of[0]);
   const pool = roster.deployable(mission).pool.map(op => ({
     id: op.id, role: op.role, label: op.name, hired: op.hired || undefined, code: op.code, lines: op.lines,
     rank: op.rank || 0, condition: op.condition || 'fit', wage: op.wage, refused: !!op.refused, lent: !!op.lent,
+    portrait: portraitFor(op.id), figure: 'assets/figures/' + op.role + '.jpg',
     location: loc.id,
     mp: 4, vision: 4, color: COLOR[op.role] || '#888',
   }));

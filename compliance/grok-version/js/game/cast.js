@@ -22,9 +22,11 @@ export function tokenFor(id) {
   return stem ? 'assets/tokens/' + stem + '.png' : null;
 }
 
+const HAS_PORTRAIT = new Set(['op-sarne', 'op-tamm', 'op-weil', 'op-solt', 'op-voss']);
+
 export function portraitFor(id) {
   const stem = STEM[id];
   if (!stem) return null;
-  if (stem.startsWith('npc-group') || stem === 'npc-commuters' || stem === 'npc-clerk' || stem === 'npc-guard') return tokenFor(id);
+  if (!HAS_PORTRAIT.has(stem)) return tokenFor(id);
   return 'assets/portraits/' + stem + '-portrait.png';
 }

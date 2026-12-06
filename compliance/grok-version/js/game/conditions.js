@@ -113,9 +113,15 @@ export function conditionMet(state, cond) {
   switch (cond.type) {
     case 'flag': return !!(state.flags && state.flags[cond.flag]);
     case 'siteCompliance': {
-      const avg = siteAverage(state, cond.location);
+      let avg = null;
+      if (cond.location) avg = siteAverage(state, cond.location);
+      else if (state.compliance) {
+        const ids = Object.keys(state.compliance).filter(id => !(state.guards && state.guards[id]) && !(state.removed && state.removed[id]) && !(cond.exclude || []).includes(id));
+        if (ids.length) avg = ids.reduce((n, id) => n + (state.compliance[id] || 0), 0) / ids.length;
+      }
       return avg != null && avg + 1e-6 >= cond.atLeast;
     }
+    case 'propState': return !!(state.propStates && state.propStates[cond.prop] === cond.state);
     case 'targetCompliance': return ((state.compliance && state.compliance[cond.target]) || 0) >= cond.atLeast;
     case 'targetRemoved': {
       if (!(state.removed && state.removed[cond.target])) return false;

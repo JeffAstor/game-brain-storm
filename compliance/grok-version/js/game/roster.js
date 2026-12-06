@@ -67,8 +67,8 @@ export class Roster {
         if (!pick) continue;
         this._add(pick);
         this.applied.add(key);
-      } else if (String(join.operative || '').startsWith('the other')) {
-        const other = (join.of || ['SOL', 'FEN']).find(id => !this.has(id)) || ['SOL', 'FEN'].find(id => !this.has(id));
+      } else if (String(join.operative || '').includes('other')) {
+        const other = (join.of || []).find(id => !this.has(id));
         if (other) this._add(other);
         this.applied.add(key);
       } else if (join.operative) {
@@ -149,10 +149,11 @@ export class Roster {
   }
 }
 
-/** Roster as it stands when `missionId` is about to start. `choice` is the m03 pick. */
+/** Roster as it stands when `missionId` is about to start. `choice` fills the join that says `choose`. */
 export function rosterAt(missionId, choice) {
   const roster = new Roster();
-  if (choice) roster.choose('m03-warehouse-3', choice);
+  const pick = (roster.def.joins || []).find(j => j.choose);
+  if (choice && pick) roster.choose(pick.before, choice);
   roster.applyJoins(missionId);
   return roster;
 }

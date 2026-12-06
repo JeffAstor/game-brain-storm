@@ -3,7 +3,7 @@
  "status": "PROPOSAL (Board-game-designer, mission-redesign-01, 6 Dec 2026)",
  "id": "m05-exit-interview",
  "name": "Exit Interview",
- "classification": "Internal \u2013 Policy Alignment Section",
+ "classification": "Internal – Policy Alignment Section",
  "district": "civic",
  "campaign": {
   "order": 5,
@@ -29,7 +29,7 @@
   "minutesPerTurn": 15
  },
  "economy": {
-  "source": "economy-audit-01 \u00a72 (proposal)",
+  "source": "economy-audit-01 §2 (proposal)",
   "wagesFrom": "tuning.wages (unchanged)",
   "minBudget": 5,
   "suggested": "max(0, min(12, wallet - wages, 6 + loadout PC))",
@@ -74,7 +74,7 @@
     "rung": "moderate"
    }
   },
-  "friendNote": "Ivo is Halloway's Carbon Copy friend (Jeff, 6 Dec 2026). Detention is not ordered, so Halloway deploys. Carbon Copy chains on the shared Ministry and Ash Row tags in the function room. The payoff is text only (NWB hooks C1\u2013C4): conditions deployed:HAL and rosterIncludes:HAL. No new refusal or Heat sting.",
+  "friendNote": "Ivo is Halloway's Carbon Copy friend (Jeff, 6 Dec 2026). Detention is not ordered, so Halloway deploys. Carbon Copy chains on the shared Ministry and Ash Row tags in the function room. The payoff is text only (NWB hooks C1–C4): conditions deployed:HAL and rosterIncludes:HAL. No new refusal or Heat sting.",
   "startLocation": "function_room",
   "startCells": [
    [
@@ -161,7 +161,7 @@
        "deployed:HAL",
        "rosterIncludes:HAL"
       ],
-      "note": "Display only. Full lines are in narrative/missions-redesign-01.md \u00a79a (C1\u2013C4)."
+      "note": "Display only. Full lines are in narrative/missions-redesign-01.md §9a (C1–C4)."
      },
      "schedule": [
       {
@@ -171,13 +171,13 @@
         4,
         2
        ],
-       "log": "[NWB] Ivo collects his coat. The taxi is outside."
+       "log": "Ivo collects his coat. The taxi is outside."
       },
       {
        "turn": 6,
        "leave": true,
        "atEndOfTurn": true,
-       "log": "[NWB] The taxi leaves."
+       "log": "The taxi leaves."
       }
      ]
     },
@@ -241,7 +241,7 @@
        "unless": {
         "targetQuiet": "lenz"
        },
-       "log": "[NWB] Lenz goes to telephone."
+       "log": "Lenz goes to telephone."
       }
      ]
     },
@@ -407,7 +407,7 @@
        "lenz",
        "guests"
       ],
-      "log": "[NWB] He repeats everything twice."
+      "log": "He repeats everything twice."
      }
     }
    ],
@@ -512,8 +512,7 @@
       3,
       0
      ],
-     "use": "The only light. Operatives more than 2 squares from it cannot be seen from the fire door.",
-     "interact": null
+     "use": "The only light. Operatives more than 2 squares from it cannot be seen from the fire door."
     },
     {
      "id": "taxi",
@@ -524,7 +523,6 @@
       2
      ],
      "use": "Arrives turn 6. Ivo reaching it ends the mission (failure, or partial if his copy was taken). The cell is impassable while the taxi is present.",
-     "interact": null,
      "appearsTurn": 6,
      "blocksMove": true
     }
@@ -561,15 +559,15 @@
   },
   {
    "id": "ash_row_archive",
-   "name": "Records Office, Ash Row \u2013 the Archive",
-   "purpose": "Documentation: Register 9-C. Ivo's empty desk. Two turns from the club. A location of m05 in its own right, not a legacy mission.",
+   "name": "Records Office, Ash Row – the Archive",
+   "purpose": "Documentation: Register 9-C. Ivo's empty desk. Two turns from the club. A location of m05 in its own right, not an earlier assignment.",
    "board": {
     "cols": 7,
     "rows": 5,
     "walls": "perimeter",
     "tileset": "ash_row_archive",
     "image": "assets/maps/{mission}/ash_row_archive.jpg",
-    "note": "Cabinets north, Ivo's cleared desk centre, duty clerk at the door. Board art reuses the existing archive asset at assets/img/map-m00-office.jpg (keep that file; it is the ash_row_archive board, not a shippable assignment).",
+    "note": "Cabinets north, Ivo's cleared desk centre, duty clerk at the door. Board art is assets/maps/m05/ash_row_archive.jpg.",
     "blocked": []
    },
    "alert": {
@@ -773,7 +771,7 @@
    "id": "toast",
    "turn": 1,
    "location": "function_room",
-   "log": "[NWB] The toast."
+   "log": "The toast."
   },
   {
    "id": "speech",
@@ -795,7 +793,7 @@
     "delta": 1
    },
    "setFlag": "speechStarted",
-   "log": "[NWB] TWIST: Ivo thanks people by name. The names are operative codes. 'I filed every one of them. None of you signed. It was all the same hand.'"
+   "log": "Ivo thanks people by name. The names are operative codes. 'I filed every one of them. None of you signed. It was all the same hand.'"
   },
   {
    "id": "lenz_call",
@@ -819,14 +817,14 @@
    "setFlag": "lenzCalled",
    "heat": 1,
    "bucket": "paperTrail",
-   "log": "[NWB] Lenz reports officer initiative."
+   "log": "Lenz reports officer initiative."
   },
   {
    "id": "taxi",
    "turn": 6,
    "location": "back_alley",
    "showProp": "taxi",
-   "log": "[NWB] A taxi is at the door."
+   "log": "A taxi is at the door."
   }
  ],
  "win": [
@@ -874,11 +872,10 @@
   {
    "type": "targetLeft",
    "target": "ivo",
-   "text": "[NWB] Ivo leaves with his stories."
+   "text": "Ivo leaves with his stories."
   },
   {
-   "type": "turnsExhausted",
-   "text": "[NWB] loss line per mission"
+   "type": "turnsExhausted"
   },
   {
    "type": "pcAtMost",
@@ -928,18 +925,12 @@
    },
    "box": {
     "onSuccess": "display code of the operative who completed the route (roster.code, e.g. HAL, SAR, TAM, WEL, KES, FEN, SOL)",
-    "onPartialOrFailure": "to be assigned"
+    "onPartialOrFailure": "none"
    }
   }
  },
  "results": {
-  "success": {
-   "persuasion": "[NWB] (hook if HAL completed the affidavit: silencing his friend)",
-   "documentation": "[NWB]",
-   "pressure": "[NWB] (Detain and Sanitation differ; hook if HAL was in the squad)"
-  },
-  "partial": "[NWB]",
-  "failure": "[NWB] (the only outcome where a copy reaches the Committee Annex)",
+  "success": {},
   "chapterLine": "The Committee has reviewed the quarter. It finds that officers acted on their own initiative throughout. The Directorate commends that initiative."
  },
  "timers": [

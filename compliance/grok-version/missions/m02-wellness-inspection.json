@@ -3,7 +3,7 @@
  "status": "PROPOSAL (Board-game-designer, mission-redesign-01, 6 Dec 2026)",
  "id": "m02-wellness-inspection",
  "name": "The Annual Wellness Inspection",
- "classification": "Internal \u2013 Policy Alignment Section",
+ "classification": "Internal – Policy Alignment Section",
  "district": "tenement",
  "campaign": {
   "order": 2,
@@ -19,7 +19,7 @@
   "minutesPerTurn": 20
  },
  "economy": {
-  "source": "economy-audit-01 \u00a72 (proposal)",
+  "source": "economy-audit-01 §2 (proposal)",
   "wagesFrom": "tuning.wages (unchanged)",
   "minBudget": 5,
   "suggested": "max(0, min(12, wallet - wages, 6 + loadout PC))",
@@ -202,7 +202,6 @@
       0
      ],
      "use": "Raised: the foreman's watch covers the loom floor. Talk him to 60% and he stops watching.",
-     "interact": null,
      "blocksMove": true
     }
    ],
@@ -330,7 +329,6 @@
      "tags": [
       "Union"
      ],
-     "cell": null,
      "influence": 3,
      "schedule": [
       {
@@ -340,7 +338,7 @@
         4,
         3
        ],
-       "log": "[NWB] The lunch bell. Petra takes the end of table A."
+       "log": "The lunch bell. Petra takes the end of table A."
       }
      ],
      "behaviour": {
@@ -438,8 +436,7 @@
       8,
       0
      ],
-     "use": "Scenery with a job: carries the turn-3 announcement (the twist) to every location.",
-     "interact": null
+     "use": "Scenery with a job: carries the turn-3 announcement (the twist) to every location."
     }
    ],
    "items": [],
@@ -780,20 +777,20 @@
   {
    "id": "bell",
    "turn": 2,
-   "log": "[NWB] The lunch bell. The canteen fills."
+   "log": "The lunch bell. The canteen fills."
   },
   {
    "id": "soup",
    "turn": 3,
    "propOff": "cauldron",
-   "log": "[NWB] The soup is served."
+   "log": "The soup is served."
   },
   {
    "id": "tannoy",
    "turn": 3,
    "allLocations": true,
    "setFlag": "twistPublic",
-   "log": "[NWB] TWIST (tannoy): Comrade Lind will deliver the vote of thanks to the Directorate at 13:00."
+   "log": "TWIST (tannoy): Comrade Lind will deliver the vote of thanks to the Directorate at 13:00."
   },
   {
    "id": "speech",
@@ -816,12 +813,12 @@
      "delta": 15
     }
    ],
-   "log": "[NWB] The vote of thanks. The canteen applauds the Directorate."
+   "log": "The vote of thanks. The canteen applauds the Directorate."
   },
   {
    "id": "shift",
    "turn": 7,
-   "log": "[NWB] Shift change."
+   "log": "Shift change."
   }
  ],
  "win": [
@@ -875,8 +872,7 @@
  ],
  "lose": [
   {
-   "type": "turnsExhausted",
-   "text": "[NWB] loss line per mission"
+   "type": "turnsExhausted"
   },
   {
    "type": "pcAtMost",
@@ -932,17 +928,11 @@
    },
    "box": {
     "onSuccess": "display code of the operative who completed the route (roster.code, e.g. HAL, SAR, TAM, WEL, KES, FEN, SOL)",
-    "onPartialOrFailure": "to be assigned"
+    "onPartialOrFailure": "none"
    }
   }
  },
  "results": {
-  "success": {
-   "persuasion": "[NWB]",
-   "documentation": "[NWB]",
-   "pressure": "[NWB] (Detain and Poison lines differ)"
-  },
-  "partial": "[NWB]",
-  "failure": "[NWB]"
+  "success": {}
  }
 }

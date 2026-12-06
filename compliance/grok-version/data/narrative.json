@@ -2,7 +2,7 @@
  "schema": "narrative-overlay-1",
  "status": "For the build (Jeff approved, 6 Dec 2026). Narrative Writer Bot, NWB-5. Text only: no rules, numbers or ids are changed.",
  "mirrors": "design/mission-data-proposal/*.json (BGD, provisional until Code Monkey 1's format lands)",
- "merge": "Arrays of objects merge by 'id' (locations, targets, props, items, script, deck cards). schedule[] and lose[] merge by 'index'. A 'name' here replaces BGD's [NWB] placeholder name. New keys added by this file: briefing.notice, flavour (location/prop/item), lines (target), fullName, logRepeat (m05 speech), escalatedText (m04 package), script.photo.log, consequenceText, textHooks (T1–T10, C1–C5, F1), roster.start[].trait, campaign.staffOffice.m05.photographNote, targets[].lines.toHalloway / leverageAbsent, options.overrides.carbon_copy.",
+ "merge": "Arrays of objects merge by 'id' (locations, targets, props, items, script, deck cards). schedule[] and lose[] merge by 'index'. New keys added by this file: briefing.notice, flavour (location/prop/item), lines (target), fullName, logRepeat (m05 speech), escalatedText (m04 package), script.photo.log, consequenceText, textHooks (T1–T10, C1–C5, F1), roster.start[].trait, campaign.staffOffice.m05.photographNote, targets[].lines.toHalloway / leverageAbsent, options.overrides.carbon_copy.",
  "conventions": {
   "placeholders": "{target} = target display name (existing). {mNN.box} = display code of the operative in that mission's box.",
   "style": "ui-string-pass-01 ruleset: sentence case, no exclamation marks or ellipses, numerals for 10+, turns and percentages.",
@@ -114,7 +114,7 @@
     {
      "index": 1,
      "before": "m03-warehouse-3",
-     "line": "One transfer is approved now. The other is pending.",
+     "line": "One transfer is approved now. The other transfer follows later.",
      "choice": {
       "SOL": "I. Solt, Records, Ash Row. Reassigned to the field.",
       "FEN": "L. Fennick, Records Photographer. Bring film."
@@ -123,7 +123,7 @@
     {
      "index": 2,
      "before": "m04-lost-property",
-     "line": "The pending transfer is approved."
+     "line": "The second transfer is approved."
     }
    ]
   },
@@ -566,7 +566,7 @@
      "props": [
       {
        "id": "manifests",
-       "flavour": "Manifest D-40. Optimism, Dockside: pending."
+       "flavour": "Manifest D-40. Optimism, Dockside."
       },
       {
        "id": "reg_desk",
@@ -576,7 +576,7 @@
      "items": [
       {
        "id": "manifest",
-       "flavour": "Manifest D-40. Pending since the last quarter."
+       "flavour": "Manifest D-40. It has sat since the last quarter."
       }
      ],
      "targets": [
@@ -1203,7 +1203,7 @@
       "when": {
        "m01.route": "none"
       },
-      "text": "Form 14-B, Block 7. Not returned. Requesting officer: to be assigned."
+      "text": "Form 14-B, Block 7. Not returned. Requesting officer: none."
      }
     ],
     "m02": [
@@ -1237,7 +1237,7 @@
       "when": {
        "m02.route": "none"
       },
-      "text": "Mill No. 4. Not returned. Requesting officer: to be assigned."
+      "text": "Mill No. 4. Not returned. Requesting officer: none."
      }
     ],
     "m03": [
@@ -1263,7 +1263,7 @@
       "when": {
        "m03.route": "none"
       },
-      "text": "Warehouse 3. Not returned. Requesting officer: to be assigned."
+      "text": "Warehouse 3. Not returned. Requesting officer: none."
      },
      {
       "when": {
@@ -1386,6 +1386,24 @@
     "m04.box"
    ],
    "template": "He thanks {m01.box}, for Block 7. {m02.box}, for the canteen. {m03.box}, for the optimism. {m04.box}, for coming to collect it.",
+   "clauses": [
+    [
+     "m01.box",
+     "for Block 7"
+    ],
+    [
+     "m02.box",
+     "for the canteen"
+    ],
+    [
+     "m03.box",
+     "for the optimism"
+    ],
+    [
+     "m04.box",
+     "for coming to collect it"
+    ]
+   ],
    "rule": "Drop any clause whose box is empty. Then the speech quote. Then, if HAL is on the roster, 'He thanks Halloway separately, for the second copies.' Then each deployed named operative says their 'speech' line.",
    "fallback": "He thanks each of you by name."
   },
@@ -1483,8 +1501,7 @@
      },
      "text": "You again. The counter flap was new."
     }
-   ],
-   "fallback": null
+   ]
   },
   {
    "id": "C1",

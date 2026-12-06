@@ -111,7 +111,7 @@
   "script": [
     { "id": "toast", "turn": 1, "log": "The toast pulls the room toward the cake." },
     { "id": "speech", "turn": 3, "log": "Ivo begins to thank people by name." },
-    { "id": "taxi", "turn": 5, "leave": "ivo", "log": "A taxi is at the door." }
+    { "id": "taxi", "turn": 5, "leave": "ivo", "unlessFlags": ["affidavit", "ivoDetained"], "unlessCompliance": 60, "flag": "ivoLeft", "lose": "Ivo Marek left in the taxi.", "log": "A taxi is at the door." }
   ],
   "squad": {
     "size": 2,

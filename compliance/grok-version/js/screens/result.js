@@ -1,11 +1,11 @@
-/** Result: Directive Fulfilled / Directive Failed, a dry summary, stats, Return to Title and Retry. */
+/** Debrief: the ledger, the outcome, and the way back to the map or the title. */
 import { LOGO_SVG } from '../ui/icons.js';
 import { esc, qs } from '../ui/dom.js';
-import { tipAttr } from '../ui/tooltips.js';
+import { tipAttr, hideTips } from '../ui/tooltips.js';
 import { debriefWallet, classifyOutcome } from '../game/metrics.js';
 import { officerLine, displayCode } from '../game/narrative.js';
 import { TUNING } from '../data/tuning.js';
-import { applyMissionResult, closeDay, settlePetition } from '../game/campaign.js';
+import { applyMissionResult, closeDay, settlePetition, advanceDay } from '../game/campaign.js';
 import { applyCarry } from '../game/mission.js';
 import { liveSnap } from '../game/rules.js';
 
@@ -23,6 +23,7 @@ function rosterRows(state) {
 }
 
 export function mount(root, ctx, { missionId, state, squad }) {
+  hideTips();
   const raw = ctx.missions.find(x => x.id === missionId);
   const m = (state && state.mission) || raw;
   const o = state.outcome, win = o.result === 'win';
@@ -54,7 +55,8 @@ export function mount(root, ctx, { missionId, state, squad }) {
     });
     ctx.campaign.wallet = d.wallet;
     ctx.campaign.heat = d.heat;
-    if (missionId === 'm05-exit-interview') settlePetition(ctx.campaign, !!(state.flags && state.flags.paperClassSucceeded));
+    const lastId = ctx.campaign.missions && ctx.campaign.missions[ctx.campaign.missions.length - 1];
+    if (lastId && missionId === lastId) settlePetition(ctx.campaign, !!(state.flags && state.flags.paperClassSucceeded));
     ctx.campaign.heatGainedToday = d.gainedToday;
     if (kind === 'ladder') {
       const snap = liveSnap(state);
@@ -66,12 +68,7 @@ export function mount(root, ctx, { missionId, state, squad }) {
       if (!ctx.campaign.doneMissions.includes(missionId)) ctx.campaign.doneMissions.push(missionId);
       ctx.campaign.index = (ctx.campaign.index || 0) + 1;
       const gap = ctx.campaign.daysBetween || 0;
-      for (let i = 0; i < gap; i++) {
-        ctx.campaign.day = (ctx.campaign.day || 1) + 1;
-        if (ctx.campaign.heat < 8 && !(ctx.campaign.heatGainedToday > 0)) ctx.campaign.heat = Math.max(0, ctx.campaign.heat - 1);
-        ctx.campaign.dayStartHeat = ctx.campaign.heat;
-        ctx.campaign.heatGainedToday = 0;
-      }
+      for (let i = 0; i < gap; i++) advanceDay(ctx.campaign);
     }
     state._debriefed = true; state.debrief = d;
     const settled = (state.debrief && state.debrief.outcome) || (win ? 'win' : 'failure');
@@ -111,15 +108,9 @@ export function mount(root, ctx, { missionId, state, squad }) {
     ${ranks ? `<ul class="w-log">${ranks}</ul>` : ''}
     ${rosterRows(state)}
     ${state.carryPreview ? `<ul class="w-log">${state.carryPreview.lines.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
-    <div class="actions">${nextId ? '<button class="btn-main" id="btnNext" type="button">Return to the map</button>' : (campaignMode ? '<button class="btn-main" id="btnChapter" type="button">Chapter end</button>' : '')}${campaignMode ? '' : '<button class="btn-main" id="btnRetry" type="button">Retry</button>'}${fromWorld ? '<button class="btn-plain" id="btnMap" type="button">Return to map</button>' : ''}<button class="btn-plain" id="btnDossier" type="button">Dossier</button><button class="btn-plain" id="btnTitle" type="button">Return to title</button></div>
+    <div class="actions">${nextId ? '<button class="btn-main" id="btnNext" type="button">Return to the map</button>' : (campaignMode ? '<button class="btn-main" id="btnChapter" type="button">Chapter end</button>' : '')}${fromWorld ? '<button class="btn-plain" id="btnMap" type="button">Return to map</button>' : ''}<button class="btn-plain" id="btnDossier" type="button">Dossier</button><button class="btn-plain" id="btnTitle" type="button">Return to title</button></div>
     <div class="eyebrow mt-3" style="color:var(--dim)"><span${tipAttr('seed')}>Seed ${state.seed}</span> &middot; Squad ${state.opOrder.join(' + ')}</div>
   </div></div></div>`;
-  const retry = qs('#btnRetry', root);
-  if (retry) retry.addEventListener('click', () => {
-    const cost = (state.wagesPaid || 0) + (state.budget || 0);
-    ctx.campaign.wallet = Math.max(0, ctx.campaign.wallet - cost);
-    ctx.go('game', { missionId, squad, budget: state.budget, heat: state.heat, wages: state.wagesPaid, replay: true, directed: !!state.directed });
-  });
   const next = qs('#btnNext', root);
   if (next) next.addEventListener('click', () => ctx.go(kind === 'ladder' ? 'staff' : 'world'));
   const end = qs('#btnChapter', root);

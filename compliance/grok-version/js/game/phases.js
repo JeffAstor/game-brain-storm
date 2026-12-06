@@ -8,7 +8,7 @@ import { targetsFor, allActiveOps, resolveAll, checkOutcome, computeVision, init
 import { conditionMet } from './mission.js';
 import { drawLocationEvent, applyPendingEvent } from './events.js';
 
-function tickCrisis(s) {
+function applyInquiry(s) {
   const c = s.mission.crisis;
   if (!c || s.outcome) return;
   if ((s.heat || 0) < (c.atHeat != null ? c.atHeat : TUNING.heat.max)) return;
@@ -96,7 +96,7 @@ export function nextTurn(s) {
   const pending = applyPendingEvent(s);
   if (pending && pending.effect === 'alert') changeAlert(s, pending.amount || 1, pending.name);
   if (pending && pending.effect === 'pc') changePC(s, -(pending.amount || 1), pending.name, 'penalty');
-  tickCrisis(s);
+  applyInquiry(s);
   tickCards(s);
   computeVision(s);
   applyScript(s);

@@ -7,11 +7,11 @@ import { key, inBounds, cellDef, enterCost, isAdjacent, manhattan, hasLineOfSigh
 import { isOccupied, opByRole, nextRandom, randInt, logLine, propAt, propBlocksSight, entityById, opAt, targetAt, propBlocksMove } from './state.js';
 import { TUNING } from '../data/tuning.js';
 import { alertBand, applyHeatGain, canSlotOffRole, shiftLadder, chanceOf } from './metrics.js';
-import { classify, fireScripts, boardImage } from './mission.js';
-import { npcPlace } from './conditions.js';
+import { fireScripts, boardImage } from './mission.js';
+import { npcPlace, conditionMet as met, classify, winRoute } from './conditions.js';
 import { standardTrait } from './roster.js';
 
-const RISK_ORDER = TUNING.risk.legacyOrder;
+const RISK_ORDER = TUNING.risk.rungOrder;
 const RESOLVE_ORDER = ['low', 'medium', 'high'];
 
 /* ------------------------------------------------------------------ movement */
@@ -702,28 +702,26 @@ export function runOppositionActors(s) {
 
 /* ------------------------------------------------------------------ outcome */
 
+const WIN_TYPES = new Set(['flag', 'siteCompliance', 'targetCompliance', 'targetRemoved', 'targetLeft', 'itemAtExit', 'itemCarried', 'itemCarriedAnyOf', 'pcAtMost', 'publicOrderAtMost', 'turnsExhausted', 'propState', 'anyOf', 'allOf']);
+
 /**
- * One win condition. Types: targetCompliance {target, atLeast}, flag {flag}, targetRemoved {target},
- * anyOf {of:[...]} (any one), allOf {of:[...]} (every one). Returns the condition that was met
- * (for anyOf: the first met child, so its route/name can be reported) or null.
+ * One win condition. Returns the condition that was met
+ * (for anyOf: the first met child, so its route and name can be reported) or null.
+ * The check itself is conditions.conditionMet.
  */
 export function conditionMet(s, w) {
-  switch (w.type) {
-    case 'targetCompliance': return s.targets[w.target] && s.targets[w.target].compliance >= w.atLeast ? w : null;
-    case 'flag': return s.flags[w.flag] ? w : null;
-    case 'targetRemoved': return s.targets[w.target] && s.targets[w.target].removed ? w : null;
-    case 'propState': return s.props[w.prop] && s.props[w.prop].state === w.state ? w : null;          // e.g. a door is 'open'
-    case 'itemCarried': return s.items[w.item] && s.items[w.item].holder.op ? w : null;                // someone carries it
-    case 'siteCompliance': {
-      const ids = w.targets || s.targetOrder.filter(id => !(w.exclude || []).includes(id) && s.targets[id].kind !== 'guard' && !s.targets[id].removed);
-      if (!ids.length) return null;
-      const sum = ids.reduce((a, id) => a + s.targets[id].compliance, 0);
-      return sum + 1e-6 >= w.atLeast * ids.length ? w : null;
+  if (!w || !w.type) return null;
+  if (!WIN_TYPES.has(w.type)) throw new Error('Unknown win condition type: ' + w.type);
+  if (w.type === 'anyOf') {
+    for (const c of w.of || []) {
+      const hit = conditionMet(s, c);
+      if (hit) return c.route || c.name ? c : hit;
     }
-    case 'anyOf': for (const c of w.of) { const m = conditionMet(s, c); if (m) return c.route || c.name ? c : m; } return null;
-    case 'allOf': return w.of.every(c => conditionMet(s, c)) ? w : null;
-    default: throw new Error('Unknown win condition type: ' + w.type);
+    return null;
   }
+  if (w.type === 'allOf') return (w.of || []).every(c => conditionMet(s, c)) ? w : null;
+  const snap = s.targets ? liveSnap(s) : s;
+  return met(snap, w) ? w : null;
 }
 
 /**
@@ -732,14 +730,16 @@ export function conditionMet(s, w) {
  * Returns {result, reason, route?, routeName?} or null.
  */
 export function liveSnap(s) {
-  const compliance = {}, atExit = {}, left = {}, sites = {}, where = {};
+  const compliance = {}, atExit = {}, left = {}, removed = {}, sites = {}, where = {}, guards = {}, propStates = {};
   for (const id of s.targetOrder) {
     const t = s.targets[id];
     compliance[id] = t.compliance;
     where[id] = t.location;
-    if (t.removed) left[id] = true;
+    if (t.removed) { left[id] = true; removed[id] = true; }
+    if (t.kind === 'guard') guards[id] = true;
     if (t.kind !== 'guard' && t.location) { sites[t.location] = sites[t.location] || []; sites[t.location].push(id); }
   }
+  for (const id of s.propOrder || []) if (s.props[id]) propStates[id] = s.props[id].state;
   for (const id of s.opOrder) {
     const o = s.ops[id];
     const loc = (s.mission.playLocations || s.mission.locations || []).find(l => l.id === o.location);
@@ -753,7 +753,7 @@ export function liveSnap(s) {
     if (atExit[it.holder.op]) atExit[it.id] = atExit[it.holder.op];
   }
   return {
-    compliance, atExit, left, sites, where, flags: s.flags, deployed: s.opOrder.slice(),
+    compliance, atExit, left, removed, sites, where, guards, propStates, flags: s.flags, deployed: s.opOrder.slice(),
     roster: (s.campaign && s.campaign.roster && s.campaign.roster.staff) || s.opOrder.map(id => ({ id })),
     penalties: s.stats.pcPenalties | 0, pc: s.pc, po: s.po, turn: s.turn, turnLimit: s.mission.turnLimit,
     itemPicked: held, carried: held, poisonUsed: !!(s.poisonUsed || s.flags.poisonUsed),
@@ -822,87 +822,72 @@ export function tickTransit(s) {
 }
 
 export function checkOutcome(s, { loseOnly = false } = {}) {
-  if (s.mission.locations && s.mission.locations[0] && s.mission.locations[0].board) {
-    const judged = classify(s.mission, liveSnap(s));
-    if (!loseOnly && judged.outcome === 'win') return { result: 'win', reason: judged.route ? ('Route: ' + judged.route) : 'The route is complete.', route: judged.route };
-    for (const l of s.mission.lose || []) {
-      if (l.type === 'pcAtMost' && s.pc <= l.value && (l.cause !== 'penalty' || (s.stats.pcPenalties | 0) > 0)) return { result: 'lose', reason: l.text };
-      if (l.type === 'publicOrderAtMost' && s.po <= l.value) return { result: 'lose', reason: l.text };
-    }
-    if (!loseOnly && s.turn >= s.mission.turnLimit) {
-      if (judged.outcome === 'partial') return { result: 'lose', reason: 'The turn limit. A partial stands.', partial: true };
-      return { result: 'lose', reason: 'Time has run out.' };
-    }
-    return null;
-  }
+  const snap = liveSnap(s);
   const m = s.mission;
-  if (!loseOnly) for (const w of m.win) {
-    const hit = conditionMet(s, w);
-    if (hit) return { result: 'win', reason: hit.text || w.text, route: hit.route || w.route || null, routeName: hit.name || w.name || null };
+  if (!loseOnly) {
+    const hit = winRoute(m, snap);
+    if (hit) return { result: 'win', reason: hit.text || 'The route is complete.', route: hit.route || null, routeName: hit.name || null };
   }
-  for (const l of m.lose) {
-    if (l.type === 'pcAtMost' && s.pc <= l.value && (l.cause !== 'penalty' || (s.stats.pcPenalties | 0) > 0)) return { result: 'lose', reason: l.text };
+  for (const l of m.lose || []) {
+    if (l.type === 'pcAtMost' && s.pc <= l.value && (l.cause !== 'penalty' || ((s.stats && s.stats.pcPenalties) | 0) > 0)) return { result: 'lose', reason: l.text };
     if (l.type === 'publicOrderAtMost' && s.po <= l.value) return { result: 'lose', reason: l.text };
-    if (!loseOnly && l.type === 'turnsExhausted' && s.turn >= m.turnLimit) return { result: 'lose', reason: l.text };
+  }
+  if (!loseOnly && s.turn >= m.turnLimit) {
+    const judged = classify(m, snap);
+    if (judged.outcome === 'partial') return { result: 'lose', reason: 'The turn limit. A partial stands.', partial: true };
+    const line = (m.lose || []).find(l => l.type === 'turnsExhausted');
+    return { result: 'lose', reason: (line && line.text) || 'Time has run out.' };
   }
   return null;
 }
 
-/** Scripted mission beats (notice, lunch, the tenants' meeting). Runs once per event id. */
+/** Scripted mission beats. One reader (fireScripts), then the board is updated from what it recorded. */
 export function applyScript(s) {
-  if (s.mission.locations && s.mission.locations[0] && s.mission.locations[0].board) {
-    const snap = liveSnap(s);
-    snap.alert = { ...(s.alertByLoc || {}) };
-    fireScripts(s.mission, snap);
-    Object.assign(s.flags, snap.flags);
-    if (snap.alert) Object.assign(s.alertByLoc, snap.alert);
+  const snap = liveSnap(s);
+  snap.alert = { ...(s.alertByLoc || {}) };
+  snap.fired = s.scriptDone || {};
+  fireScripts(s.mission, snap);
+  Object.assign(s.flags, snap.flags || {});
+  s.scriptDone = snap.fired;
+  if (snap.alert) s.alertByLoc = { ...(s.alertByLoc || {}), ...snap.alert };
+  for (const id of s.targetOrder || []) {
+    if (snap.compliance && snap.compliance[id] != null && s.targets[id]) s.targets[id].compliance = snap.compliance[id];
+    const place = npcPlace(s.mission, id, s.turn);
+    if (!place || !s.targets[id]) continue;
+    if (place.left) { s.targets[id].removed = true; s.flags[id + 'Left'] = true; }
+    else if (place.cell) { s.targets[id].c = place.cell[0]; s.targets[id].r = place.cell[1]; s.targets[id].location = place.location; }
+  }
+  for (const mv of snap.scriptMoves || []) {
+    const t = s.targets[mv.target];
+    if (t && mv.cell) { t.c = mv.cell[0]; t.r = mv.cell[1]; }
+  }
+  for (const row of snap.leaves || []) {
+    const t = s.targets[row.id];
+    if (!t || t.removed) continue;
+    const keep = (row.unless || []).some(f => s.flags[f]) || (row.unlessCompliance != null && t.compliance >= row.unlessCompliance);
+    if (keep) continue;
+    t.removed = true;
+    if (row.flag) s.flags[row.flag] = true;
+    if (row.lose) { s.outcome = { result: 'lose', reason: row.lose }; logLine(s, row.lose, 'bad'); }
+  }
+  for (const id of snap.departs || []) {
+    const t = s.targets[id];
+    if (t && !t.removed) { t.removed = true; logLine(s, `${t.name} boards the train. That route closes.`, 'bad'); }
+  }
+  for (const row of snap.influenceDeltas || []) {
+    const t = s.targets[row.target];
+    if (t) t.influence = (t.influence || 0) + (row.delta || 0);
+  }
+  for (const row of snap.siteDeltas || []) {
     for (const id of s.targetOrder) {
-      if (snap.compliance[id] != null) s.targets[id].compliance = snap.compliance[id];
-      const place = npcPlace(s.mission, id, s.turn);
-      if (!place) continue;
-      if (place.left) { s.targets[id].removed = true; s.flags[id + 'Left'] = true; }
-      else if (place.cell) { s.targets[id].c = place.cell[0]; s.targets[id].r = place.cell[1]; s.targets[id].location = place.location; }
-    }
-    return [];
-  }
-  for (const e of s.mission.script || []) {
-    if (e.turn !== s.turn || s.scriptDone[e.id]) continue;
-    s.scriptDone[e.id] = true;
-    if (e.log) logLine(s, e.log);
-    if (e.setFlag) s.flags[e.setFlag] = true;
-    if (e.clearFlag) s.flags[e.clearFlag] = false;
-    if (e.move && s.targets[e.move.target]) {
-      const t = s.targets[e.move.target];
-      t.c = e.move.cell[0]; t.r = e.move.cell[1];
-    }
-    for (const mv of e.moves || []) if (s.targets[mv.target]) { s.targets[mv.target].c = mv.cell[0]; s.targets[mv.target].r = mv.cell[1]; }
-    if (e.leave && s.targets[e.leave] && !s.targets[e.leave].removed) {
-      const t = s.targets[e.leave];
-      const settled = s.flags.affidavit || s.flags.ivoDetained || t.compliance >= 60;
-      if (!settled) {
-        t.removed = true;
-        s.flags.ivoLeft = true;
-        s.outcome = { result: 'lose', reason: 'Ivo Marek left in the taxi.' };
-        logLine(s, s.outcome.reason, 'bad');
-      }
-    }
-    if (e.depart && s.targets[e.depart] && !s.targets[e.depart].removed) {
-      s.targets[e.depart].removed = true;
-      logLine(s, `${s.targets[e.depart].name} boards the train. That route closes.`, 'bad');
-    }
-    if (e.unlessRemoved && s.targets[e.unlessRemoved] && !s.targets[e.unlessRemoved].removed) {
-      for (const id of e.hit || []) if (s.targets[id]) changeCompliance(s, id, e.delta || 0);
-      if (e.hitLog) logLine(s, e.hitLog, 'bad');
-    }
-    if (e.influence && s.targets[e.influence.target]) s.targets[e.influence.target].influence = (s.targets[e.influence.target].influence || 0) + e.influence.delta;
-    if (e.siteCompliance) {
-      for (const id of s.targetOrder) {
-        const t = s.targets[id];
-        if (t.removed || t.kind === 'guard' || (e.exclude || []).includes(id)) continue;
-        changeCompliance(s, id, e.siteCompliance);
-      }
+      const t = s.targets[id];
+      if (!t || t.removed || t.kind === 'guard' || (row.exclude || []).includes(id)) continue;
+      if (row.location && t.location !== row.location) continue;
+      changeCompliance(s, id, row.delta || 0);
     }
   }
+  for (const line of snap.lines || []) if (typeof line === 'string') logLine(s, line);
+  return [];
 }
 
 /** One orthogonal step from `from` toward `to` that is free to enter. */

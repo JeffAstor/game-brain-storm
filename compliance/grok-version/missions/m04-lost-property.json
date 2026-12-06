@@ -3,7 +3,7 @@
  "status": "PROPOSAL (Board-game-designer, mission-redesign-01, 6 Dec 2026)",
  "id": "m04-lost-property",
  "name": "Lost Property",
- "classification": "Internal \u2013 Policy Alignment Section",
+ "classification": "Internal – Policy Alignment Section",
  "district": "dockside",
  "campaign": {
   "order": 4,
@@ -26,7 +26,7 @@
   "eve": {
    "heatFloor": 8,
    "bucket": "exposure",
-   "log": "[NWB] A dossier has been handed in at Central Station. The Committee is convening."
+   "log": "A dossier has been handed in at Central Station. The Committee is convening."
   }
  },
  "turnLimit": 7,
@@ -35,7 +35,7 @@
   "minutesPerTurn": 15
  },
  "economy": {
-  "source": "economy-audit-01 \u00a72 (proposal)",
+  "source": "economy-audit-01 §2 (proposal)",
   "wagesFrom": "tuning.wages (unchanged)",
   "minBudget": 5,
   "suggested": "max(0, min(12, wallet - wages, 6 + loadout PC))",
@@ -212,8 +212,7 @@
       9,
       0
      ],
-     "use": "Scenery with a job: the turn-3 'brown briefcase' call and the location-deck lines.",
-     "interact": null
+     "use": "Scenery with a job: the turn-3 'brown briefcase' call and the location-deck lines."
     }
    ],
    "items": [],
@@ -225,7 +224,6 @@
       3
      ],
      "to": "exit",
-     "toCell": null,
      "turns": 1,
      "note": "Mission exit. Used by the crisis objective."
     },
@@ -507,7 +505,7 @@
       {
        "turn": 6,
        "leave": true,
-       "log": "[NWB] Her train is called."
+       "log": "Her train is called."
       }
      ]
     }
@@ -521,8 +519,7 @@
       3,
       0
      ],
-     "use": "Cover: an operative sitting here is not watched by Haldane (she watches the barrier).",
-     "interact": null
+     "use": "Cover: an operative sitting here is not watched by Haldane (she watches the barrier)."
     }
    ],
    "items": [],
@@ -803,7 +800,7 @@
    "turn": 1,
    "location": "concourse",
    "vision": -1,
-   "log": "[NWB] A train arrives. The concourse fills."
+   "log": "A train arrives. The concourse fills."
   },
   {
    "id": "briefcase_call",
@@ -823,7 +820,7 @@
     "location": "lost_property",
     "delta": 1
    },
-   "log": "[NWB] Will the owner of a brown briefcase..."
+   "log": "Will the owner of a brown briefcase..."
   },
   {
    "id": "read",
@@ -838,7 +835,7 @@
     ]
    },
    "setFlag": "m04.dossierRead",
-   "log": "[NWB] TWIST: Quarterly File, Field Section: Officer Initiative. Handed in by: I. Marek, Ash Row. [text hook: entries per carry flag]. Page one (T2) is a fixed Register 9-C line and reads no earlier-mission state."
+   "log": "Quarterly File, Field Section: Officer Initiative. Handed in by: I. Marek, Ash Row. Page one is a fixed Register 9-C line."
   },
   {
    "id": "photo",
@@ -847,7 +844,7 @@
     "item": "dossier"
    },
    "setFlag": "m04.photographLenz",
-   "log": "[NWB] Fennick photographs the pages. The initials under every box are the same: L.",
+   "log": "Fennick photographs the pages. The initials under every box are the same: L.",
    "note": "Writes campaign flag m04.photographLenz. m05 grants Leverage on Lenz from this flag whether or not Fennick deploys (she refuses m05)."
   },
   {
@@ -856,7 +853,7 @@
     "failedActionAt": "lost_property"
    },
    "location": "platform2",
-   "log": "[NWB] The clerk mentions it to the lady on Platform 2.",
+   "log": "The clerk mentions it to the lady on Platform 2.",
    "compliance": [
     {
      "target": "haldane",
@@ -901,8 +898,7 @@
  ],
  "lose": [
   {
-   "type": "turnsExhausted",
-   "text": "[NWB] loss line per mission"
+   "type": "turnsExhausted"
   },
   {
    "type": "pcAtMost",
@@ -965,17 +961,11 @@
    },
    "box": {
     "onSuccess": "display code of the operative who completed the route (roster.code, e.g. HAL, SAR, TAM, WEL, KES, FEN, SOL)",
-    "onPartialOrFailure": "to be assigned"
+    "onPartialOrFailure": "none"
    }
   }
  },
  "results": {
-  "success": {
-   "persuasion": "[NWB]",
-   "documentation": "[NWB]",
-   "pressure": "[NWB]"
-  },
-  "partial": "[NWB]",
-  "failure": "[NWB]"
+  "success": {}
  }
 }

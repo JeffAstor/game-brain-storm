@@ -44,5 +44,5 @@ export function mount(root, ctx, { missionId }) {
     </div>
   </div>`;
   qs('#btnBegin', root).addEventListener('click', () => ctx.go(m.squad ? 'squad' : 'game', { missionId }));
-  qs('#btnBack', root).addEventListener('click', () => ctx.go('missionSelect'));
+  qs('#btnBack', root).addEventListener('click', () => ctx.go('title'));
 }

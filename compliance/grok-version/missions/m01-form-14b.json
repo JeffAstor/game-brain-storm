@@ -4,7 +4,7 @@
  "id": "m01-form-14b",
  "name": "Form 14-B",
  "subtitle": "Request for Voluntary Enthusiasm",
- "classification": "Internal \u2013 Policy Alignment Section",
+ "classification": "Internal – Policy Alignment Section",
  "district": "tenement",
  "campaign": {
   "order": 1,
@@ -18,7 +18,7 @@
   "minutesPerTurn": 30
  },
  "economy": {
-  "source": "economy-audit-01 \u00a72 (proposal)",
+  "source": "economy-audit-01 §2 (proposal)",
   "wagesFrom": "tuning.wages (unchanged)",
   "minBudget": 5,
   "suggested": "max(0, min(12, wallet - wages, 6 + loadout PC))",
@@ -216,7 +216,7 @@
         2,
         1
        ],
-       "log": "[NWB] Draskovic goes to lunch."
+       "log": "Draskovic goes to lunch."
       },
       {
        "turn": 6,
@@ -225,7 +225,7 @@
         6,
         4
        ],
-       "log": "[NWB] Draskovic returns from lunch."
+       "log": "Draskovic returns from lunch."
       }
      ]
     },
@@ -518,7 +518,7 @@
   {
    "id": "bread_line",
    "name": "Co-operative Store No. 9",
-   "purpose": "Pressure: the store's credit book is Leverage on Draskovic, who queues here at lunch (turns 4\u20135). Gossip travels from here.",
+   "purpose": "Pressure: the store's credit book is Leverage on Draskovic, who queues here at lunch (turns 4–5). Gossip travels from here.",
    "board": {
     "cols": 7,
     "rows": 5,
@@ -646,8 +646,7 @@
       3
      ],
      "use": "Blocks movement: the only way to the cash desk is past the queue (the Bread Line sees it). Reassure the Queue here raises Public Order.",
-     "blocksMove": true,
-     "interact": null
+     "blocksMove": true
     },
     {
      "id": "cash_drawer",
@@ -668,7 +667,7 @@
      "name": "Co-op credit book",
      "in": "cash_drawer",
      "leverageOn": "draskovic",
-     "use": "Leverage on Draskovic (\u22121 risk step, ignores Resolve). Needed for Order the Declaration."
+     "use": "Leverage on Draskovic (−1 risk step, ignores Resolve). Needed for Order the Declaration."
     }
    ],
    "exits": [
@@ -749,7 +748,7 @@
      "carrying": "credit_book"
     },
     "bad": {
-     "text": "[NWB] queue scuffle line",
+     "text": "The queue scuffles.",
      "condition": "hurt",
      "po": -1,
      "gossip": true
@@ -771,7 +770,7 @@
     "observed": "vey"
    },
    "setFlag": "veyNotesRead",
-   "log": "[NWB] Observe Closely line: 'Every flat. In ink.'"
+   "log": "Every flat. In ink."
   },
   {
    "id": "pens",
@@ -798,7 +797,7 @@
    "behaviourOff": [
     "vey"
    ],
-   "log": "[NWB] TWIST: Vey hands out pens. Every flat will sign. In ink."
+   "log": "Vey hands out pens. Every flat will sign. In ink."
   },
   {
    "id": "meeting",
@@ -813,7 +812,7 @@
     "delta": 1
    },
    "siteCompliance": -10,
-   "log": "[NWB] The tenants' meeting convenes."
+   "log": "The tenants' meeting convenes."
   },
   {
    "id": "gossip_spread",
@@ -822,7 +821,7 @@
    },
    "location": "block7_stairwell",
    "siteCompliance": -5,
-   "log": "[NWB] The queue tells the stairwell."
+   "log": "The queue tells the stairwell."
   }
  ],
  "win": [
@@ -861,8 +860,7 @@
  ],
  "lose": [
   {
-   "type": "turnsExhausted",
-   "text": "[NWB] loss line per mission"
+   "type": "turnsExhausted"
   },
   {
    "type": "pcAtMost",
@@ -918,17 +916,11 @@
    },
    "box": {
     "onSuccess": "display code of the operative who completed the route (roster.code, e.g. HAL, SAR, TAM, WEL, KES, FEN, SOL)",
-    "onPartialOrFailure": "to be assigned"
+    "onPartialOrFailure": "none"
    }
   }
  },
  "results": {
-  "success": {
-   "persuasion": "[NWB]",
-   "documentation": "[NWB]",
-   "pressure": "[NWB]"
-  },
-  "partial": "[NWB]",
-  "failure": "[NWB]"
+  "success": {}
  }
 }

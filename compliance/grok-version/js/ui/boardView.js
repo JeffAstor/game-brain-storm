@@ -165,6 +165,9 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
   function renderTokens(view) {
     for (const t of qsa('.optok', tokEl)) {
       const o = s.ops[t.dataset.id], p = (view.pos && view.pos[o.id]) || o;
+      const off = !!(o.transit || (s.view && o.location && o.location !== s.view));
+      t.hidden = off;
+      if (off) continue;
       pos(t, p.c, p.r);
       t.classList.toggle('is-sel', view.selected === o.id);
       t.classList.toggle('needs', s.phase === 'directive' && o.targets.length > 0 && !o.dir);

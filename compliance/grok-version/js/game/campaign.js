@@ -1,12 +1,12 @@
 /**
- * campaign.js — the m03–m05 save.
- * m04 and m05 should read this same object: wallet, heat, day, districts,
- * squad[].condition, squad[].exhausted, flags, and where.
- * No DOM. The world-map screen is the only writer besides the result screen.
+ * campaign.js — the ladder save.
+ * Wallet, heat, day, districts, squad condition and flags live on one object.
+ * No DOM. The world-map screen and the debrief are the writers.
  */
 import { TUNING } from '../data/tuning.js';
 import { applyHeatGain, heatEffects, publicOrderStart, chapterEnding } from './metrics.js';
 import { drawCityCard, peekCity } from './events.js';
+import chapter from '../../data/campaign.json' with { type: 'json' };
 
 export const CONTROL = ['Hostile', 'Neutral', 'Cooperative', 'Compliant'];
 
@@ -15,64 +15,40 @@ export function stepControl(name, dir) {
   return CONTROL[Math.max(0, Math.min(CONTROL.length - 1, i + dir))];
 }
 
-export function createCampaign() {
-  return {
-    id: 'chapter',
-    kind: 'chapter',
-    name: 'Reallocation of Optimism',
-    chapter: 1,
-    day: 1,
-    days: 5,
-    carryWallet: true,
-    missionIds: ['m03-warehouse-3', 'm04-lost-property', 'm05-exit-interview'],
-    wallet: TUNING.wallet.campaignStart,
-    heat: 3,
-    dayStartHeat: 3,
-    heatGainedToday: 0,
-    doneMissions: [],
-    forced: [],
-    where: 'civic',
-    squad: [
-      { id: 'HAL', hired: 'halloway', role: 'talker', name: 'Dorian Halloway', condition: 'fit', exhausted: {}, acted: false },
-      { id: 'KES', hired: 'kessler', role: 'enforcer', name: 'Matthias Kessler', condition: 'fit', exhausted: {}, acted: false },
-      { id: 'FEN', hired: 'fennick', role: 'scout', name: 'Livia Fennick', condition: 'fit', exhausted: {}, acted: false },
-    ],
-    districts: {
-      dockside: { id: 'dockside', name: 'Dockside', file: 'D-03', unrest: 3, control: 'Neutral', site: 'Warehouse 3', missionId: 'm03-warehouse-3' },
-      tenement: { id: 'tenement', name: 'Tenement Row', file: 'D-05', unrest: 2, control: 'Hostile' },
-      civic: { id: 'civic', name: 'Civic Centre', file: 'D-02', unrest: 0, control: 'Cooperative' },
-    },
-    flags: {},
-    consequences: [],
-    log: ['Circular 41 announced.'],
-    warehouseDone: false,
-    missionToday: false,
-    done: false,
-    ending: null,
-    refusalOverrideUsed: false,
-  };
-}
-
 /**
  * A campaign definition lists its missions and whether the wallet carries.
- * The ladder is one wallet across m01–m05. The chapter is the world map.
+ * The ladder is one wallet across the order in the campaign file.
  */
-/** Districts and a roster so the world map can show a ladder, not only the old chapter. */
+/** Districts, the day cap and a name, all read from the campaign file. */
 export function presentLadder(camp) {
-  if (!camp || camp.kind !== 'ladder' || camp.districts) return camp;
-  camp.name = 'The Quarterly Return';
+  if (!camp || camp.kind !== 'ladder') return camp;
+  camp.name = chapter.name || camp.name;
   camp.days = (camp.missions && camp.missions.length) || 5;
-  camp.where = 'tenement';
+  camp.dayMax = camp.dayMax || camp.days;
+  if (camp.districts) return camp;
+  camp.where = camp.where || 'tenement';
   camp.prepLeft = 0;
   camp.prepFor = null;
   camp.macros = camp.macros || [];
   camp.flags = camp.flags || {};
   camp.log = camp.log && camp.log.length ? camp.log : ['Circular 41 announced.'];
-  camp.districts = {
-    dockside: { id: 'dockside', name: 'Dockside', unrest: 3, control: 'Neutral' },
-    tenement: { id: 'tenement', name: 'Tenement Row', unrest: 2, control: 'Hostile' },
-    civic: { id: 'civic', name: 'Civic Centre', unrest: 0, control: 'Cooperative' },
-  };
+  camp.consequences = camp.consequences || [];
+  camp.districts = {};
+  for (const [id, row] of Object.entries(chapter.districts || {})) {
+    camp.districts[id] = { id, name: row.name || id, ...row };
+  }
+  return camp;
+}
+
+/** One calendar step. The day never passes dayMax. Heat decays once when the band allows it. */
+export function advanceDay(camp) {
+  if (!camp) return camp;
+  const max = camp.dayMax || camp.days || camp.day || 1;
+  if ((camp.day || 1) < max) camp.day = (camp.day || 1) + 1;
+  if (camp.heat < 8 && !(camp.heatGainedToday > 0)) camp.heat = Math.max(0, camp.heat - 1);
+  camp.dayStartHeat = camp.heat;
+  camp.heatGainedToday = 0;
+  camp.missionToday = false;
   return camp;
 }
 
@@ -121,7 +97,7 @@ export function isDirected(camp) {
 }
 
 export function districtList(camp) {
-  return ['dockside', 'tenement', 'civic'].map(id => camp.districts[id]);
+  return Object.values(camp.districts || {});
 }
 
 /** Allocation from Control, then Levy from the Heat band. Interest is not this row. */
@@ -160,10 +136,10 @@ export function travel(camp, districtId) {
 }
 
 export function currentSite(camp) {
-  if (camp.where === 'dockside' && !camp.warehouseDone) return { missionId: 'm03-warehouse-3', name: 'Warehouse 3' };
-  if (camp.where === 'dockside' && camp.warehouseDone && !camp.stationDone) return { missionId: 'm04-lost-property', name: 'Central Station' };
-  if (camp.where === 'civic' && camp.stationDone && !camp.clubDone) return { missionId: 'm05-exit-interview', name: 'Staff Social Club' };
-  return null;
+  const ids = (camp && (camp.missions || camp.missionIds)) || [];
+  const id = ids[camp.index || 0];
+  if (!id) return null;
+  return { missionId: id, name: id };
 }
 
 export function attendSite(camp) {
@@ -344,7 +320,8 @@ export function closeDay(camp) {
   const income = dailyIncome(camp);
   camp.wallet = Math.max(0, Math.min(TUNING.wallet.cap, camp.wallet + income.net));
   endOfDayMeters(camp);
-  camp.day += 1;
+  const max = camp.dayMax || camp.days;
+  if (camp.day < max) camp.day += 1;
   camp.dayStartHeat = camp.heat;
   camp.heatGainedToday = 0;
   camp.missionToday = false;
@@ -394,7 +371,7 @@ export function applyMissionResult(camp, report) {
     if (report.route === 'pressure') { d.unrest = Math.min(5, d.unrest + 1); lines.push(`${d.name} Unrest +1. Pressure.`); }
   }
   for (const op of report.operatives || []) {
-    const slot = camp.squad.find(s => s.id === op.id);
+    const slot = (camp.squad || []).find(s => s.id === op.id);
     if (!slot) continue;
     slot.condition = op.condition || slot.condition;
     slot.exhausted = { ...(op.exhausted || {}) };
@@ -403,12 +380,13 @@ export function applyMissionResult(camp, report) {
     camp.doneMissions = camp.doneMissions || [];
     camp.doneMissions.push(report.missionId);
   }
-  if (report.missionId === 'm03-warehouse-3') camp.warehouseDone = true;
-  if (report.missionId === 'm04-lost-property') camp.stationDone = true;
-  if (report.missionId === 'm05-exit-interview') { camp.clubDone = true; camp.done = true; camp.ending = tally(camp); }
+  const order = camp.missions || camp.missionIds || [];
+  if (report.missionId && order[camp.index || 0] === report.missionId) camp.index = (camp.index || 0) + 1;
+  if (order.length && (camp.index || 0) >= order.length) { camp.done = true; camp.ending = tally(camp); }
+  camp.consequences = camp.consequences || [];
   if (report.poisoned) { camp.consequences.push({ id: 'ward', name: 'Ward Sister Has Questions', from: report.missionId }); note(camp, 'Consequence: Ward Sister Has Questions.'); }
-  if (report.journalistDetained) { camp.consequences.push({ id: 'press', name: 'Foreign Press Enquiry', from: 'm04-lost-property' }); note(camp, 'Consequence: Foreign Press Enquiry.'); }
-  if (report.detained && report.missionId === 'm03-warehouse-3') { camp.consequences.push({ id: 'petition', name: 'Family Petition', from: 'm03-warehouse-3' }); note(camp, 'Consequence: Family Petition.'); }
+  if (report.journalistDetained) { camp.consequences.push({ id: 'press', name: 'Foreign Press Enquiry', from: report.missionId }); note(camp, 'Consequence: Foreign Press Enquiry.'); }
+  if (report.detained) { camp.consequences.push({ id: 'petition', name: 'Family Petition', from: report.missionId }); note(camp, 'Consequence: Family Petition.'); }
   camp.missionToday = true;
   camp.flags.surveil = false;
   lines.forEach(t => note(camp, t));

@@ -8,7 +8,8 @@ import { createState } from '../js/game/state.js';
 import * as P from '../js/game/phases.js';
 import * as R from '../js/game/rules.js';
 import * as SQ from '../js/game/squad.js';
-import { asPlayable } from '../js/game/mission.js';
+import { prepareMission } from '../js/game/mission.js';
+import { createLadder, presentLadder, advanceDay } from '../js/game/campaign.js';
 import { debriefWallet } from '../js/game/metrics.js';
 import { rosterAt } from '../js/game/roster.js';
 
@@ -20,7 +21,7 @@ const IDS = ['m01-form-14b', 'm02-wellness-inspection', 'm03-warehouse-3', 'm04-
 
 function open(id) {
   const raw = read('missions/' + id + '.json');
-  const play = asPlayable(raw);
+  const play = prepareMission(raw);
   const ids = play.squad.pool.filter(o => !o.refused).slice(0, play.squad.size || 2).map(o => o.id);
   const mission = SQ.buildMission(play, ids);
   const s = createState(mission, catalog, 3, props);
@@ -106,4 +107,29 @@ export function runLiveTests(t) {
     }
     assert.ok(wallet >= 5);
   });
+
+  t('a full ladder keeps the day inside its cap and the mission index at 5', () => {
+    const def = read('data/campaigns.json').ladder;
+    const camp = presentLadder(createLadder(def));
+    assert.equal(camp.missions.length, 5);
+    advanceDay(camp);
+    advanceDay(camp);
+    for (let i = 0; i < camp.missions.length; i++) {
+      const gap = camp.daysBetween || 0;
+      for (let g = 0; g < gap; g++) advanceDay(camp);
+      camp.index = i + 1;
+    }
+    assert.equal(camp.index, 5);
+    assert.ok(camp.day <= camp.dayMax, 'day ' + camp.day + ' of ' + camp.dayMax);
+    assert.ok(camp.day >= 1);
+  });
+}
+
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  let n = 0;
+  const t = (name, fn) => { fn(); n++; console.log('  ok  ' + name); };
+  runLiveTests(t);
+  console.log(`\n${n} tests passed`);
 }

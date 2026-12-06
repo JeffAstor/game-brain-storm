@@ -12,7 +12,7 @@ import * as SQ from '../game/squad.js';
 import { TUNING } from '../data/tuning.js';
 import { deployBudget, wageFor, suggestedBudget, refusalFor, applyRefusalOverride, heatEffects, assessDeploy, knownCardsPc } from '../game/metrics.js';
 import { officerLine, displayCode } from '../game/narrative.js';
-import { asPlayable } from '../game/mission.js';
+import { prepareMission } from '../game/mission.js';
 
 const RISK = { low: 'Low', moderate: 'Moderate', high: 'High' };
 const coord = ([c, r]) => String.fromCharCode(65 + c) + (r + 1);
@@ -34,7 +34,7 @@ function actionRow(o, sc) {
 export function mount(root, ctx, params = {}) {
   const { missionId, squad: initial } = params;
   const found = ctx.missions.find(x => x.id === missionId);
-  const m = found && found.locations ? asPlayable(found) : found;
+  const m = found && found.locations ? prepareMission(found) : found;
   if (!SQ.hasSquad(m)) { ctx.go('game', { missionId, squad: null }); return; }   // fixed-operative mission: nothing to choose
   const sq = m.squad, sc = m.scales;
   let sel = (initial || []).filter(id => sq.pool.some(p => p.id === id)).slice(0, sq.size);
@@ -49,9 +49,8 @@ export function mount(root, ctx, params = {}) {
     const helps = ((m.briefing && m.briefing.routes) || []).filter(r => (r.helpers || []).includes(p.role));
     const routeChips = routes.map(r => `<span class="meta-chip route"${tipAttr('route.' + r.route)}>Key to: ${esc(r.name)}</span>`).join('') +
       helps.map(r => `<span class="meta-chip"${tipAttr('route.' + r.route)}>Helps: ${esc(r.name)}</span>`).join('');
-    const figure = role.figure
-      ? `<img class="fig-img" src="${esc(role.figure)}" alt="${esc(role.label)}">`
-      : `<div class="fig-ph"><img src="${esc(role.portrait)}" alt="" style="transform:scale(${role.zoom || 1})"><span class="fig-label">Portrait pending.</span></div>`;
+    const face = p.portrait || p.figure || role.figure || role.portrait;
+    const figure = `<img class="fig-img" src="${esc(face)}" alt="${esc(p.label || role.label)}">`;
     const req = (sq.required || []).includes(p.role) ? `<span class="meta-chip diff"${tipAttr('squad.required')}>Required</span>` : '';
     const refusedMark = p.refused ? `<span class="meta-chip diff">Refused</span>` : '';
     const lentMark = p.lent ? `<span class="meta-chip">Lent</span>` : '';

@@ -80,7 +80,7 @@ export const TUNING = {
       { id: 'veryHigh', label: 'Very High', short: 'V.High', chance: 0.25 },
     ],
     /** Legacy three-rung order used by the Phase 1 effectiveRisk helper. */
-    legacyOrder: ['low', 'moderate', 'high'],
+    rungOrder: ['low', 'moderate', 'high'],
     steps: {
       resolve: { low: -1, medium: 0, high: 1 },
       leverage: -1,
@@ -360,8 +360,8 @@ export const TUNING = {
         rules: 'Play immediately after one of your Talker cards succeeds. Apply the same effect to a second NPC in the same room who shares a Tag with the first. Roll on the risk ladder one step better than normal. This costs no PC. If the roll fails, +1 Alert.',
         flavour: 'One for the file, one for the friend.',
       },
-      sig_kessler: { id: 'sig_kessler', name: 'Kessler', use: 'exhaust', oncePerMission: true, signature: true, art: 'sig_kessler', role: 'enforcer', text: 'Placeholder. Card text is pending.', scope: 'world' },
-      sig_fennick: { id: 'sig_fennick', name: 'Fennick', use: 'exhaust', oncePerMission: true, signature: true, art: 'sig_fennick', role: 'scout', text: 'Placeholder. Card text is pending.', scope: 'both' },
+      sig_kessler: { id: 'sig_kessler', name: 'Home Visit', use: 'exhaust', oncePerMission: true, signature: true, art: 'sig_kessler', role: 'enforcer', text: 'Name an NPC in this district. They start the next mission at −1 Resolve. On success, Heat +1. On failure, Heat +2.', scope: 'world' },
+      sig_fennick: { id: 'sig_fennick', name: 'Back Channels', use: 'exhaust', oncePerMission: true, signature: true, art: 'sig_fennick', role: 'scout', text: 'Pass one locked door. On the world map this ignores a checkpoint for a day.', scope: 'both' },
     },
   },
 

@@ -31,7 +31,9 @@ function linksOf(m) {
       if (seen.has(ex.id) || seen.has(key)) continue;
       seen.add(ex.id);
       seen.add(key);
-      out.push({ id: ex.id, a: loc.id, b: ex.to, turns: ex.turns || 1, locked: ex.state === 'locked' || !!ex.locked, closes: ex.closesAfterTurn || null, label: ex.note || ex.id });
+      const dest = (m.locations || []).find(l => l.id === ex.to);
+      const note = ex.note && !/^[a-z0-9_]+$/.test(ex.note) ? ex.note : null;
+      out.push({ id: ex.id, a: loc.id, b: ex.to, turns: ex.turns || 1, locked: ex.state === 'locked' || !!ex.locked, closes: ex.closesAfterTurn || null, label: note || (dest && dest.name) || 'the next room' });
     }
   }
   return out;
