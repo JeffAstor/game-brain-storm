@@ -410,6 +410,21 @@ export function lockDirective(s, opId, optionId, targetId) {
   const op = s.ops[opId];
   if (s.phase !== 'directive' || !op || op.dir || !op.targets.length) return false;
   if (optionId === 'pass') { op.dir = { pass: true, title: 'Pass' }; logLine(s, `${op.id} passes this turn.`); return true; }
+  if (s.mission.personal && s.mission.personal.kesslerIvo && op.hired === 'kessler' && targetId === 'ivo') {
+    if (s.flags.kesslerRefusesIvo) { logLine(s, 'Kessler will not act against Ivo.', 'bad'); return false; }
+    if (!s.flags.oldDebtsUsed) {
+      s.flags.oldDebtsUsed = true;
+      const ok = nextRandom(s) < 0.65;
+      if (!ok) {
+        s.flags.kesslerRefusesIvo = true;
+        s.exhausted[op.id] = s.exhausted[op.id] || {};
+        s.exhausted[op.id].old_debts = 99;
+        logLine(s, 'Old Debts. Kessler refuses. The card is exhausted for the mission.', 'bad');
+        return false;
+      }
+      logLine(s, 'Old Debts. Kessler acts.');
+    }
+  }
   const opt = s.options[optionId], tg = op.targets.find(t => t.id === targetId);
   if (!opt || !tg) return false;
   const menu = menuOptions(s, op, tg).concat(basicOptions(s, op, tg));
@@ -698,6 +713,16 @@ export function applyScript(s) {
       t.c = e.move.cell[0]; t.r = e.move.cell[1];
     }
     for (const mv of e.moves || []) if (s.targets[mv.target]) { s.targets[mv.target].c = mv.cell[0]; s.targets[mv.target].r = mv.cell[1]; }
+    if (e.leave && s.targets[e.leave] && !s.targets[e.leave].removed) {
+      const t = s.targets[e.leave];
+      const settled = s.flags.affidavit || s.flags.ivoDetained || t.compliance >= 60;
+      if (!settled) {
+        t.removed = true;
+        s.flags.ivoLeft = true;
+        s.outcome = { result: 'lose', reason: 'Ivo Marek left in the taxi.' };
+        logLine(s, s.outcome.reason, 'bad');
+      }
+    }
     if (e.depart && s.targets[e.depart] && !s.targets[e.depart].removed) {
       s.targets[e.depart].removed = true;
       logLine(s, `${s.targets[e.depart].name} boards the train. That route closes.`, 'bad');

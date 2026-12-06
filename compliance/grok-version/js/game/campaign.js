@@ -324,9 +324,9 @@ export function applyMissionResult(camp, report) {
   if (report.missionId === 'm03-warehouse-3') camp.warehouseDone = true;
   if (report.missionId === 'm04-lost-property') camp.stationDone = true;
   if (report.missionId === 'm05-exit-interview') { camp.clubDone = true; camp.done = true; camp.ending = tally(camp); }
-  if (report.poisoned) camp.consequences.push({ id: 'ward', name: 'Ward Sister Has Questions', from: report.missionId });
-  if (report.journalistDetained) camp.consequences.push({ id: 'press', name: 'Foreign Press Enquiry', from: 'm04-lost-property' });
-  if (report.detained && report.missionId === 'm03-warehouse-3') camp.consequences.push({ id: 'petition', name: 'Family Petition', from: 'm03-warehouse-3' });
+  if (report.poisoned) { camp.consequences.push({ id: 'ward', name: 'Ward Sister Has Questions', from: report.missionId }); note(camp, 'Consequence: Ward Sister Has Questions.'); }
+  if (report.journalistDetained) { camp.consequences.push({ id: 'press', name: 'Foreign Press Enquiry', from: 'm04-lost-property' }); note(camp, 'Consequence: Foreign Press Enquiry.'); }
+  if (report.detained && report.missionId === 'm03-warehouse-3') { camp.consequences.push({ id: 'petition', name: 'Family Petition', from: 'm03-warehouse-3' }); note(camp, 'Consequence: Family Petition.'); }
   camp.missionToday = true;
   camp.flags.surveil = false;
   lines.forEach(t => note(camp, t));

@@ -953,6 +953,19 @@
       }
     },
     {
+      "id": "x_affidavit",
+      "role": "talker",
+      "title": "Memory Affidavit",
+      "plain": "Ivo signs away what he remembers. He must already be halfway there.",
+      "risk": "moderate",
+      "pc": 1,
+      "kinds": ["organiser"],
+      "requires": { "complianceAtLeast": 40 },
+      "preview": "Persuasion route at the club.",
+      "ok": { "setFlag": "affidavit", "comp": [10, 20], "text": "{target} signs. The names stay off the minutes." },
+      "bad": { "text": "{target} folds the paper and keeps it." }
+    },
+    {
       "id": "x_dossier",
       "role": "any",
       "title": "File the Dossier",

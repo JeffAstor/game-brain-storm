@@ -12,7 +12,7 @@ import { heatEffects, heatBand, heatLabel, applyHeatGain, wageFor, suggestedBudg
 import { validateLoadout } from '../js/game/loadout.js';
 import { edgeBetween, edgeBlocksMove } from '../js/game/board.js';
 import { eventsSpareTheLastRoute } from '../js/game/events.js';
-import { createCampaign, dailyIncome, closeDay, travel, attendSite, lieLow, sickLeave, applyMissionResult, isDirected, patrolDistrict } from '../js/game/campaign.js';
+import { createCampaign, dailyIncome, closeDay, travel, attendSite, lieLow, sickLeave, applyMissionResult, isDirected, patrolDistrict, currentSite } from '../js/game/campaign.js';
 
 const root = new URL('../', import.meta.url);
 const read = f => JSON.parse(readFileSync(new URL(f, root)));
@@ -813,6 +813,40 @@ t('m04 edge walls block movement and a closed door can be walked through', () =>
   assert.equal(R.moveOperative(s, 'HAL', 0, 2), true);
   assert.equal(door.state, 'open');
   assert.equal(eventsSpareTheLastRoute(m04.locationDeck), true);
+});
+
+t('Old Debts can refuse Kessler, and the m03–m05 save carries consequences', () => {
+  let refused = 0, acted = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const m05 = SQ.buildMission(load('m05-exit-interview.json'), ['HAL', 'KES']);
+    const s = fresh(seed, m05);
+    at(s, 'KES', 4, 3);
+    P.endMovement(s);
+    const ok = R.lockDirective(s, 'KES', 'e_custody', 'ivo');
+    if (s.flags.kesslerRefusesIvo) refused++;
+    else if (ok) acted++;
+  }
+  assert.ok(refused > 0 && acted > 0);
+  const camp = createCampaign();
+  travel(camp, 'dockside');
+  assert.equal(currentSite(camp).missionId, 'm03-warehouse-3');
+  applyMissionResult(camp, { missionId: 'm03-warehouse-3', won: true, route: 'pressure', po: 4, poStart: 4, heat: 3, alert: 1, detained: true, operatives: [] });
+  assert.equal(camp.warehouseDone, true);
+  assert.equal(currentSite(camp).missionId, 'm04-lost-property');
+  applyMissionResult(camp, { missionId: 'm04-lost-property', won: true, route: 'pressure', po: 4, poStart: 4, heat: 6, alert: 2, journalistDetained: true, operatives: [{ id: 'KES', condition: 'hurt', exhausted: { e_custody: 2 } }] });
+  assert.ok(camp.consequences.some(c => c.id === 'press'));
+  assert.equal(camp.squad.find(o => o.id === 'KES').condition, 'hurt');
+  travel(camp, 'civic');
+  assert.equal(currentSite(camp).missionId, 'm05-exit-interview');
+  applyMissionResult(camp, { missionId: 'm05-exit-interview', won: true, route: 'persuasion', po: 5, poStart: 5, heat: 4, alert: 1, operatives: [{ id: 'KES', condition: 'fit', exhausted: {} }] });
+  assert.equal(camp.done, true);
+  assert.ok(camp.ending && camp.ending.id);
+});
+
+t('simulator can start an m05 game', () => {
+  const m05 = load('m05-exit-interview.json');
+  const g = playOnce(m05, catalog, PROPS, ['HAL', 'FEN'], 'persuasion', 1);
+  assert.ok('win' in g && 'turn' in g);
 });
 
 t('simulator can start an m04 game', () => {

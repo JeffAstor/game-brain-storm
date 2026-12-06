@@ -6,4 +6,4 @@ Used the current unversioned m04 files (the README keeps `_v1`–`_v3` as the pr
 
 The five approved action-card frames already in `assets/cards/` were not replaced. The reprinted frames with the Harmonious Outcomes footer are in the draft batch only.
 
-m05 portraits (Ivo, his wife, the deputy, the bartender) and social-club tiles are not in the draft batch. Those use existing tokens as placeholders.
+m05 portraits for Ivo, his wife, the deputy and the bartender are not in the draft batch. The club uses the stationmaster, commuters, dock foreman and smuggler tokens as stand-ins, plus a bench and the mill cauldron. Solt and Voss portraits in `assets/portraits/` and `assets/tokens/` are drafts from the UI-gap batch.

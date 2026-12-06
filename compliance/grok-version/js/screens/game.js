@@ -140,6 +140,12 @@ export function mount(root, ctx, params = {}) {
   }
   s.poStart = s.po;
   P.startMission(s);
+  if (ctx.campaign && ctx.campaign.consequences && ctx.campaign.consequences.length && mission.id === 'm05-exit-interview') {
+    const extra = ctx.campaign.consequences.map(c => ({ id: c.id, name: c.name, text: 'Brought forward from an earlier assignment.', effect: 'alert' }));
+    s.mission = { ...s.mission, locationDeck: [...(s.mission.locationDeck || []), ...extra] };
+    logLine(s, 'Consequence cards on the file: ' + ctx.campaign.consequences.map(c => c.name).join(', ') + '.');
+    s.alert = Math.min(5, s.alert + Math.min(2, ctx.campaign.consequences.length));
+  }
   if (dep.surveil) {
     for (const id of s.targetOrder) { s.targets[id].resolveRevealed = true; s.targets[id].tagsRevealed = true; }
     for (let r = 0; r < s.mission.map.size.rows; r++) for (let c = 0; c < s.mission.map.size.cols; c++) {
@@ -257,7 +263,7 @@ export function mount(root, ctx, params = {}) {
       const ev = P.runOpposition(s); renderAll();
       for (const e of ev) if (e.kind === 'undermine') board.flashTarget(e.target, e.comp);
       if (s.outcome) { later(() => ctx.go('result', { missionId, state: s, squad }), 1600); return; }
-      later(() => { P.nextTurn(s); ui.busy = false; renderAll(); }, ev.length ? 1800 : 700);
+      later(() => { P.nextTurn(s); ui.busy = false; if (s.outcome) ctx.go('result', { missionId, state: s, squad }); else renderAll(); }, ev.length ? 1800 : 700);
     }
   }
 
