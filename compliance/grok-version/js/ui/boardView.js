@@ -1,0 +1,180 @@
+/**
+ * boardView.js — draws the board (map art, clickable cells, target tokens, operative tokens, fog)
+ * from the game state. It never changes the state; it only reads it.
+ */
+import { el, qs, qsa, esc } from './dom.js';
+import { key, cellDef } from '../game/board.js';
+import { entityById } from '../game/state.js';
+import { isQuiet, watchersOf } from '../game/rules.js';
+
+const GRID_MODES = ['grid-sub', 'grid-types', 'grid-off'];
+
+export function createBoardView(stageEl, s, handlers, propDefs = {}) {
+  const m = s.mission, { cols, rows } = m.map.size;
+  const board = qs('#board', stageEl);
+  let gridMode = 0;
+  board.style.setProperty('--cols', cols);
+  board.style.setProperty('--rows', rows);
+  board.classList.add(GRID_MODES[0]);
+
+  /* ---- static layers */
+  const art = qs('.map-art', board);
+  if (m.map.image) art.style.backgroundImage = `url("${m.map.image}")`;
+  const markersEl = qs('#markers', board), cellsEl = qs('#cells', board), npcEl = qs('#npcs', board), tokEl = qs('#optokens', board);
+  const propsEl = qs('#props', board);
+  const fogDark = qs('#fogDark', board), fogDim = qs('#fogDim', board);
+
+  const pos = (e, c, r) => { e.style.left = ((c + 0.5) / cols * 100) + '%'; e.style.top = ((r + 0.5) / rows * 100) + '%'; };
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const def = cellDef(m.map, c, r) || {};
+    const cell = el('div', 'cell');
+    cell.dataset.c = c; cell.dataset.r = r; cell.dataset.s = def.style || '';
+    cell.title = `${String.fromCharCode(65 + c)}${r + 1} · ${def.name || ''}${typeof def.cost === 'number' ? ' (cost ' + def.cost + ')' : ''}`;
+    cellsEl.appendChild(cell);
+  }
+  // Landmarks: optional name captions (map.landmarks). `at` = [col,row] centre; otherwise the centre of `cells`.
+  for (const lm of m.map.landmarks || []) {
+    const cx = lm.at ? lm.at[0] + 0.5 : lm.cells.reduce((a, c) => a + c[0], 0) / lm.cells.length + 0.5;
+    const cy = lm.at ? lm.at[1] + 0.5 : lm.cells.reduce((a, c) => a + c[1], 0) / lm.cells.length + 0.5;
+    const cap = el('div', 'landmark', esc(lm.name.toUpperCase()));
+    cap.style.left = (cx / cols * 100) + '%'; cap.style.top = (cy / rows * 100) + '%';
+    markersEl.appendChild(cap);
+  }
+  // Props: sprites from data/props.json, under the fog. Interactable ones carry a tooltip and state classes.
+  for (const id of s.propOrder) {
+    const p = s.props[id], def = propDefs[p.prop] || {};
+    const n = el('div', `prop prop-${p.prop}${def.layer === 'wall' ? ' prop-wall' : ''}${p.interact ? ' prop-int' : ''}`,
+      `<img src="${esc(def.sprite || '')}" alt=""><i class="prop-lock" aria-hidden="true"></i><i class="prop-doc" aria-hidden="true"></i>`);
+    n.dataset.id = id;
+    pos(n, p.c, p.r);
+    propsEl.appendChild(n);
+  }
+  for (const id of s.targetOrder) {
+    // Target token: compliance ring (conic gradient driven by --p) + portrait (or tag) + % badge.
+    const t = s.targets[id], face = t.portrait ? `<img src="${esc(t.portrait)}" alt="">` : t.tag;
+    const n = el('div', `npc npc-${t.kind}${t.portrait ? ' has-img' : ''}`,
+      `<span class="npc-ring"></span><span class="npc-core">${face}</span><b class="npc-pct"></b><i class="ag">!</i><i class="npc-eye" aria-hidden="true"></i><span class="npc-cap">${esc(t.tag)}</span>`);
+    n.dataset.id = id; n.dataset.tip = 'npc'; n.dataset.tipPlace = 'top';
+    npcEl.appendChild(n);
+  }
+  for (const id of s.opOrder) {
+    const o = s.ops[id], role = m.roles[o.role];
+    const face = role.portrait ? `<img src="${esc(role.portrait)}" alt="">` : id;
+    const t = el('button', 'optok' + (role.portrait ? ' has-img' : ''), `<span class="ring">${face}</span><span class="cap">${id}</span><span class="lk"></span><i class="tok-doc" aria-hidden="true"></i>`);
+    t.type = 'button'; t.dataset.id = id; t.style.setProperty('--c', o.color);
+    t.title = `${id} • ${o.label} (${role.label})`;
+    tokEl.appendChild(t);
+  }
+
+  /* ---- events */
+  cellsEl.addEventListener('click', e => {
+    const cell = e.target.closest('.cell'); if (cell) handlers.onCell(+cell.dataset.c, +cell.dataset.r, cell);
+  });
+  tokEl.addEventListener('click', e => { const t = e.target.closest('.optok'); if (t) handlers.onToken(t.dataset.id); });
+
+  /** Size the board to the stage, keeping square cells. --u scales tokens/text with the board. */
+  function fit() {
+    const pad = 14, w = stageEl.clientWidth - pad * 2, h = stageEl.clientHeight - pad * 2, ar = cols / rows;
+    const bw = Math.max(50, Math.min(w, h * ar)), bh = bw / ar;
+    board.style.width = bw + 'px'; board.style.height = bh + 'px';
+    board.style.setProperty('--u', (bw / cols / 4.1667) + 'px');   // one cell = 4.1667u (as in the 24-column mock-up)
+  }
+
+  /** @param view {{selected:string|null, pos:Object}} pos = optional per-operative position override (movement animation) */
+  function renderTokens(view) {
+    for (const t of qsa('.optok', tokEl)) {
+      const o = s.ops[t.dataset.id], p = (view.pos && view.pos[o.id]) || o;
+      pos(t, p.c, p.r);
+      t.classList.toggle('is-sel', view.selected === o.id);
+      t.classList.toggle('needs', s.phase === 'directive' && o.targets.length > 0 && !o.dir);
+      t.classList.toggle('locked', !!o.dir && !o.dir.pass);
+      t.classList.toggle('passed', !!o.dir && !!o.dir.pass);
+      qs('.lk', t).textContent = o.dir ? (o.dir.pass ? '\u2013' : '\u2713') : '';
+      t.classList.toggle('has-doc', o.carry.length > 0);
+      t.title = `${o.id} • ${o.label} (${m.roles[o.role].label})${o.carry.length ? ' — carrying ' + o.carry.map(i => s.items[i].name).join(', ') : ''}`;
+    }
+    for (const n of qsa('.prop', propsEl)) {
+      const p = s.props[n.dataset.id];
+      n.classList.toggle('is-locked', p.state === 'locked');
+      n.classList.toggle('is-open', p.state === 'open');
+      n.classList.toggle('has-item', !!(p.holds && p.holds.length));
+      const st = p.state ? `${p.name}: ${p.state}` : p.name;
+      // Props sit under the (clickable) cell layer, so the tooltip lives on the prop's cell.
+      const cell = qs(`.cell[data-c="${p.c}"][data-r="${p.r}"]`, cellsEl);
+      if (cell && p.interact) {
+        cell.dataset.tip = 'prop.' + p.interact; cell.dataset.tipPlace = 'top';
+        cell.dataset.tipExtra = p.holds && p.holds.length ? `${st} · holds ${p.holds.map(i => s.items[i].name).join(', ')}` : st;
+      }
+    }
+    const watching = new Set();
+    for (const id of s.opOrder) for (const g of watchersOf(s, s.ops[id])) watching.add(g.id);
+    for (const n of qsa('.npc', npcEl)) {
+      const t = s.targets[n.dataset.id];
+      pos(n, t.c, t.r);
+      const vis = !t.removed && (t.known || s.explored[key(t.c, t.r)]);   // `known` targets are always shown
+      n.classList.toggle('is-hidden', !vis);
+      n.classList.toggle('is-agit', !!t.agitated && !t.removed);
+      n.classList.toggle('is-quiet', isQuiet(t) && !!t.behaviour);
+      n.classList.toggle('is-watch', watching.has(t.id));
+      // During result pop-ups the view may show an earlier value (view.compShown) so the ring steps per card.
+      const max = m.scales.compliance.max;
+      const shown = view.compShown && view.compShown[t.id] !== undefined ? view.compShown[t.id] : t.compliance;
+      const pct = Math.round(shown / max * 100);
+      n.style.setProperty('--p', pct);
+      n.classList.toggle('is-done', pct >= 100);
+      n.classList.toggle('is-low', pct < 30);
+      qs('.npc-pct', n).textContent = pct + '%';
+      const notes = [s.intel[t.id] ? 'observation on file' : '', isQuiet(t) && t.behaviour ? 'quiet' : '', watching.has(t.id) ? 'can see one of your operatives' : '', t.agitated ? 'agitated' : ''].filter(Boolean);
+      n.dataset.tip = t.kind === 'guard' ? 'npc.guard' : t.kind === 'organiser' ? 'npc.organiser' : t.kind === 'group' ? 'npc.group' : 'npc';
+      n.dataset.tipExtra = `${t.name}: ${m.scales.compliance.label.toLowerCase()} ${pct}%${notes.length ? ' · ' + notes.join(' · ') : ''}`;
+    }
+  }
+
+  /** Highlight reachable cells (movement) or valid target cells (directive). `reach` from rules.reachable(). */
+  function renderCells(view, reach) {
+    const sel = view.selected ? s.ops[view.selected] : null, tg = {};
+    if (s.phase === 'directive' && sel) sel.targets.forEach(t => { const x = entityById(s, t.id); tg[key(x.c, x.r)] = true; });
+    for (const cell of qsa('.cell', cellsEl)) {
+      const c = +cell.dataset.c, r = +cell.dataset.r, k = key(c, r), d = reach ? reach.dist[k] : undefined;
+      cell.classList.toggle('reach', d !== undefined && d > 0);
+      cell.classList.toggle('reach2', d !== undefined && d > 0 && (cellDef(m.map, c, r) || {}).cost === 2);
+      cell.classList.toggle('is-origin', !!reach && !!sel && sel.c === c && sel.r === r);
+      cell.classList.toggle('is-target', !!tg[k]);
+      if (d !== undefined && d > 0) cell.setAttribute('data-cost', d); else cell.removeAttribute('data-cost');
+    }
+  }
+
+  /** Fog: unexplored = near black, explored but not currently visible = dimmed. One mask pixel per cell. */
+  function renderFog() {
+    const fog = m.fog || { enabled: true };
+    const mk = () => { const cv = document.createElement('canvas'); cv.width = cols; cv.height = rows; return cv; };
+    const dark = mk(), dim = mk(), dx = dark.getContext('2d'), mx = dim.getContext('2d');
+    if (fog.enabled) for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const k = key(c, r);
+      if (!s.explored[k]) { dx.fillStyle = 'rgba(0,0,0,.92)'; dx.fillRect(c, r, 1, 1); }
+      else if (!s.visible[k]) { mx.fillStyle = 'rgba(0,0,0,.26)'; mx.fillRect(c, r, 1, 1); }
+    }
+    fogDark.style.webkitMaskImage = fogDark.style.maskImage = `url(${dark.toDataURL()})`;
+    fogDim.style.webkitMaskImage = fogDim.style.maskImage = `url(${dim.toDataURL()})`;
+  }
+
+  function pulse(id, ok) {
+    const t = qs(`.optok[data-id="${id}"]`, tokEl); if (!t) return;
+    t.classList.remove('pulse-ok', 'pulse-bad'); void t.offsetWidth; t.classList.add(ok ? 'pulse-ok' : 'pulse-bad');
+  }
+
+  /** Brief +N / -N float over a target when its compliance changes. */
+  function flashTarget(id, delta) {
+    const n = qs(`.npc[data-id="${id}"]`, npcEl); if (!n || !delta) return;
+    n.classList.remove('flash-up', 'flash-down'); void n.offsetWidth; n.classList.add(delta > 0 ? 'flash-up' : 'flash-down');
+    const f = el('span', 'npc-float ' + (delta > 0 ? 'up' : 'down'), (delta > 0 ? '+' : '\u2212') + Math.abs(delta) + '%');
+    n.appendChild(f); setTimeout(() => f.remove(), 1300);
+  }
+
+  function cycleGrid() {
+    board.classList.remove(GRID_MODES[gridMode]); gridMode = (gridMode + 1) % GRID_MODES.length; board.classList.add(GRID_MODES[gridMode]);
+    return ['subtle grid', 'cell types', 'no grid'][gridMode];
+  }
+
+  return { fit, renderTokens, renderCells, renderFog, pulse, flashTarget, cycleGrid };
+}

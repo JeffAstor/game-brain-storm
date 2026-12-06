@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compliance — Main Game Screen</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #1c1e1f;
+      --bg-raised: #232628;
+      --panel: #2a2e31;
+      --slate: #3a4148;
+      --slate-hi: #4a535c;
+      --olive: #6b7a3a;
+      --olive-hi: #8a9a4b;
+      --olive-dim: #3d4624;
+      --olive-glow: rgba(138, 154, 75, 0.28);
+      --text: #e6e4dc;
+      --text-muted: #9aa09a;
+      --text-dim: #6e746e;
+      --danger: #8a4a42;
+      --danger-hi: #b86a5e;
+      --radius: 1px;
+      --asset: "../../assets/shared/";
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: 1fr auto;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    .play-area {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 268px;
+      min-height: 0;
+    }
+
+    /* —— Board —— */
+    .board-wrap {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 8px 6px;
+      gap: 6px;
+    }
+
+    .board-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .board-title {
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--olive-hi);
+      margin: 0;
+    }
+
+    .board-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .board {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      grid-template-rows: repeat(10, 1fr);
+      gap: 1px;
+      background-color: #141617;
+      background-image: url("../../assets/shared/grid-tile.jpg");
+      background-size: cover;
+      background-position: center;
+      border: 1px solid var(--slate);
+      padding: 1px;
+    }
+
+    .tile {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      border-radius: var(--radius);
+      border: 1px solid rgba(20, 22, 23, 0.45);
+      background-image: url("../../assets/shared/grid-tile.jpg");
+      background-size: cover;
+      background-position: center;
+      overflow: hidden;
+    }
+
+    /* District tints sit over the tile texture so terrain still reads */
+    .tile::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .tile[data-t="s"]::before { background: rgba(42, 46, 49, 0.28); }
+    .tile[data-t="r"]::before { background: rgba(72, 58, 40, 0.40); }
+    .tile[data-t="b"]::before { background: rgba(8, 10, 12, 0.62); }
+    .tile[data-t="p"]::before { background: rgba(64, 96, 36, 0.40); }
+    .tile[data-t="w"]::before { background: rgba(24, 64, 84, 0.48); }
+    .tile[data-t="i"]::before { background: rgba(80, 62, 36, 0.42); }
+    .tile[data-t="c"]::before { background: rgba(78, 96, 36, 0.42); }
+
+    .tile.is-range {
+      box-shadow: inset 0 0 0 1px var(--olive);
+    }
+
+    .tile.is-range::before {
+      background-image: linear-gradient(var(--olive-glow), var(--olive-glow));
+    }
+
+    .tile.is-selected {
+      box-shadow: inset 0 0 0 2px var(--olive-hi);
+      z-index: 1;
+    }
+
+    .tile-coord {
+      position: absolute;
+      top: 1px;
+      left: 2px;
+      font-size: 8px;
+      color: rgba(230, 228, 220, 0.28);
+      pointer-events: none;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      z-index: 1;
+    }
+
+    /* Fog of war — fog-overlay.jpg over unexplored / out-of-sight tiles */
+    .tile.is-fog::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: url("../../assets/shared/fog-overlay.jpg") center / cover no-repeat;
+      opacity: 0.88;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .tile.is-fog .tile-coord { opacity: 0.35; }
+
+    /* Operative tokens — perfect circles; scale hides baked-in white / checkerboard corners */
+    .token {
+      position: absolute;
+      display: block;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+      z-index: 3;
+      background: #1c1e1f;
+    }
+
+    .token.talker,
+    .token.paper,
+    .token.enforcer,
+    .token.scout {
+      inset: auto;
+      top: 50%;
+      left: 50%;
+      width: 78%;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .token img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      transform-origin: center;
+    }
+
+    .token.talker img { transform: scale(1.42); }
+    .token.paper img { transform: scale(1.16); }
+    .token.enforcer img { transform: scale(1.14); }
+    .token.scout img { transform: scale(1.32); }
+
+    .token.enemy,
+    .token.neutral {
+      inset: 12%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .token.enemy {
+      border-radius: 50%;
+      background: #4a2a28;
+      border: 1px solid #b86a5e;
+      color: #f0d8d4;
+    }
+
+    .token.neutral {
+      border-radius: var(--radius);
+      background: #2e3030;
+      border: 1px solid #6a6e6a;
+      color: #c8cac4;
+    }
+
+    /* —— Sidebar —— */
+    .sidebar {
+      min-height: 0;
+      overflow: auto;
+      background: var(--bg-raised);
+      border-left: 1px solid var(--slate);
+      padding: 8px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sidebar h2,
+    .sidebar h3 {
+      margin: 0 0 6px;
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--slate);
+    }
+
+    .brand-mark {
+      width: 18px;
+      height: 18px;
+      border: 1px solid var(--olive-hi);
+      background: var(--olive-dim);
+      border-radius: var(--radius);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--slate);
+      border-radius: var(--radius);
+      padding: 8px;
+    }
+
+    .phase-now {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0 0 8px;
+    }
+
+    .phase-now span { color: var(--olive-hi); }
+
+    .phase-stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+    }
+
+    .phase-step {
+      text-align: center;
+      font-size: 9px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      border: 1px solid var(--slate);
+      padding: 4px 2px 3px;
+      border-radius: var(--radius);
+      background: #1c1e1f;
+    }
+
+    .phase-step.is-done {
+      color: var(--text-muted);
+      border-color: var(--olive-dim);
+    }
+
+    .phase-step.is-active {
+      color: var(--text);
+      background: var(--olive-dim);
+      border-color: var(--olive-hi);
+      font-weight: 650;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .stat-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .stat-value small {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* pc-icon.jpg is a sheet of 8 marks; crop to the top-left circular icon */
+    .pc-icon {
+      position: relative;
+      width: 18px;
+      height: 18px;
+      overflow: hidden;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #f2f0e8;
+      border: 1px solid var(--slate);
+    }
+
+    .pc-icon img {
+      position: absolute;
+      width: calc(1408 / 230 * 18px);
+      height: calc(1408 / 230 * 18px);
+      left: calc(-101.5 / 230 * 18px);
+      top: calc(-362 / 230 * 18px);
+      max-width: none;
+    }
+
+    .meter {
+      height: 8px;
+      background: #141617;
+      border: 1px solid var(--slate);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .meter > span {
+      display: block;
+      height: 100%;
+      background: var(--olive);
+    }
+
+    .meter.order > span { background: linear-gradient(90deg, var(--olive) 0%, var(--olive-hi) 100%); }
+    .meter.pc > span { background: var(--slate-hi); }
+
+    .order-note {
+      margin: 4px 0 0;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .op-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .op {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      gap: 7px;
+      align-items: center;
+      padding: 5px 6px;
+      border: 1px solid var(--slate);
+      background: #1c1e1f;
+      border-radius: var(--radius);
+    }
+
+    .op.is-current {
+      border-color: var(--olive);
+      background: #22261c;
+    }
+
+    .op-icon {
+      width: 28px;
+      height: 28px;
+      overflow: hidden;
+      border-radius: 50%;
+      border: 1px solid var(--slate-hi);
+      background: #1c1e1f;
+      flex-shrink: 0;
+    }
+
+    .op-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      transform-origin: center;
+    }
+
+    .op-icon.talker img { transform: scale(1.42); }
+    .op-icon.paper img { transform: scale(1.16); }
+    .op-icon.enforcer img { transform: scale(1.14); }
+    .op-icon.scout img { transform: scale(1.32); }
+
+    .op-name {
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--text);
+    }
+
+    .op-meta {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .op-status {
+      font-size: 9px;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--olive-hi);
+      text-align: right;
+    }
+
+    .op-status.is-busy { color: #c4b07a; }
+    .op-status.is-idle { color: var(--text-dim); }
+
+    /* —— Bottom bar —— */
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      min-height: 46px;
+      background: var(--bg-raised);
+      border-top: 1px solid var(--slate);
+    }
+
+    .turn-chip {
+      flex-shrink: 0;
+      border: 1px solid var(--olive);
+      background: var(--olive-dim);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 8px;
+      border-radius: var(--radius);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .log-line {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--text-muted);
+      border-left: 1px solid var(--slate);
+      padding-left: 10px;
+    }
+
+    .log-line .log-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .log-line strong { color: var(--text); font-weight: 600; }
+
+    /* document-icon.jpg has a large black field; crop in on the page mark */
+    .doc-icon {
+      position: relative;
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border-radius: var(--radius);
+      background: #111;
+    }
+
+    .doc-icon img {
+      position: absolute;
+      width: calc(1408 / 716 * 14px);
+      height: calc(1408 / 716 * 14px);
+      left: calc(-346 / 716 * 14px);
+      top: calc(-334 / 716 * 14px);
+      max-width: none;
+    }
+
+    .actions {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .bottom-bar .btn {
+      --bs-btn-border-radius: 1px;
+      --bs-btn-padding-x: 10px;
+      --bs-btn-padding-y: 4px;
+      --bs-btn-font-size: 11px;
+      --bs-btn-font-weight: 650;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-radius: 1px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-olive {
+      --bs-btn-color: #e6e4dc;
+      --bs-btn-bg: var(--olive);
+      --bs-btn-border-color: var(--olive-hi);
+      --bs-btn-hover-color: #111;
+      --bs-btn-hover-bg: var(--olive-hi);
+      --bs-btn-hover-border-color: var(--olive-hi);
+      --bs-btn-active-color: #111;
+      --bs-btn-active-bg: var(--olive-hi);
+      --bs-btn-active-border-color: var(--olive-hi);
+      --bs-btn-disabled-color: var(--text-dim);
+      --bs-btn-disabled-bg: #2a2e31;
+      --bs-btn-disabled-border-color: var(--slate);
+    }
+
+    .btn-ghost {
+      --bs-btn-color: var(--text);
+      --bs-btn-bg: #1c1e1f;
+      --bs-btn-border-color: var(--slate-hi);
+      --bs-btn-hover-color: var(--text);
+      --bs-btn-hover-bg: var(--slate);
+      --bs-btn-hover-border-color: var(--olive);
+      --bs-btn-active-color: var(--text);
+      --bs-btn-active-bg: var(--slate);
+      --bs-btn-active-border-color: var(--olive-hi);
+    }
+
+    .btn-end {
+      --bs-btn-color: var(--text);
+      --bs-btn-bg: #3a2a28;
+      --bs-btn-border-color: var(--danger-hi);
+      --bs-btn-hover-color: #fff;
+      --bs-btn-hover-bg: var(--danger);
+      --bs-btn-hover-border-color: var(--danger-hi);
+      --bs-btn-active-color: #fff;
+      --bs-btn-active-bg: var(--danger);
+      --bs-btn-active-border-color: var(--danger-hi);
+    }
+
+    @media (max-width: 900px) {
+      .play-area { grid-template-columns: minmax(0, 1fr) 220px; }
+      .op-meta { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="play-area">
+      <main class="board-wrap">
+        <div class="board-header">
+          <p class="board-title">Compliance</p>
+          <p class="board-sub">District 7 — North Docks</p>
+        </div>
+        <!-- Tile texture: ../../assets/shared/grid-tile.jpg with tint overlays.
+             Fog: ../../assets/shared/fog-overlay.jpg on out-of-sight tiles.
+             Tokens: ../../assets/shared/{talker,paper,enforcer,scout}-token.jpg -->
+        <div id="board" class="board" role="grid" aria-label="District board"></div>
+      </main>
+
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <p class="brand-name">Compliance</p>
+        </div>
+
+        <section class="panel">
+          <h2>Phase</h2>
+          <p class="phase-now">Phase: <span>Directive</span></p>
+          <div class="phase-stepper" role="list">
+            <div class="phase-step is-done" role="listitem">Brief</div>
+            <div class="phase-step is-active" role="listitem">Directive</div>
+            <div class="phase-step" role="listitem">Execute</div>
+            <div class="phase-step" role="listitem">Report</div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="stat-row">
+            <span class="stat-label">
+              <!-- ../../assets/shared/pc-icon.jpg — CSS-cropped to the top-left mark -->
+              <span class="pc-icon" aria-hidden="true"><img src="../../assets/shared/pc-icon.jpg" alt=""></span>
+              PC
+            </span>
+            <span class="stat-value">47 <small>/ 80</small></span>
+          </div>
+          <div class="meter pc" aria-label="PC 47 of 80"><span style="width: 58.75%"></span></div>
+        </section>
+
+        <section class="panel">
+          <div class="stat-row">
+            <span class="stat-label">Public Order</span>
+            <span class="stat-value">68 <small>%</small></span>
+          </div>
+          <div class="meter order" aria-label="Public Order 68 percent"><span style="width: 68%"></span></div>
+          <p class="order-note">Held — watch the docks ward</p>
+        </section>
+
+        <section>
+          <h3>Operatives</h3>
+          <div class="op-list">
+            <div class="op is-current">
+              <div class="op-icon talker">
+                <img src="../../assets/shared/talker-token.jpg" alt="Talker">
+              </div>
+              <div>
+                <div class="op-name">Mira Chen</div>
+                <div class="op-meta">Talker · AP 2 · Inf 3</div>
+              </div>
+              <div class="op-status">Selected</div>
+            </div>
+            <div class="op">
+              <div class="op-icon paper">
+                <img src="../../assets/shared/paper-token.jpg" alt="Paper">
+              </div>
+              <div>
+                <div class="op-name">Julian Crowe</div>
+                <div class="op-meta">Paper · AP 2 · Forge 4</div>
+              </div>
+              <div class="op-status is-busy">Drafting</div>
+            </div>
+            <div class="op">
+              <div class="op-icon enforcer">
+                <img src="../../assets/shared/enforcer-token.jpg" alt="Enforcer">
+              </div>
+              <div>
+                <div class="op-name">Vera Holt</div>
+                <div class="op-meta">Enforcer · AP 3 · Arm 2</div>
+              </div>
+              <div class="op-status is-idle">Ready</div>
+            </div>
+            <div class="op">
+              <div class="op-icon scout">
+                <img src="../../assets/shared/scout-token.jpg" alt="Scout">
+              </div>
+              <div>
+                <div class="op-name">Nico Vale</div>
+                <div class="op-meta">Scout · AP 3 · Range 4</div>
+              </div>
+              <div class="op-status is-idle">Ready</div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="bottom-bar">
+      <div class="turn-chip">Turn 4</div>
+      <p class="log-line">
+        <span class="doc-icon" aria-hidden="true"><img src="../../assets/shared/document-icon.jpg" alt=""></span>
+        <span class="log-text"><strong>Directive:</strong> Secure the north warehouse before the shift change. Talker is in range.</span>
+      </p>
+      <div class="actions">
+        <button type="button" class="btn btn-olive">Move</button>
+        <button type="button" class="btn btn-ghost">Act</button>
+        <button type="button" class="btn btn-ghost">
+          <span class="doc-icon" aria-hidden="true"><img src="../../assets/shared/document-icon.jpg" alt=""></span>
+          Report
+        </button>
+        <button type="button" class="btn btn-end">End Turn</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    (function () {
+      const COLS = 12;
+      const ROWS = 10;
+      const ASSET = "../../assets/shared/";
+      // s street, r residential, b building, p park, w water, i industrial, c checkpoint
+      const terrain = [
+        "ssrrrrbbssii",
+        "ssrrrrbbssii",
+        "ssssssssssii",
+        "ppppssccccss",
+        "ppppssssssss",
+        "sssssssswwss",
+        "bbbbsssswwss",
+        "bbbbssssssss",
+        "ssssssrrrrss",
+        "iiiissrrrrss"
+      ];
+
+      const selected = { r: 4, c: 5 };
+      const range = [
+        [4, 5], [4, 4], [4, 6], [3, 5], [5, 5],
+        [3, 4], [3, 6], [5, 4], [5, 6],
+        [4, 3], [4, 7], [2, 5], [6, 5]
+      ];
+      const rangeSet = new Set(range.map(([r, c]) => r + "," + c));
+
+      const vision = [
+        { r: 4, c: 5, range: 3 },
+        { r: 7, c: 3, range: 2 },
+        { r: 8, c: 8, range: 2 },
+        { r: 2, c: 9, range: 4 }
+      ];
+
+      function isVisible(r, c) {
+        return vision.some(function (v) {
+          return Math.max(Math.abs(v.r - r), Math.abs(v.c - c)) <= v.range;
+        });
+      }
+
+      const units = [
+        { r: 4, c: 5, kind: "talker", src: ASSET + "talker-token.jpg", title: "Talker — Mira Chen" },
+        { r: 7, c: 3, kind: "paper", src: ASSET + "paper-token.jpg", title: "Paper — Julian Crowe" },
+        { r: 8, c: 8, kind: "enforcer", src: ASSET + "enforcer-token.jpg", title: "Enforcer — Vera Holt" },
+        { r: 2, c: 9, kind: "scout", src: ASSET + "scout-token.jpg", title: "Scout — Nico Vale" },
+        { r: 3, c: 7, kind: "enemy", glyph: "!", letter: "X", title: "Hostile" },
+        { r: 6, c: 9, kind: "enemy", glyph: "!", letter: "X", title: "Hostile" },
+        { r: 5, c: 1, kind: "neutral", glyph: "·", letter: "N", title: "Civilian" },
+        { r: 9, c: 6, kind: "neutral", glyph: "·", letter: "N", title: "Civilian" }
+      ];
+
+      const byCell = new Map(units.map((u) => [u.r + "," + u.c, u]));
+      const board = document.getElementById("board");
+      const frag = document.createDocumentFragment();
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const key = r + "," + c;
+          const tile = document.createElement("div");
+          tile.className = "tile";
+          tile.setAttribute("role", "gridcell");
+          tile.dataset.t = terrain[r][c];
+          if (r === selected.r && c === selected.c) tile.classList.add("is-selected");
+          else if (rangeSet.has(key)) tile.classList.add("is-range");
+          if (!isVisible(r, c)) tile.classList.add("is-fog");
+
+          const coord = document.createElement("span");
+          coord.className = "tile-coord";
+          coord.textContent = String.fromCharCode(65 + c) + (r + 1);
+          tile.appendChild(coord);
+
+          const unit = byCell.get(key);
+          if (unit) {
+            const tok = document.createElement("div");
+            tok.className = "token " + unit.kind;
+            tok.title = unit.title;
+            if (unit.src) {
+              const img = document.createElement("img");
+              img.src = unit.src;
+              img.alt = unit.title;
+              tok.appendChild(img);
+            } else {
+              tok.textContent = unit.letter;
+            }
+            tile.appendChild(tok);
+          }
+
+          frag.appendChild(tile);
+        }
+      }
+
+      board.appendChild(frag);
+    })();
+  </script>
+</body>
+</html>

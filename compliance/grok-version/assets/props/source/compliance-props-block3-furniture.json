@@ -1,0 +1,96 @@
+{
+  "propSheet": "Compliance Location Props - Block 3 (Furniture)",
+  "description": "Additional 10 furniture sprites focused on desks, seating, storage and lobby pieces",
+  "assets": [
+    {
+      "id": "conference_table",
+      "name": "Conference Table",
+      "description": "Large wooden conference table, bureaucratic office style",
+      "image": "496d2f0d-cf43-4db5-b25a-f42837a634a5.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "meeting room, major blocking piece"
+    },
+    {
+      "id": "lobby_sofa",
+      "name": "Lobby Sofa",
+      "description": "Sofa or waiting bench, muted fabric, hotel lobby style",
+      "image": "ef6f0a54-8720-43de-9ad2-906a4a0a8865.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "lobby seating, cover or decoration"
+    },
+    {
+      "id": "metal_shelving",
+      "name": "Metal Shelving",
+      "description": "Tall metal shelving unit with boxes, storage style, olive-grey",
+      "image": "2d366cbf-2b42-4005-8a6d-c3c093f454d6.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "storage room, blocking and document potential"
+    },
+    {
+      "id": "executive_desk",
+      "name": "Executive Desk",
+      "description": "Larger darker wood executive desk with lamp",
+      "image": "bb2d7191-1098-44c5-b600-ccbed0b6c347.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "office interior, high-value interaction point"
+    },
+    {
+      "id": "waiting_chairs",
+      "name": "Waiting Chairs",
+      "description": "Row of simple connected waiting chairs, lobby or office",
+      "image": "1433c6a2-a24d-4d43-b4c2-2938a279f48e.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "lobby, seating and minor blocking"
+    },
+    {
+      "id": "kitchenette",
+      "name": "Kitchenette Counter",
+      "description": "Small kitchenette counter or sink unit, staff area",
+      "image": "82864c86-2e73-4f98-a318-d2615b6a25ab.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "staff room, minor interaction"
+    },
+    {
+      "id": "wardrobe",
+      "name": "Wardrobe",
+      "description": "Wooden wardrobe or armoire, hotel room style",
+      "image": "c830c4b4-4737-4745-9593-b6ab413334ee.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "hotel room, storage or blocking"
+    },
+    {
+      "id": "coffee_table",
+      "name": "Coffee Table",
+      "description": "Low simple coffee table, lobby style",
+      "image": "0340a128-24e3-4c42-aa75-c1fa4520e86a.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "lobby, decoration"
+    },
+    {
+      "id": "notice_stand",
+      "name": "Notice Stand",
+      "description": "Freestanding bulletin or notice board stand, bureaucratic",
+      "image": "839d8cf5-9bcc-4a3e-8552-f75ac7043add.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "lobby or corridor, information point"
+    },
+    {
+      "id": "floor_safe",
+      "name": "Floor Safe",
+      "description": "Heavy metal floor safe, office",
+      "image": "4cf685b0-41f1-45d9-a200-a4523b8beb0a.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "office, high-value secure storage"
+    }
+  ]
+}

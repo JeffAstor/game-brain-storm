@@ -1,0 +1,425 @@
+{
+  "schema": 1,
+  "_comment": "Shared Directive option catalogue. Missions pick from it with mission.options.available and may patch entries with mission.options.overrides. Option titles, risks and PC costs follow the design document where it states them; compliance numbers and failure effects are carried over from the interactive mock-up and are placeholders. 'plain' is the player-facing explanation shown on the squad selection screen.",
+  "options": [
+    {
+      "id": "t_present",
+      "role": "talker",
+      "title": "Present Protocol 9-C directive",
+      "plain": "Hand the target the official relocation directive and ask for acknowledgement.",
+      "risk": "low",
+      "pc": 0,
+      "kinds": [
+        "site",
+        "clerk",
+        "group"
+      ],
+      "preview": "Occupants begin packing.",
+      "ok": {
+        "comp": [
+          10,
+          20
+        ],
+        "text": "Protocol 9-C directive presented to {target}. Receipt acknowledged."
+      },
+      "bad": {
+        "comp": [
+          -5,
+          -5
+        ],
+        "text": "Directive returned by {target} for clarification. Second form requested."
+      }
+    },
+    {
+      "id": "t_stipend",
+      "role": "talker",
+      "title": "Offer expedited relocation stipend",
+      "plain": "Offer money for a quick move. Works fast, costs Political Capital.",
+      "risk": "moderate",
+      "pc": 1,
+      "kinds": [
+        "site",
+        "clerk",
+        "group"
+      ],
+      "preview": "Compliance rises quickly; the stipend is drawn from PC.",
+      "ok": {
+        "comp": [
+          20,
+          30
+        ],
+        "text": "Relocation stipend accepted by {target}. Receipt filed in duplicate."
+      },
+      "bad": {
+        "po": -1,
+        "text": "Stipend query from {target} escalates. Written assurances requested."
+      }
+    },
+    {
+      "id": "t_voluntary",
+      "role": "talker",
+      "title": "Request voluntary compliance under temporary measures",
+      "plain": "Ask nicely, under temporary measures. Cheap and gentle; may be refused politely.",
+      "risk": "low",
+      "pc": 0,
+      "kinds": [
+        "clerk",
+        "group"
+      ],
+      "preview": "Risk of a polite refusal.",
+      "ok": {
+        "comp": [
+          5,
+          15
+        ],
+        "poUp": 0.25,
+        "text": "Voluntary compliance recorded for {target}. Temporary measures acknowledged."
+      },
+      "bad": {
+        "comp": [
+          -5,
+          -5
+        ],
+        "text": "Voluntary compliance declined by {target}. Refusal noted in pencil."
+      }
+    },
+    {
+      "id": "t_cite",
+      "role": "talker",
+      "title": "Cite ministerial guidance",
+      "plain": "Quote higher authority at them. Better with Paper standing next to you.",
+      "risk": "low",
+      "pc": 0,
+      "kinds": [
+        "site",
+        "clerk",
+        "organiser"
+      ],
+      "preview": "Stronger if Paper is adjacent.",
+      "ok": {
+        "comp": [
+          10,
+          20
+        ],
+        "paperBonus": 10,
+        "text": "Ministerial guidance cited to {target}. No objection minuted."
+      },
+      "bad": {
+        "comp": [
+          -5,
+          -5
+        ],
+        "text": "Guidance disputed by {target}. Reference number requested."
+      }
+    },
+    {
+      "id": "p_counter",
+      "role": "paper",
+      "title": "Supply and countersign directive",
+      "plain": "Sign and stamp the directive. Makes a Talker directive here harder to refuse this turn.",
+      "risk": "low",
+      "pc": 0,
+      "kinds": [
+        "site",
+        "clerk",
+        "group"
+      ],
+      "preview": "Talker options here gain a countersigned copy.",
+      "ok": {
+        "comp": [
+          5,
+          10
+        ],
+        "paperwork": true,
+        "text": "Directive countersigned for {target}. Carbon copy retained."
+      },
+      "bad": {
+        "comp": [
+          -5,
+          -5
+        ],
+        "text": "Countersignature for {target} rejected. Stamp pad found dry."
+      }
+    },
+    {
+      "id": "p_dup",
+      "role": "paper",
+      "title": "Duplicate forms",
+      "plain": "Make spare copies of forms on site. Housekeeping; no direct effect on people.",
+      "risk": "low",
+      "pc": 0,
+      "kinds": [
+        "site"
+      ],
+      "preview": "Blank forms restocked.",
+      "ok": {
+        "text": "Forms duplicated at {target}. Blank stock restored."
+      },
+      "bad": {
+        "text": "Duplication at {target} spoiled. One form lost to ink."
+      }
+    },
+    {
+      "id": "p_log",
+      "role": "paper",
+      "title": "File immediate departure log",
+      "plain": "Put a signed departure record on file. Needs some compliance first; earns PC.",
+      "risk": "moderate",
+      "pc": 0,
+      "kinds": [
+        "site"
+      ],
+      "requires": {
+        "complianceAtLeast": 30
+      },
+      "preview": "Signed log on file; PC +2 on acceptance.",
+      "ok": {
+        "comp": [
+          5,
+          10
+        ],
+        "pc": 2,
+        "text": "Departure log for {target} filed and signed."
+      },
+      "bad": {
+        "pc": -1,
+        "text": "Departure log for {target} contradicts an earlier statement. Note appended."
+      }
+    },
+    {
+      "id": "p_alter",
+      "role": "paper",
+      "title": "Alter advance paperwork",
+      "plain": "Quietly rewrite the paperwork in advance. Strong, risky, and costs PC.",
+      "risk": "high",
+      "pc": 1,
+      "kinds": [
+        "site"
+      ],
+      "preview": "Risk of witness contradiction.",
+      "ok": {
+        "comp": [
+          15,
+          25
+        ],
+        "intel": true,
+        "text": "Advance paperwork at {target} amended. Original withdrawn."
+      },
+      "bad": {
+        "pc": -1,
+        "po": -1,
+        "text": "Altered paperwork at {target} queried by a third party."
+      }
+    },
+    {
+      "id": "e_cite",
+      "role": "enforcer",
+      "title": "Cite internal security protocol 14-B",
+      "plain": "Recite a security protocol at the target. Intimidating; may raise tension.",
+      "risk": "moderate",
+      "pc": 0,
+      "kinds": [
+        "organiser",
+        "group"
+      ],
+      "preview": "Subject advised of procedural consequences.",
+      "ok": {
+        "comp": [
+          10,
+          15
+        ],
+        "text": "Protocol 14-B cited to {target}. Subject advised and attendance recorded."
+      },
+      "bad": {
+        "po": -1,
+        "text": "Protocol 14-B cited to {target}. Subject disputes jurisdiction."
+      }
+    },
+    {
+      "id": "e_custody",
+      "role": "enforcer",
+      "title": "Authorise protective custody of agitator",
+      "plain": "Remove an agitator into documented custody. Costly and risky.",
+      "risk": "high",
+      "pc": 2,
+      "kinds": [
+        "organiser"
+      ],
+      "preview": "Agitator removed under documented custody.",
+      "ok": {
+        "remove": true,
+        "pc": 1,
+        "text": "{target} taken into documented protective custody."
+      },
+      "bad": {
+        "pc": -1,
+        "po": -1,
+        "text": "Custody paperwork for {target} incomplete. Contradictory witness note."
+      }
+    },
+    {
+      "id": "e_incident",
+      "role": "enforcer",
+      "title": "Stage documented workplace incident",
+      "plain": "Arrange an \"accident\" that removes an agitator. Very risky; may cost Public Order.",
+      "risk": "high",
+      "pc": 3,
+      "kinds": [
+        "organiser"
+      ],
+      "preview": "Token removed; entry added to the log.",
+      "ok": {
+        "remove": true,
+        "poChance": 0.5,
+        "po": -1,
+        "text": "Workplace incident documented. {target} no longer on site."
+      },
+      "bad": {
+        "pc": -1,
+        "po": -1,
+        "text": "Incident involving {target} observed by occupants. Report incomplete."
+      }
+    },
+    {
+      "id": "e_lethal",
+      "role": "enforcer",
+      "title": "Request lethal compliance authorisation",
+      "plain": "The worst option on the form. Requires prior paperwork and leaves evidence.",
+      "risk": "high",
+      "pc": 3,
+      "kinds": [
+        "organiser"
+      ],
+      "requires": {
+        "flag": "paperwork"
+      },
+      "preview": "Requires prior paperwork. Leaves evidence.",
+      "ok": {
+        "remove": true,
+        "pc": -2,
+        "po": -1,
+        "text": "Compliance authorisation exercised against {target}. Incident closed."
+      },
+      "bad": {
+        "pc": -1,
+        "po": -1,
+        "text": "Authorisation for {target} not honoured. Query raised."
+      }
+    },
+    {
+      "id": "e_presence",
+      "role": "enforcer",
+      "title": "Maintain visible presence",
+      "plain": "Stand nearby and look official. Adds an intimidation modifier to Talker options here.",
+      "risk": "low",
+      "pc": 0,
+      "kinds": [
+        "site",
+        "clerk",
+        "group",
+        "organiser"
+      ],
+      "presence": true,
+      "preview": "No direct action. Adds an intimidation modifier here.",
+      "ok": {
+        "comp": [
+          10,
+          10
+        ],
+        "text": "Visible presence maintained near {target}. Intimidation modifier applied."
+      },
+      "bad": {
+        "text": "Presence near {target} unremarked."
+      }
+    },
+    {
+      "id": "s_observe",
+      "role": "scout",
+      "title": "Observe and note positions",
+      "plain": "Watch from a distance (no adjacency needed). Next turn, options here are one risk step safer.",
+      "risk": "low",
+      "pc": 0,
+      "kinds": [
+        "site",
+        "clerk",
+        "group",
+        "organiser"
+      ],
+      "range": true,
+      "preview": "Next turn: risk improves one step here.",
+      "ok": {
+        "intel": true,
+        "reveal": 2,
+        "text": "Positions around {target} observed and noted."
+      },
+      "bad": {
+        "text": "Observation of {target} obstructed. Nothing of use recorded."
+      }
+    },
+    {
+      "id": "s_entry",
+      "role": "scout",
+      "title": "Quiet entry / bypass simple lock",
+      "plain": "Pick a simple lock and look inside. Uses a lockpick.",
+      "risk": "moderate",
+      "pc": 0,
+      "kinds": [
+        "site"
+      ],
+      "uses": "lockpicks",
+      "preview": "Uses one lockpick. Opens options for others.",
+      "ok": {
+        "intel": true,
+        "reveal": 2,
+        "text": "Quiet entry at {target}. Lock bypassed, premises noted."
+      },
+      "bad": {
+        "text": "Lock at {target} resisted. Contradictory note filed."
+      }
+    },
+    {
+      "id": "s_copy",
+      "role": "scout",
+      "title": "Copy or photograph document",
+      "plain": "Photograph a document. Puts paperwork on file for options that need it.",
+      "risk": "moderate",
+      "pc": 0,
+      "kinds": [
+        "site",
+        "clerk"
+      ],
+      "preview": "A copy may satisfy a paperwork requirement.",
+      "ok": {
+        "paperwork": true,
+        "intel": true,
+        "text": "Document held by {target} copied. Original returned unnoticed."
+      },
+      "bad": {
+        "text": "Copy of {target}'s document illegible. Film spoiled."
+      }
+    },
+    {
+      "id": "s_radio",
+      "role": "scout",
+      "title": "Radio short status report",
+      "plain": "Radio in a status report from a distance. Clears fog around the target.",
+      "risk": "low",
+      "pc": 0,
+      "kinds": [
+        "site",
+        "clerk",
+        "group",
+        "organiser"
+      ],
+      "range": true,
+      "preview": "Reduces fog on one zone.",
+      "ok": {
+        "reveal": 3,
+        "text": "Status report on {target} transmitted. Zone cleared of fog."
+      },
+      "bad": {
+        "text": "Radio report on {target} garbled. Repeat requested."
+      }
+    }
+  ]
+}

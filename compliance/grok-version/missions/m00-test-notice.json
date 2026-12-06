@@ -1,0 +1,805 @@
+{
+  "schema": 1,
+  "id": "m00-test-notice",
+  "name": "Test Notice",
+  "classification": "Internal – Policy Alignment Directorate",
+  "difficulty": "Trial",
+  "description": "Get Notice 9-C acknowledged at the Records Office on Ash Row. Persuade the clerk, fix the register, or take the office over. Four turns.",
+  "turnLimit": 4,
+  "briefing": {
+    "location": "Records Office, Ash Row, Sector 4 (test district)",
+    "objective": "Get Notice 9-C acknowledged at the Records Office within four turns. Any one of the three routes below will do.",
+    "text": [
+      "The Directorate requires an acknowledgement of Notice 9-C from the Records Office. The Duty Clerk has a copy and has not signed. A local organiser is sitting in front of the Director's door, talking her out of it, and a guard walks the street outside.",
+      "Choose any two operatives. Each pair can complete at least one route; some can try two. Cost and disorder are recorded. Visible disturbance is discouraged."
+    ],
+    "routes": [
+      {
+        "route": "persuasion",
+        "name": "Persuasion",
+        "roles": [
+          "talker"
+        ],
+        "text": "Talk the Duty Clerk up to 100% compliance. A Paper countersign, an Enforcer's presence or a Scout observation make Talker directives safer. The organiser lowers her compliance every turn until he is quiet (50%) or removed.",
+        "steps": [
+          {
+            "label": "Duty Clerk compliance",
+            "check": {
+              "type": "targetCompliance",
+              "target": "clerk",
+              "atLeast": 100
+            }
+          },
+          {
+            "label": "Helps: organiser quiet or removed",
+            "check": {
+              "type": "anyOf",
+              "of": [
+                {
+                  "type": "targetCompliance",
+                  "target": "org",
+                  "atLeast": 50
+                },
+                {
+                  "type": "targetRemoved",
+                  "target": "org"
+                }
+              ]
+            }
+          }
+        ],
+        "helpers": [
+          "paper",
+          "enforcer",
+          "scout"
+        ]
+      },
+      {
+        "route": "documentation",
+        "name": "Documentation",
+        "roles": [
+          "paper"
+        ],
+        "text": "Get into the archive through its locked back door (Scout picks the lock, Enforcer forces it, or the clerk hands over the key at 60%). Search the filing cabinet for Register 9-C, then the Paper amends and stamps it at the records desk. The guard outside makes covert work riskier while he can see you; reading the duty roster or a Scout observation stops that.",
+        "steps": [
+          {
+            "label": "Archive back door open",
+            "check": {
+              "type": "propState",
+              "prop": "d_arch",
+              "state": "open"
+            }
+          },
+          {
+            "label": "Register 9-C taken from the cabinet",
+            "check": {
+              "type": "anyOf",
+              "of": [
+                {
+                  "type": "itemCarried",
+                  "item": "register"
+                },
+                {
+                  "type": "flag",
+                  "flag": "registerFiled"
+                }
+              ]
+            }
+          },
+          {
+            "label": "Register amended and stamped (Paper)",
+            "check": {
+              "type": "flag",
+              "flag": "registerFiled"
+            }
+          }
+        ],
+        "helpers": [
+          "scout",
+          "enforcer",
+          "talker"
+        ]
+      },
+      {
+        "route": "pressure",
+        "name": "Pressure",
+        "roles": [
+          "enforcer"
+        ],
+        "text": "Remove the organiser (protective custody), go through to the Director's office and radio an Administration Order. Quick, but expensive in Political Capital and Public Order.",
+        "steps": [
+          {
+            "label": "Organiser removed",
+            "check": {
+              "type": "targetRemoved",
+              "target": "org"
+            }
+          },
+          {
+            "label": "Administration Order radioed (Enforcer)",
+            "check": {
+              "type": "flag",
+              "flag": "adminOrder"
+            }
+          }
+        ],
+        "helpers": [
+          "scout",
+          "paper"
+        ]
+      }
+    ],
+    "notes": [
+      "This is a test assignment. Results do not affect the standing of the faction.",
+      "Hover any term for an explanation."
+    ]
+  },
+  "clock": {
+    "day": 12,
+    "start": "09:00",
+    "minutesPerPhase": 10
+  },
+  "scales": {
+    "pc": {
+      "label": "PC",
+      "name": "Political Capital",
+      "start": 12,
+      "min": 0,
+      "max": 20
+    },
+    "publicOrder": {
+      "label": "Public Order",
+      "start": 4,
+      "collapseLevel": 0,
+      "levels": [
+        {
+          "level": 5,
+          "name": "Secure"
+        },
+        {
+          "level": 4,
+          "name": "Stable"
+        },
+        {
+          "level": 3,
+          "name": "Tense"
+        },
+        {
+          "level": 2,
+          "name": "Unrest"
+        },
+        {
+          "level": 1,
+          "name": "Critical"
+        },
+        {
+          "level": 0,
+          "name": "Collapse"
+        }
+      ],
+      "disturbance": {
+        "atOrBelow": 2,
+        "pcCost": 3
+      }
+    },
+    "compliance": {
+      "label": "Compliance",
+      "max": 100
+    }
+  },
+  "rules": {
+    "movementPoints": 4,
+    "resolutionOrder": [
+      "talker",
+      "paper",
+      "enforcer",
+      "scout"
+    ],
+    "successChance": {
+      "low": 0.85,
+      "moderate": 0.65,
+      "high": 0.45
+    },
+    "resources": {
+      "lockpicks": 2
+    }
+  },
+  "map": {
+    "size": {
+      "cols": 11,
+      "rows": 8
+    },
+    "image": "assets/img/map-m00-office.jpg",
+    "legend": {
+      ".": {
+        "name": "Street",
+        "style": "street",
+        "cost": 1,
+        "blocksSight": false
+      },
+      "#": {
+        "name": "Wall",
+        "style": "building",
+        "cost": null,
+        "blocksSight": true
+      },
+      "h": {
+        "name": "Public hall",
+        "style": "floor",
+        "cost": 1,
+        "blocksSight": false
+      },
+      "a": {
+        "name": "Archive",
+        "style": "floor",
+        "cost": 1,
+        "blocksSight": false
+      },
+      "x": {
+        "name": "Director's office",
+        "style": "floor",
+        "cost": 1,
+        "blocksSight": false
+      },
+      "D": {
+        "name": "Doorway",
+        "style": "floor",
+        "cost": 1,
+        "blocksSight": false
+      }
+    },
+    "layout": [
+      "###########",
+      "#aa#hhhh#x#",
+      "#aa#hhhhDx#",
+      "#aa#hhhh#x#",
+      "##D###D####",
+      "...........",
+      "...........",
+      "..........."
+    ],
+    "landmarks": [
+      {
+        "name": "Archive",
+        "cells": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "at": [
+          1.5,
+          0.55
+        ]
+      },
+      {
+        "name": "Public Hall",
+        "cells": [
+          [
+            4,
+            1
+          ],
+          [
+            7,
+            3
+          ]
+        ],
+        "at": [
+          5.5,
+          0.55
+        ]
+      },
+      {
+        "name": "Office",
+        "cells": [
+          [
+            9,
+            1
+          ]
+        ],
+        "at": [
+          9,
+          0.55
+        ]
+      },
+      {
+        "name": "Ash Row",
+        "cells": [
+          [
+            0,
+            7
+          ]
+        ],
+        "at": [
+          9.5,
+          7.5
+        ]
+      }
+    ]
+  },
+  "flags": {
+    "registerFiled": false,
+    "adminOrder": false
+  },
+  "squad": {
+    "size": 2,
+    "required": [],
+    "startCells": [
+      [
+        5,
+        5
+      ],
+      [
+        7,
+        5
+      ]
+    ],
+    "pool": [
+      {
+        "id": "A1",
+        "label": "Field Team",
+        "role": "talker",
+        "color": "#7d9a3c",
+        "mp": 4,
+        "vision": 4
+      },
+      {
+        "id": "B2",
+        "label": "Intel Unit",
+        "role": "scout",
+        "color": "#3f7cc0",
+        "mp": 4,
+        "vision": 5
+      },
+      {
+        "id": "C3",
+        "label": "Records Unit",
+        "role": "paper",
+        "color": "#b08d57",
+        "mp": 4,
+        "vision": 4
+      },
+      {
+        "id": "D4",
+        "label": "Security Detail",
+        "role": "enforcer",
+        "color": "#c4584f",
+        "mp": 4,
+        "vision": 4
+      }
+    ]
+  },
+  "roles": {
+    "talker": {
+      "label": "Talker",
+      "title": "Senior Liaison",
+      "portrait": "assets/tokens/op-talker.png",
+      "zoom": 1,
+      "figure": "assets/figures/talker.jpg",
+      "description": "The face of the operation. Persuades, offers and reassures until the signature appears."
+    },
+    "paper": {
+      "label": "Paper",
+      "title": "Records Officer",
+      "portrait": "assets/tokens/op-paper.png",
+      "zoom": 1,
+      "figure": "assets/figures/paper.jpg",
+      "description": "Creates, copies and countersigns. Makes a Talker harder to refuse and turns success into PC."
+    },
+    "enforcer": {
+      "label": "Enforcer",
+      "title": "Compliance Specialist",
+      "portrait": "assets/tokens/op-enforcer.png",
+      "zoom": 1,
+      "figure": "assets/figures/enforcer.jpg",
+      "description": "Physical presence, phrased procedurally. Standing next to a Talker adds an intimidation modifier."
+    },
+    "scout": {
+      "label": "Scout",
+      "title": "Field Observer",
+      "portrait": "assets/tokens/op-scout.png",
+      "zoom": 1,
+      "figure": "assets/figures/scout.jpg",
+      "description": "Sees first and further. Observes without adjacency so the others act at lower risk."
+    }
+  },
+  "targets": [
+    {
+      "id": "clerk",
+      "kind": "clerk",
+      "name": "Duty Clerk",
+      "tag": "CLK",
+      "portrait": "assets/tokens/npc-clerk.png",
+      "cell": [
+        6,
+        1
+      ],
+      "known": true,
+      "compliance": {
+        "start": 50
+      },
+      "keyFor": "d_arch"
+    },
+    {
+      "id": "org",
+      "kind": "organiser",
+      "name": "Organiser",
+      "tag": "ORG",
+      "portrait": "assets/tokens/npc-organiser.png",
+      "cell": [
+        7,
+        2
+      ],
+      "known": true,
+      "compliance": {
+        "start": 20
+      },
+      "quietAt": 50,
+      "behaviour": {
+        "undermine": {
+          "target": "clerk",
+          "comp": -9
+        },
+        "agitate": {
+          "group": "grp",
+          "poChance": 0.35,
+          "calmAt": 60
+        }
+      }
+    },
+    {
+      "id": "grp",
+      "kind": "group",
+      "name": "Waiting residents",
+      "tag": "GRP",
+      "portrait": "assets/tokens/npc-group.png",
+      "cell": [
+        4,
+        3
+      ],
+      "known": true,
+      "compliance": {
+        "start": 40
+      }
+    },
+    {
+      "id": "guard",
+      "kind": "guard",
+      "name": "Street guard",
+      "tag": "GRD",
+      "portrait": "assets/tokens/npc-guard.png",
+      "cell": [
+        1,
+        6
+      ],
+      "known": true,
+      "compliance": {
+        "start": 30
+      },
+      "quietAt": 60,
+      "behaviour": {
+        "patrol": [
+          [
+            1,
+            6
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            9,
+            6
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        "watch": {
+          "radius": 3
+        }
+      }
+    }
+  ],
+  "props": [
+    {
+      "id": "d_arch",
+      "prop": "door_closed",
+      "name": "Archive back door",
+      "cell": [
+        2,
+        4
+      ],
+      "state": "locked"
+    },
+    {
+      "id": "d_office",
+      "prop": "door_closed",
+      "name": "Office door",
+      "cell": [
+        8,
+        2
+      ],
+      "state": "closed"
+    },
+    {
+      "id": "cab",
+      "prop": "filing_cabinet",
+      "name": "Archive filing cabinet",
+      "cell": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "rdesk",
+      "prop": "desk_office",
+      "name": "Records desk (stamp)",
+      "cell": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "counter",
+      "prop": "reception_counter",
+      "name": "Reception counter",
+      "cell": [
+        5,
+        1
+      ],
+      "interact": null
+    },
+    {
+      "id": "chairs",
+      "prop": "waiting_chairs",
+      "name": "Waiting chairs",
+      "cell": [
+        4,
+        3
+      ]
+    },
+    {
+      "id": "radio",
+      "prop": "radio_table",
+      "name": "Office radio",
+      "cell": [
+        9,
+        1
+      ]
+    },
+    {
+      "id": "exdesk",
+      "prop": "executive_desk",
+      "name": "Director's desk",
+      "cell": [
+        9,
+        3
+      ],
+      "interact": null
+    },
+    {
+      "id": "roster",
+      "prop": "outdoor_notice",
+      "name": "Public notice board",
+      "cell": [
+        9,
+        5
+      ],
+      "reveals": [
+        "guard"
+      ]
+    },
+    {
+      "id": "hnotice",
+      "prop": "notice_board",
+      "name": "Hall notice board",
+      "cell": [
+        5,
+        0
+      ],
+      "interact": null
+    },
+    {
+      "id": "cam",
+      "prop": "security_camera",
+      "name": "Security camera",
+      "cell": [
+        7,
+        0
+      ]
+    },
+    {
+      "id": "cone1",
+      "prop": "traffic_cone",
+      "name": "Traffic cone",
+      "cell": [
+        3,
+        7
+      ]
+    },
+    {
+      "id": "cone2",
+      "prop": "traffic_cone",
+      "name": "Traffic cone",
+      "cell": [
+        4,
+        7
+      ]
+    },
+    {
+      "id": "fence1",
+      "prop": "chain_fence",
+      "name": "Yard fence",
+      "cell": [
+        0,
+        7
+      ]
+    },
+    {
+      "id": "plant",
+      "prop": "potted_plant",
+      "name": "Potted plant",
+      "cell": [
+        7,
+        1
+      ],
+      "blocksMove": false,
+      "interact": null
+    }
+  ],
+  "items": [
+    {
+      "id": "register",
+      "name": "Register 9-C",
+      "short": "Register",
+      "in": "cab"
+    }
+  ],
+  "options": {
+    "available": [
+      "t_present",
+      "t_stipend",
+      "t_voluntary",
+      "t_cite",
+      "t_key",
+      "p_counter",
+      "p_dup",
+      "p_log",
+      "p_alter",
+      "p_amend",
+      "e_cite",
+      "e_custody",
+      "e_incident",
+      "e_presence",
+      "e_force",
+      "e_transmit",
+      "s_observe",
+      "s_entry",
+      "s_copy",
+      "s_radio",
+      "s_pick",
+      "x_search",
+      "x_read"
+    ],
+    "overrides": {
+      "e_cite": {
+        "kinds": [
+          "clerk",
+          "organiser",
+          "group",
+          "guard"
+        ]
+      },
+      "p_log": {
+        "kinds": [
+          "site",
+          "clerk"
+        ]
+      },
+      "e_transmit": {
+        "requires": {
+          "targetRemoved": "org"
+        }
+      },
+      "e_custody": {
+        "ok": {
+          "remove": true,
+          "po": -1,
+          "poChance": 0.5,
+          "text": "{target} taken into documented protective custody. The waiting room watches."
+        }
+      }
+    }
+  },
+  "fog": {
+    "enabled": true,
+    "initiallyExplored": "visible"
+  },
+  "win": [
+    {
+      "type": "anyOf",
+      "text": "Notice 9-C acknowledged.",
+      "of": [
+        {
+          "route": "persuasion",
+          "name": "Persuasion",
+          "type": "targetCompliance",
+          "target": "clerk",
+          "atLeast": 100,
+          "text": "The Duty Clerk signs the acknowledgement (compliance 100%)."
+        },
+        {
+          "route": "documentation",
+          "name": "Documentation",
+          "type": "flag",
+          "flag": "registerFiled",
+          "text": "Register 9-C is amended and stamped: the acknowledgement is on file."
+        },
+        {
+          "route": "pressure",
+          "name": "Pressure",
+          "type": "allOf",
+          "text": "The organiser is removed and the office is under Directorate administration.",
+          "of": [
+            {
+              "type": "targetRemoved",
+              "target": "org"
+            },
+            {
+              "type": "flag",
+              "flag": "adminOrder"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "lose": [
+    {
+      "type": "turnsExhausted",
+      "text": "Four turns elapse without an acknowledgement."
+    },
+    {
+      "type": "pcAtMost",
+      "value": 0,
+      "text": "Political Capital reaches 0 (cover blown)."
+    },
+    {
+      "type": "publicOrderAtMost",
+      "value": 0,
+      "text": "Public Order collapses."
+    }
+  ],
+  "results": {
+    "win": {
+      "title": "Directive Fulfilled",
+      "text": "Notice 9-C is acknowledged. How is a matter for the file."
+    },
+    "lose": {
+      "title": "Directive Failed",
+      "text": "Notice 9-C remains unacknowledged. The Directorate has noted the outcome and will review the assignment."
+    }
+  }
+}

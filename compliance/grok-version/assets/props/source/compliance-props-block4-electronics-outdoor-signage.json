@@ -1,0 +1,96 @@
+{
+  "propSheet": "Compliance Location Props - Block 4 (Electronics, Outdoor, Signage)",
+  "description": "10 props covering electronics, outdoor elements and signage",
+  "assets": [
+    {
+      "id": "desktop_phone",
+      "name": "Desktop Telephone",
+      "description": "1980s beige desktop telephone, bureaucratic office",
+      "image": "20dec7f5-65c5-42d3-86e9-278329898660.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "office interior, communication prop"
+    },
+    {
+      "id": "security_camera",
+      "name": "Security Camera",
+      "description": "CCTV or security camera unit, metal",
+      "image": "7ad2cbdc-f910-456e-ad18-3eb323a398ac.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "interior or exterior, observation element"
+    },
+    {
+      "id": "street_lamp",
+      "name": "Street Lamp",
+      "description": "Outdoor street lamp or lamp post, dark metal",
+      "image": "da43ef71-ca42-4d37-b1c9-f56e68fa8090.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "outdoor area map or location exterior"
+    },
+    {
+      "id": "chain_fence",
+      "name": "Chain-link Fence",
+      "description": "Chain-link fence section or barrier, metal outdoor",
+      "image": "b11ea273-6bd4-46c2-b6f4-1e23c744deb8.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "outdoor, blocking or perimeter"
+    },
+    {
+      "id": "official_sign",
+      "name": "Official Sign",
+      "description": "Metal sign on a post, bureaucratic warning or directive style",
+      "image": "a5123e7f-a486-43b2-9395-092c474c7739.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "outdoor or entrance, information"
+    },
+    {
+      "id": "radio_antenna",
+      "name": "Radio Antenna",
+      "description": "Radio antenna or small mast, outdoor or roof, metal",
+      "image": "4eb62aba-6b32-4af1-b0ae-4c76fcce3b00.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "roof or outdoor, radio-related"
+    },
+    {
+      "id": "traffic_cone",
+      "name": "Traffic Cone",
+      "description": "Traffic cone or barrier marker, muted orange, outdoor",
+      "image": "61d626b9-0e60-4ab6-84a5-aa3831cd38f7.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "outdoor, temporary barrier"
+    },
+    {
+      "id": "intercom",
+      "name": "Intercom",
+      "description": "Wall-mounted intercom or speaker, office",
+      "image": "a004f0cb-1616-498f-97df-278c4130d0df.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "interior wall, communication"
+    },
+    {
+      "id": "outdoor_notice",
+      "name": "Outdoor Notice Board",
+      "description": "Large outdoor notice board or information sign, metal frame",
+      "image": "7684a23d-258b-43d7-837a-7031bafd580c.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "outdoor, public information"
+    },
+    {
+      "id": "electrical_box",
+      "name": "Electrical Box",
+      "description": "Outdoor electrical junction cabinet, metal olive-grey",
+      "image": "6448dc9f-018f-4f05-b15e-090ae8db1c00.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "outdoor, utility prop"
+    }
+  ]
+}

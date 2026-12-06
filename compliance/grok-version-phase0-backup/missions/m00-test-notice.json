@@ -1,0 +1,262 @@
+{
+  "schema": 1,
+  "id": "m00-test-notice",
+  "name": "Test Notice",
+  "classification": "Internal – Policy Alignment Directorate",
+  "difficulty": "Trial",
+  "description": "Obtain a signed acknowledgement of a relocation notice from one records clerk before the notice period lapses.",
+  "turnLimit": 3,
+  "briefing": {
+    "location": "Sector 4, Ash Row (test district)",
+    "objective": "Secure full compliance with Notice 9-C from the Duty Clerk at the Records Office within three turns.",
+    "text": [
+      "The Directorate requires a countersigned acknowledgement of Notice 9-C from the Records Office. The Duty Clerk has accepted a copy but has not committed in writing.",
+      "Two operatives are assigned. The Talker conducts the exchange. The Scout confirms the clerk's position and any procedural weaknesses beforehand.",
+      "Cost and disorder are recorded. Visible disturbance is discouraged."
+    ],
+    "notes": [
+      "This is a test assignment. Results do not affect the standing of the faction."
+    ]
+  },
+  "clock": {
+    "day": 12,
+    "start": "09:00",
+    "minutesPerPhase": 10
+  },
+  "scales": {
+    "pc": {
+      "label": "PC",
+      "name": "Political Capital",
+      "start": 12,
+      "min": 0,
+      "max": 20
+    },
+    "publicOrder": {
+      "label": "Public Order",
+      "start": 4,
+      "collapseLevel": 0,
+      "levels": [
+        {
+          "level": 5,
+          "name": "Secure"
+        },
+        {
+          "level": 4,
+          "name": "Stable"
+        },
+        {
+          "level": 3,
+          "name": "Tense"
+        },
+        {
+          "level": 2,
+          "name": "Unrest"
+        },
+        {
+          "level": 1,
+          "name": "Critical"
+        },
+        {
+          "level": 0,
+          "name": "Collapse"
+        }
+      ],
+      "disturbance": {
+        "atOrBelow": 2,
+        "pcCost": 3
+      }
+    },
+    "compliance": {
+      "label": "Compliance",
+      "max": 100
+    }
+  },
+  "rules": {
+    "movementPoints": 4,
+    "resolutionOrder": [
+      "talker",
+      "paper",
+      "enforcer",
+      "scout"
+    ],
+    "successChance": {
+      "low": 0.85,
+      "moderate": 0.65,
+      "high": 0.45
+    },
+    "resources": {
+      "lockpicks": 2
+    }
+  },
+  "map": {
+    "size": {
+      "cols": 10,
+      "rows": 9
+    },
+    "image": "assets/img/map-m00.jpg",
+    "legend": {
+      ".": {
+        "name": "Street",
+        "style": "street",
+        "cost": 1,
+        "blocksSight": false
+      },
+      "r": {
+        "name": "Rubble",
+        "style": "rubble",
+        "cost": 2,
+        "blocksSight": false
+      },
+      "p": {
+        "name": "Park",
+        "style": "park",
+        "cost": 2,
+        "blocksSight": false
+      },
+      "B": {
+        "name": "Building",
+        "style": "building",
+        "cost": null,
+        "blocksSight": true
+      }
+    },
+    "layout": [
+      "BBB.BB.BBB",
+      "BBB.BB.BBB",
+      "..........",
+      "ppp.BB.BBB",
+      "ppp.BB.BBB",
+      ".....r....",
+      "BBB.BB.BBB",
+      "BBB.BB.BBB",
+      ".........."
+    ],
+    "landmarks": [
+      {
+        "name": "Records Office",
+        "cells": [
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            5,
+            4
+          ]
+        ]
+      }
+    ]
+  },
+  "roles": {
+    "talker": {
+      "label": "Talker",
+      "portrait": "assets/img/talker-token.jpg",
+      "zoom": 1.42
+    },
+    "scout": {
+      "label": "Scout",
+      "portrait": "assets/img/scout-token.jpg",
+      "zoom": 1.32
+    }
+  },
+  "operatives": [
+    {
+      "id": "A1",
+      "label": "Field Team",
+      "role": "talker",
+      "color": "#7d9a3c",
+      "start": [
+        4,
+        5
+      ],
+      "mp": 4,
+      "vision": 4
+    },
+    {
+      "id": "B2",
+      "label": "Intel Unit",
+      "role": "scout",
+      "color": "#3f7cc0",
+      "start": [
+        9,
+        5
+      ],
+      "mp": 4,
+      "vision": 5
+    }
+  ],
+  "targets": [
+    {
+      "id": "t1",
+      "kind": "clerk",
+      "name": "Duty Clerk, Records Office",
+      "tag": "CLK",
+      "cell": [
+        6,
+        3
+      ],
+      "known": true,
+      "compliance": {
+        "start": 50
+      }
+    }
+  ],
+  "options": {
+    "available": [
+      "t_present",
+      "t_stipend",
+      "t_voluntary",
+      "t_cite",
+      "s_observe",
+      "s_copy",
+      "s_radio"
+    ],
+    "overrides": {}
+  },
+  "fog": {
+    "enabled": true,
+    "initiallyExplored": "visible"
+  },
+  "win": [
+    {
+      "type": "targetCompliance",
+      "target": "t1",
+      "atLeast": 100,
+      "text": "The Duty Clerk's compliance reaches 100%."
+    }
+  ],
+  "lose": [
+    {
+      "type": "turnsExhausted",
+      "text": "Three turns elapse without full compliance."
+    },
+    {
+      "type": "pcAtMost",
+      "value": 0,
+      "text": "Political Capital reaches 0 (cover blown)."
+    },
+    {
+      "type": "publicOrderAtMost",
+      "value": 0,
+      "text": "Public Order collapses."
+    }
+  ],
+  "results": {
+    "win": {
+      "title": "Directive Fulfilled",
+      "text": "The Duty Clerk has countersigned Notice 9-C. The acknowledgement has been filed and the file is closed."
+    },
+    "lose": {
+      "title": "Directive Failed",
+      "text": "Notice 9-C remains unacknowledged. The Directorate has noted the outcome and will review the assignment."
+    }
+  }
+}

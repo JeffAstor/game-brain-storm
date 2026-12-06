@@ -1,0 +1,84 @@
+/**
+ * state.js — builds and owns the plain-data game state. No DOM.
+ * Everything the rules need lives in this one object so it can be inspected,
+ * logged, saved (later) and unit-tested.
+ */
+import { key } from './board.js';
+
+/** Small seedable PRNG (mulberry32). The state stores the running seed so results are repeatable. */
+export function nextRandom(state) {
+  let t = (state.rngState = (state.rngState + 0x6D2B79F5) | 0);
+  t = Math.imul(t ^ (t >>> 15), 1 | t);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+export const randInt = (state, a, b) => Math.round(a + nextRandom(state) * (b - a));
+
+function parseClock(s) { const [h, m] = String(s || '09:00').split(':').map(Number); return h * 60 + (m || 0); }
+
+/**
+ * @param mission  parsed mission JSON
+ * @param catalog  parsed missions/options.json
+ * @param seed     integer seed (use the ?seed= URL parameter for repeatable runs)
+ */
+export function createState(mission, catalog, seed) {
+  // Option catalogue: only the ids the mission lists, with optional per-mission overrides merged on top.
+  const options = {};
+  const byId = Object.fromEntries(catalog.options.map(o => [o.id, o]));
+  for (const id of mission.options.available) {
+    if (!byId[id]) throw new Error('Mission lists unknown option id: ' + id);
+    options[id] = Object.assign({}, byId[id], (mission.options.overrides || {})[id] || {});
+  }
+
+  const s = {
+    mission, options, seed,
+    rngState: seed | 0,
+    turn: 1,
+    phase: 'movement',            // movement | directive | resolution | opposition
+    minutes: parseClock(mission.clock && mission.clock.start),
+    pc: mission.scales.pc.start,
+    po: mission.scales.publicOrder.start,
+    ops: {}, opOrder: [],
+    targets: {}, targetOrder: [],
+    intel: {},                    // targetId -> true (a Scout observation is on file)
+    countersign: {}, presence: {},// targetId -> true (supporting factors this turn)
+    flags: { paperwork: false },
+    resources: Object.assign({}, mission.rules.resources),
+    explored: {}, visible: {},
+    log: [],
+    outcome: null,                // null | { result:'win'|'lose', reason }
+    stats: { filed: 0, ok: 0, bad: 0, pcSpent: 0, poLowest: mission.scales.publicOrder.start }
+  };
+
+  for (const o of mission.operatives) {
+    s.ops[o.id] = {
+      id: o.id, label: o.label, role: o.role, color: o.color,
+      c: o.start[0], r: o.start[1], mp: o.mp, maxMp: o.mp, vision: o.vision,
+      dir: null,                  // locked directive for this turn
+      targets: []                 // valid targets computed when the Directive phase starts
+    };
+    s.opOrder.push(o.id);
+  }
+  for (const t of mission.targets) {
+    s.targets[t.id] = {
+      id: t.id, kind: t.kind, name: t.name, tag: t.tag || t.kind.slice(0, 3).toUpperCase(),
+      c: t.cell[0], r: t.cell[1], known: !!t.known,
+      compliance: t.compliance.start, removed: false, agitated: false
+    };
+    s.targetOrder.push(t.id);
+  }
+  return s;
+}
+
+export const fmtTime = s => String(Math.floor(s.minutes / 60) % 24).padStart(2, '0') + ':' + String(s.minutes % 60).padStart(2, '0');
+
+/** Add a dry line to the Mission Log (newest first). kind: '' | 'good' | 'bad'. */
+export function logLine(s, text, kind = '') {
+  s.log.unshift({ t: fmtTime(s), text, kind });
+}
+
+export const opAt = (s, c, r) => s.opOrder.map(i => s.ops[i]).find(o => o.c === c && o.r === r) || null;
+export const targetAt = (s, c, r) => s.targetOrder.map(i => s.targets[i]).find(t => !t.removed && t.c === c && t.r === r) || null;
+export const isOccupied = (s, c, r, self) => { const o = opAt(s, c, r); return (o && o !== self) || !!targetAt(s, c, r); };
+export const opByRole = (s, role) => s.opOrder.map(i => s.ops[i]).find(o => o.role === role) || null;
+export const cellKey = key;

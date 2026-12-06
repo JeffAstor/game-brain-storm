@@ -1,0 +1,96 @@
+{
+  "propSheet": "Compliance Location Props - Block 2",
+  "description": "Second set of 10 top-down furniture and item sprites for location interiors",
+  "assets": [
+    {
+      "id": "crt_terminal",
+      "name": "CRT Terminal",
+      "description": "Old CRT computer terminal or monitor, 1980s bureaucratic office, beige",
+      "image": "bac45020-188a-4728-bb24-4dc1d66bafc3.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "office interior, limited tech interaction"
+    },
+    {
+      "id": "waste_bin",
+      "name": "Waste Bin",
+      "description": "Metal waste bin or trash can, dark grey office style",
+      "image": "5c27a565-78df-44ce-862e-5b58bc761190.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "location interior, minor decoration or hiding spot"
+    },
+    {
+      "id": "coat_rack",
+      "name": "Coat Rack",
+      "description": "Coat rack with coats, simple dark wood office style",
+      "image": "855eec84-cbc9-4a83-ab18-1b51c5f3bb2c.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "lobby or office, decoration"
+    },
+    {
+      "id": "water_cooler",
+      "name": "Water Cooler",
+      "description": "Boxy 1980s water cooler, blue-grey",
+      "image": "d9649489-357a-4d66-9922-07ab6dff46c7.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "office or lobby, minor interaction point"
+    },
+    {
+      "id": "bookshelf",
+      "name": "Bookshelf",
+      "description": "Low wooden bookshelf or document shelf with binders",
+      "image": "f13436b3-c710-4da0-9b3c-3dfec45c0165.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "office interior, document or cover element"
+    },
+    {
+      "id": "hotel_cot",
+      "name": "Hotel Cot",
+      "description": "Simple bed or cot, temporary accommodation hotel style, muted",
+      "image": "7849438b-5d75-499c-97a5-277e22bb7304.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "hotel room, occupancy marker or blocking"
+    },
+    {
+      "id": "locker",
+      "name": "Locker",
+      "description": "Small metal locker or cabinet, olive-grey",
+      "image": "5390778b-b6a8-4db8-b017-9ee5c2e0953e.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "location interior, storage interaction"
+    },
+    {
+      "id": "wall_clock",
+      "name": "Wall Clock",
+      "description": "Round simple office wall clock",
+      "image": "e5be8294-def3-4691-8328-1f2c1c030661.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "wall element, decoration"
+    },
+    {
+      "id": "ashtray_table",
+      "name": "Ashtray Table",
+      "description": "Small table with ashtray, 1980s office",
+      "image": "9fc61d52-7cca-45e2-9eae-f2f3f4106e35.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "office interior, period detail"
+    },
+    {
+      "id": "barred_window",
+      "name": "Barred Window",
+      "description": "Window with blinds or bars, interior bureaucratic building view",
+      "image": "eae3d3ef-e90c-43dd-b6f2-56f3e553cdc4.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "wall element, sightline or atmosphere"
+    }
+  ]
+}

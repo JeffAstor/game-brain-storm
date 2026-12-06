@@ -1,0 +1,20 @@
+# m00 Test Notice - scripted simulation, 1000 seeded games (seeds 1-1000) per squad, per route, per pick order (better order kept)
+# generated 2026-11-28 18:25 GMT with: node tools/simulate.mjs 1000
+A1+B2  talker+scout     best 58.7%
+    persuasion            58.7%  order A1>B2  wins by {"persuasion":587}  avg turn 3.32 PC 7.8 PO 2.9
+    persuasion+custody    58.7%  order A1>B2  wins by {"persuasion":587}  avg turn 3.32 PC 7.8 PO 2.9
+A1+C3  talker+paper     best 72.5%
+    persuasion            72.5%  order A1>C3  wins by {"persuasion":725}  avg turn 3.18 PC 8.2 PO 3.1
+    persuasion+custody    72.5%  order A1>C3  wins by {"persuasion":725}  avg turn 3.18 PC 8.2 PO 3.1
+    documentation         46.4%  order A1>C3  wins by {"documentation":379,"persuasion":85}  avg turn 4.00 PC 6.1 PO 2.2
+A1+D4  talker+enforcer  best 72.5%
+    persuasion            72.5%  order A1>D4  wins by {"persuasion":725}  avg turn 3.18 PC 8.2 PO 3.1
+    persuasion+custody    66.0%  order A1>D4  wins by {"persuasion":660}  avg turn 2.86 PC 5.1 PO 2.6
+    pressure              61.8%  order A1>D4  wins by {"pressure":376,"persuasion":242}  avg turn 2.51 PC 2.4 PO 1.8
+B2+C3  scout+paper      best 73.1%
+    documentation         73.1%  order B2>C3  wins by {"documentation":731}  avg turn 3.48 PC 10.1 PO 3.2
+B2+D4  scout+enforcer   best 72.3%
+    pressure              72.3%  order D4>B2  wins by {"pressure":723}  avg turn 2.67 PC 4.0 PO 2.0
+C3+D4  paper+enforcer   best 78.6%
+    documentation         76.7%  order D4>C3  wins by {"documentation":767}  avg turn 3.38 PC 9.3 PO 2.6
+    pressure              78.6%  order C3>D4  wins by {"pressure":786}  avg turn 2.54 PC 4.6 PO 2.3

@@ -1,0 +1,58 @@
+{
+  "_comment": "All tooltip / popover text in one place. Keys are referenced from the UI with data-tip=\"key\". 'title' is the bold first line, 'text' the explanation. Entries with \"long\": true open as a popover instead of a tooltip. Edit freely; no code changes needed.",
+
+  "pc":            { "title": "Political Capital (PC)", "text": "Your standing with the Directorate. Some directives cost PC when you lock them; some successes pay it back. At 0 your cover is blown and the mission fails." },
+  "pc.cost":       { "title": "PC cost", "text": "Paid the moment you lock the directive, whether it works or not. Receipts are not refunded." },
+  "pc.none":       { "title": "No PC cost", "text": "Free to file. Failure can still cost you in other ways." },
+  "pc.bar":        { "title": "Political Capital", "text": "Current PC out of the mission maximum. Below a quarter the bar turns red." },
+
+  "po":            { "title": "Public Order", "long": true, "text": "How calm the district is, from 5 (Secure) down to 0 (Collapse). Failed or heavy-handed directives lower it. Reaching Unrest (2) or lower counts as a Visible Disturbance and costs 3 PC. At Collapse the mission fails." },
+  "po.secure":     { "title": "5 - Secure",   "text": "Nobody is looking. Ideal." },
+  "po.stable":     { "title": "4 - Stable",   "text": "Normal working conditions. Occupants are wary but quiet." },
+  "po.tense":      { "title": "3 - Tense",    "text": "People are talking. One more mishap and it shows." },
+  "po.unrest":     { "title": "2 - Unrest",   "text": "Visible Disturbance. Entering this level costs 3 PC." },
+  "po.critical":   { "title": "1 - Critical", "text": "One step from collapse. Avoid anything with Moderate or High risk." },
+  "po.collapse":   { "title": "0 - Collapse", "text": "Public Order has collapsed. The mission fails." },
+
+  "compliance":    { "title": "Compliance %", "text": "How far this person has been persuaded, 0 to 100%. The mission objective says how much is needed. Shown on the token and in the sidebar." },
+  "npc":           { "title": "Target", "text": "A person you can direct. The ring and number show their compliance. Stand next to them (sharing a side) to file most directives." },
+
+  "mp":            { "title": "Movement Points (MP)", "text": "Steps an operative can take this turn. Street costs 1, difficult terrain (rubble, park) costs 2. Unused MP is lost at the end of Movement." },
+  "mp.pips":       { "title": "Movement Points left", "text": "One square per remaining MP for the selected operative." },
+  "vision":        { "title": "Vision", "text": "How many squares the operative can see. Buildings block sight. The Scout sees furthest." },
+  "coord":         { "title": "Position", "text": "Grid square: letter = column (A at the left), number = row (1 at the top)." },
+  "role":          { "title": "Role", "text": "Decides which directives this operative can file." },
+  "chip.noTarget": { "title": "No target", "text": "Not next to anyone this turn, so there is nothing to file. Move closer next turn." },
+  "chip.choose":   { "title": "Choose", "text": "Next to a target and waiting for your directive. Click the operative." },
+  "chip.locked":   { "title": "Locked", "text": "Directive chosen. It resolves when you press Lock Directives." },
+  "chip.passed":   { "title": "Passed", "text": "This operative files nothing this turn." },
+  "chip.filed":    { "title": "Filed", "text": "This directive has been resolved. See the log for the result." },
+  "directives.count": { "title": "Directives", "text": "Operatives with a valid target who have chosen (or passed), out of those who must. All must choose before you can lock." },
+
+  "risk.low":      { "title": "Low risk", "text": "Usually works. Failure is a minor delay." },
+  "risk.moderate": { "title": "Moderate risk", "text": "Works more often than not. Failure can lower Public Order or add a contradictory note." },
+  "risk.high":     { "title": "High risk", "text": "Often fails, and failure tends to cost PC and Public Order." },
+  "risk.improved": { "title": "Risk improved", "text": "A supporting factor (Paper countersign, Enforcer presence or a Scout observation) makes this one step safer." },
+  "chance":        { "title": "Base success chance", "text": "Chance this directive works at its listed risk, before any supporting factor improves it." },
+  "modifiers":     { "title": "Modifiers", "text": "Supporting factors in effect for this target. Any one of them improves risk by one step." },
+  "pass":          { "title": "Pass", "text": "File nothing this turn. Free, and nothing can go wrong. Nothing goes right either." },
+
+  "phase":            { "title": "Turn phases", "long": true, "text": "Each turn runs Movement, then Directive, then Resolution, then the Opposition turn. The highlighted box is the current phase." },
+  "phase.movement":   { "title": "Movement phase", "text": "Move each operative up to their MP. Then press End Movement." },
+  "phase.directive":  { "title": "Directive phase", "text": "Each operative next to a target chooses one directive or passes. Nothing happens until you lock them all." },
+  "phase.resolution": { "title": "Resolution phase", "text": "Locked directives resolve in order: Talker, Paper, Enforcer, Scout. Results are shown one by one." },
+  "phase.opposition": { "title": "Opposition turn", "text": "The other side acts. In this test mission they file nothing." },
+  "turn":             { "title": "Turn", "text": "Current turn out of the mission's limit. When the last turn resolves without success, the directive fails." },
+  "time":             { "title": "Game time", "text": "Cosmetic clock. Each phase takes ten minutes of official time." },
+
+  "fog":           { "title": "Fog of war", "long": true, "text": "Black squares have not been seen yet. Dimmed squares were seen before but nobody is watching them now. Buildings block sight. The Scout's radio report can clear an area." },
+  "adjacency":     { "title": "Adjacent", "text": "Sharing a side with the target: up, down, left or right. Diagonals do not count. Most directives need it." },
+  "terrain":       { "title": "Difficult terrain", "text": "Rubble and park squares cost 2 MP to enter. Buildings cannot be entered." },
+  "los":           { "title": "Line of sight", "text": "A straight line with no building in the way. Diagonals count for sight, not for movement." },
+  "intel":         { "title": "Observation on file", "text": "A Scout has observed this target. Directives against it are one risk step safer." },
+  "seed":          { "title": "Seed", "text": "Number behind the dice. Add ?seed=N to the address to replay the same luck." },
+
+  "squad.slots":   { "title": "Squad", "text": "How many operatives this mission allows. Each slot has a fixed starting square on the map." },
+  "squad.required":{ "title": "Required role", "text": "The mission insists on this role. It must be in the squad." },
+  "squad.unusable":{ "title": "Not usable in this mission", "text": "No target in this mission is of the right kind for this directive. It stays on the form regardless." }
+}

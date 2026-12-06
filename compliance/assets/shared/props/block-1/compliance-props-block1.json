@@ -1,0 +1,96 @@
+{
+  "propSheet": "Compliance Location Props - Block 1",
+  "description": "10 top-down furniture and item sprites for location interiors (hotels, offices, etc.)",
+  "assets": [
+    {
+      "id": "desk_office",
+      "name": "Office Desk",
+      "description": "Simple wooden office desk, 1980s bureaucratic style, dark wood with papers on top",
+      "image": "b4eb9c58-4c32-43d3-a5e1-d4cf8b7486ba.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "location interior, interactive or blocking"
+    },
+    {
+      "id": "filing_cabinet",
+      "name": "Filing Cabinet",
+      "description": "Metal filing cabinet, two drawers, olive-grey bureaucratic office style",
+      "image": "9b8a24c5-5934-458d-968d-9520768f515e.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "location interior, document storage interaction"
+    },
+    {
+      "id": "photocopier",
+      "name": "Photocopier",
+      "description": "Boxy 1980s photocopier machine, beige-grey office equipment",
+      "image": "28e3e66b-4967-4e50-b710-2fc89c722969.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "location interior, Paper operative duplication point"
+    },
+    {
+      "id": "chair_office",
+      "name": "Office Chair",
+      "description": "Simple wooden office chair, dark finish",
+      "image": "c07f114d-a23b-4eb1-8212-387a068e4893.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "location interior, minor blocking or decoration"
+    },
+    {
+      "id": "reception_counter",
+      "name": "Reception Counter",
+      "description": "Long reception or lobby counter, dark wood with papers, hotel style",
+      "image": "c4b4f0bb-9ce1-411b-aa57-3c47d8d76541.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "hotel lobby, clerk interaction point"
+    },
+    {
+      "id": "door_closed",
+      "name": "Closed Door",
+      "description": "Simple closed wooden door, dark brown, suitable for grid placement",
+      "image": "9035870d-a9d0-4f36-ac75-faf0c03950aa.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "location interior, blocks movement until opened"
+    },
+    {
+      "id": "radio_table",
+      "name": "Radio Table",
+      "description": "Small table with 1980s radio set",
+      "image": "d4879fab-17ba-4efe-b707-7fbab3176b91.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "location interior, radio Directive point"
+    },
+    {
+      "id": "document_stack",
+      "name": "Document Stack",
+      "description": "Stack of document folders or papers, cream and grey bureaucratic",
+      "image": "a2072243-bede-48b5-85e3-c4b2f90d3c61.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "location interior, pickup or Paper interaction"
+    },
+    {
+      "id": "potted_plant",
+      "name": "Potted Plant",
+      "description": "Simple office potted plant, muted greenery",
+      "image": "20acb775-4c47-42a0-a223-7e2df40b566a.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "location interior, decoration / minor cover"
+    },
+    {
+      "id": "notice_board",
+      "name": "Notice Board",
+      "description": "Wall-mounted notice board with pinned papers, bureaucratic style",
+      "image": "c584e6cc-a847-43eb-9ddd-364d451f5948.jpg",
+      "region": "full image",
+      "size": "1408x1408",
+      "usage": "location interior, information or observation point"
+    }
+  ]
+}

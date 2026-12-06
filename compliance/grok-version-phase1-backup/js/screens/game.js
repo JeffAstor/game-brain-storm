@@ -1,0 +1,219 @@
+/**
+ * Game screen: the mock-up layout (header, board, sidebar, bottom bar) driven by the mission JSON.
+ * This file is the controller. It owns the UI state (selection, busy flag), calls the pure rules/phases
+ * modules to change the game state, then re-renders with the ui/ view modules.
+ */
+import { LOGO_SVG, CLOCK_SVG, PC_SVG, ORDER_SVG, MOVE_SVG } from '../ui/icons.js';
+import { qs, qsa, esc } from '../ui/dom.js';
+import { openModal, confirmModal } from '../ui/modal.js';
+import { RULES_HTML } from '../ui/rulesHtml.js';
+import { createBoardView } from '../ui/boardView.js';
+import { openDirectiveModal } from '../ui/directiveModal.js';
+import * as view from '../ui/sidebar.js';
+import { createState, opAt, logLine } from '../game/state.js';
+import * as R from '../game/rules.js';
+import * as P from '../game/phases.js';
+import { newSeed } from '../game/seed.js';
+import * as SQ from '../game/squad.js';
+import { tipAttr, hideTips } from '../ui/tooltips.js';
+import { playResolution } from '../ui/resolutionPopup.js';
+
+const TEMPLATE = (m) => `
+<div class="app-game">
+  <header class="topbar">
+    <div class="logo">${LOGO_SVG(34)}<div><b>COMPLIANCE</b><small>${esc(m.name.toUpperCase())}</small></div></div>
+    <div class="stat"${tipAttr('pc')}>${PC_SVG}<div><small>${esc(m.scales.pc.name)}</small><b id="hPC"></b></div></div>
+    <div class="stat"${tipAttr('po')}>${ORDER_SVG}<div><small>${esc(m.scales.publicOrder.label)}</small><b id="hPO"></b></div></div>
+    <div class="stat"${tipAttr('time')}>${CLOCK_SVG}<div><small>Game Time</small><b id="hTime"></b></div></div>
+    <button class="help" type="button" data-act="rules" title="Rules reference" aria-label="Rules reference">?</button>
+  </header>
+
+  <div class="play">
+    <main class="stage" id="stage">
+      <div class="board grid-sub" id="board">
+        <div class="map-art"></div>
+        <div class="cells" id="cells"></div>
+        <div class="markers" id="markers"></div>
+        <div class="npcs" id="npcs"></div>
+        <div class="fog"><div class="fog-dim" id="fogDim" style="position:absolute"></div><div class="fog-dark" id="fogDark" style="position:absolute"></div></div>
+        <div class="optokens" id="optokens"></div>
+      </div>
+      <div class="hint" id="hint"></div>
+      <div class="board-legend" aria-label="Map key">
+        <span class="lg-chip"${tipAttr('fog')}><i class="lg-fog"></i>Fog of war</span>
+        <span class="lg-chip"${tipAttr('adjacency')}><i class="lg-adj"></i>Adjacent</span>
+        <span class="lg-chip"${tipAttr('terrain')}><i class="lg-terr"></i>Difficult terrain</span>
+        <span class="lg-chip"${tipAttr('los')}><i class="lg-los"></i>Line of sight</span>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <section class="card2">
+        <h6><span${tipAttr('phase')}>Phase &amp; Turn</span> <span class="ph-pill" id="phName"></span></h6>
+        <div class="turn-row"><span id="phTurn"${tipAttr('turn')}></span><span class="turn-dots" id="turnDots"></span></div>
+        <ul class="ph-steps" id="phSteps"><li data-p="movement"${tipAttr('phase.movement')}>Movement</li><li data-p="directive"${tipAttr('phase.directive')}>Directive</li><li data-p="resolution"${tipAttr('phase.resolution')}>Resolution</li><li data-p="opposition"${tipAttr('phase.opposition')}>Opposition</li></ul>
+        <div class="ph-who">Turn of: <span id="phWho">Player</span></div>
+      </section>
+      <section class="card2">
+        <h6><span${tipAttr('pc')}>${esc(m.scales.pc.name)}</span></h6>
+        <div class="pc-row"${tipAttr('pc.bar')}><span class="bar"><i id="pcBar"></i></span><span class="v" id="pcVal"></span><span class="p" id="pcPct"></span></div>
+        <span class="cover-blown d-none" id="pcZero">COVER BLOWN</span>
+      </section>
+      <section class="card2"><h6><span${tipAttr('po')}>${esc(m.scales.publicOrder.label)}</span></h6><div id="poList"></div></section>
+      <section class="card2"><h6>Operatives <span id="opCount"></span></h6><div id="opList"></div></section>
+      <section class="card2"><h6><span${tipAttr('compliance')}>Targets &middot; Compliance</span></h6><div id="locList"></div></section>
+      <section class="card2" id="logCard">
+        <button class="log-head" id="logToggle" type="button"><span>Mission Log</span>
+          <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 9l7 7 7-7"/></svg></button>
+        <ul class="log-list" id="logList"></ul>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="bottombar">
+    <div class="bb-phase" id="bbPhaseBox"><small>CURRENT PHASE</small><b id="bbPhase"></b></div>
+    <div class="bb-mid" id="bbMid"></div>
+    <div class="bb-right">
+      <button class="primary" id="primaryBtn" type="button">${MOVE_SVG}<span id="primaryTxt"></span></button>
+      <div class="dropup">
+        <button class="kebab" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu">&#8942;</button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><button class="dropdown-item" type="button" data-act="rules">Rules reference</button></li>
+          <li><button class="dropdown-item" type="button" id="actGrid">Cycle grid overlay</button></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><button class="dropdown-item" type="button" id="actRestart">Restart mission</button></li>
+          <li><button class="dropdown-item" type="button" id="actQuit">Abandon to title</button></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</div>`;
+
+export function mount(root, ctx, { missionId, squad }) {
+  const base = ctx.missions.find(x => x.id === missionId);
+  // Squad missions need a confirmed selection; without one, go and choose.
+  if (SQ.hasSquad(base) && !(squad && SQ.squadStatus(base, squad).valid)) { ctx.go('squad', { missionId }); return; }
+  const mission = SQ.buildMission(base, squad || []);
+  const seed = newSeed();
+  const s = createState(mission, ctx.catalog, seed);
+  P.startMission(s);
+  logLine(s, `Random seed ${seed}.`);
+  root.innerHTML = `<div class="screen" style="overflow:hidden">${TEMPLATE(mission)}</div>`;
+
+  // UI-only state (not part of the game state): which operative is selected, whether an animation is running.
+  // compShown: per-target compliance to DISPLAY on the board while result pop-ups step through (null = live value).
+  const ui = { selected: null, busy: false, pos: null, timers: [], compShown: null };
+  const later = (fn, ms) => { const t = setTimeout(fn, ms); ui.timers.push(t); return t; };
+  const board = createBoardView(root, s, { onCell, onToken });
+  let hintTimer = null;
+
+  /* ------------------------------------------------------------ rendering */
+  function renderAll() {
+    hideTips();                                        // the hovered element is about to be replaced
+    view.renderHeader(root, s); view.renderPhase(root, s); view.renderPC(root, s); view.renderPO(root, s);
+    view.renderOps(root, s, ui); view.renderTargets(root, s); view.renderLog(root, s);
+    board.renderTokens(ui);
+    const sel = ui.selected ? s.ops[ui.selected] : null;
+    board.renderCells(ui, s.phase === 'movement' && sel ? R.reachable(s, sel) : null);
+    board.renderFog();
+    view.renderBottom(root, s, ui);
+    qs('#bbPhaseBox', root).dataset.tip = 'phase.' + (s.phase === 'opposition' ? 'opposition' : s.phase);
+    setHint(view.hintFor(s, ui), false);
+  }
+  function setHint(text, temporary) {
+    const h = qs('#hint', root); h.textContent = text; h.classList.add('is-on');
+    clearTimeout(hintTimer);
+    if (temporary) hintTimer = setTimeout(() => setHint(view.hintFor(s, ui), false), 2600);
+  }
+
+  /* ------------------------------------------------------------- selection */
+  function selectOp(id) {
+    if (ui.busy || s.outcome) return;
+    const op = s.ops[id];
+    if (s.phase === 'movement') { ui.selected = ui.selected === id ? null : id; renderAll(); }
+    else if (s.phase === 'directive') {
+      ui.selected = id; renderAll();
+      if (!op.targets.length) setHint(`${id} has no adjacent target this turn.`, true);
+      else if (op.dir) setHint(`${id} has already locked a directive this turn.`, true);
+      else openDirectiveModal(s, op, (optId, targetId) => { R.lockDirective(s, id, optId, targetId); renderAll(); });
+    } else { ui.selected = id; renderAll(); }
+  }
+  function onToken(id) { selectOp(id); }
+  function onCell(c, r, cell) {
+    const o = opAt(s, c, r);
+    if (o) return selectOp(o.id);
+    if (s.phase === 'movement' && ui.selected) {
+      if (cell.classList.contains('reach')) moveSelected(c, r);
+      else { ui.selected = null; renderAll(); }
+    }
+  }
+
+  /** Animate the walk one cell at a time, then apply the move through the rules module. */
+  function moveSelected(c, r) {
+    const op = s.ops[ui.selected], reach = R.reachable(s, op);
+    const path = R.pathTo(reach, op, c, r), id = op.id;
+    ui.busy = true; ui.pos = { [id]: { c: op.c, r: op.r } };
+    let i = 0;
+    (function step() {
+      if (i >= path.length) {
+        ui.pos = null; ui.busy = false;
+        R.moveOperative(s, id, c, r);
+        logLine(s, `${id} moves to ${view.coord({ c, r })} (${reach.dist[`${c},${r}`]} MP).`);
+        return renderAll();
+      }
+      ui.pos[id] = path[i++]; board.renderTokens(ui); later(step, 85);
+    })();
+  }
+
+  /* ------------------------------------------------------------ phase flow */
+  function primaryAction() {
+    if (ui.busy) return;
+    if (s.phase === 'movement') {
+      P.endMovement(s); ui.selected = null; renderAll();
+      // If nobody can act there is nothing to lock: show the empty directive phase, the player can lock to continue.
+    } else if (s.phase === 'directive') {
+      if (!P.canLock(s)) return;
+      P.lockAndResolve(s); ui.selected = null;
+      // Show each outcome as a pop-up; the NPC ring starts at the pre-resolution value and steps with each card.
+      const recs = s.lastResolution;
+      ui.busy = true;
+      ui.compShown = {};
+      for (const r of [...recs].reverse()) ui.compShown[r.targetId] = r.compBefore;
+      renderAll();
+      playResolution(recs, s, r => { ui.compShown[r.targetId] = r.compAfter; board.renderTokens(ui); board.pulse(r.opId, r.ok); board.flashTarget(r.targetId, r.comp); })
+        .then(() => { if (!alive) return; ui.busy = false; ui.compShown = null; renderAll(); });
+    } else if (s.phase === 'resolution') {
+      if (s.outcome) return ctx.go('result', { missionId, state: s, squad });
+      ui.busy = true;
+      P.runOpposition(s); renderAll();
+      later(() => { P.nextTurn(s); ui.busy = false; renderAll(); }, 700);
+    }
+  }
+
+  /* ---------------------------------------------------------------- modals */
+  const showRules = () => openModal({ id: 'rulesModal', size: 'modal-lg modal-dialog-scrollable', title: 'RULES REFERENCE', body: RULES_HTML, footer: '<button type="button" class="btn-cancel" data-bs-dismiss="modal">Close</button>' });
+
+  /* ---------------------------------------------------------------- wiring */
+  qs('#primaryBtn', root).addEventListener('click', primaryAction);
+  qs('#opList', root).addEventListener('click', e => { const row = e.target.closest('.op-row'); if (row) selectOp(row.dataset.id); });
+  qs('#logToggle', root).addEventListener('click', () => qs('#logCard', root).classList.toggle('collapsed'));
+  qsa('[data-act="rules"]', root).forEach(b => b.addEventListener('click', showRules));
+  qs('#actGrid', root).addEventListener('click', () => setHint('Grid overlay: ' + board.cycleGrid(), true));
+  qs('#actRestart', root).addEventListener('click', async () => { if (await confirmModal('Restart mission', 'Restart this mission from the beginning? Progress will be lost.', 'Restart')) ctx.go('game', { missionId, squad }); });
+  qs('#actQuit', root).addEventListener('click', async () => { if (await confirmModal('Abandon mission', 'Abandon this mission and return to the title screen?', 'Abandon')) ctx.go('title'); });
+  const onKey = e => { if (e.key === 'Escape' && !document.querySelector('.modal.show') && s.phase === 'movement' && ui.selected) { ui.selected = null; renderAll(); } };
+  const onResize = () => board.fit();
+  document.addEventListener('keydown', onKey); window.addEventListener('resize', onResize);
+
+  let alive = true;
+  board.fit(); renderAll(); board.fit();
+  window.__compliance = { state: s, seed };          // debug/test hook only
+
+  return () => {                                       // cleanup when leaving the screen
+    alive = false;
+    ui.timers.forEach(clearTimeout); clearTimeout(hintTimer);
+    const ov = document.getElementById('rpOverlay'); if (ov) ov.remove();
+    document.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize);
+    delete window.__compliance;
+  };
+}

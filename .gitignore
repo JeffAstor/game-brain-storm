@@ -1,0 +1,4 @@
+﻿compliance.zip
+node_modules/
+__pycache__/
+*.tmp
