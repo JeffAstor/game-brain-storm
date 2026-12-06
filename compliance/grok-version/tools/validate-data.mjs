@@ -530,6 +530,59 @@ function resolveAsset(raw, token, bases) {
   return { expanded, candidates: bases.map((base) => (base ? `${base}/${expanded}`.replace(/\/+/g, '/') : expanded)) };
 }
 
+const SHIPPED_SKIP = ['/tools/', '/tests/', '/docs/', '/design/'];
+const REMOVAL_RES = [
+  [/m00-test-notice/g, 'm00-test-notice'],
+  [/map-m00/g, 'map-m00'],
+  [/(?<![A-Za-z0-9])m00(?![0-9])/g, 'm00'],
+  [/op-talker/g, 'op-talker'],
+  [/op-enforcer/g, 'op-enforcer'],
+  [/op-scout/g, 'op-scout'],
+  [/op-paper/g, 'op-paper'],
+];
+
+function shippedFile(file) {
+  if (!file.startsWith(`${GAME}/`)) return false;
+  const rest = file.slice(GAME.length);
+  return !SHIPPED_SKIP.some((part) => rest.startsWith(part));
+}
+
+function allowedPath(file, text, whitelist) {
+  const blob = `${file}\n${text || ''}`;
+  for (const path of whitelist) {
+    if (path && blob.includes(path)) return true;
+  }
+  return false;
+}
+
+export function removalHits(tree, whitelist) {
+  const hits = [];
+  for (const file of [...tree.files].filter(shippedFile).sort()) {
+    const base = file.split('/').pop();
+    for (const [re, label] of REMOVAL_RES) {
+      re.lastIndex = 0;
+      if (re.test(base) && !allowedPath(file, base, whitelist)) {
+        hits.push({ file, path: 'filename', actual: `${label} in ${base}` });
+      }
+    }
+    if (!/\.(js|mjs|json|html|css|md)$/i.test(file)) continue;
+    const text = tree.read(file);
+    if (!text) continue;
+    const lines = text.split(/\r?\n/);
+    lines.forEach((line, index) => {
+      const labels = [];
+      for (const [re, label] of REMOVAL_RES) {
+        re.lastIndex = 0;
+        if (re.test(line)) labels.push(label);
+      }
+      if (!labels.length) return;
+      if (allowedPath(file, line, whitelist)) return;
+      hits.push({ file, path: `line ${index + 1}`, actual: `${labels.join(', ')}: ${clip(line.trim())}` });
+    });
+  }
+  return hits;
+}
+
 function tuningWages(text) {
   if (!text) return null;
   const block = text.match(/wages:\s*\{([\s\S]*?)\n {2}\}/);
@@ -851,6 +904,20 @@ export function checkTree(tree) {
       const rel = nodes[field].startsWith('assets/') ? `${GAME}/${nodes[field]}` : `${GAME}/assets/map/${nodes[field]}`;
       if (!tree.exists(rel)) add(out, file, `$.${field}`, rel, 'file not in this ref', file);
     }
+  }
+
+  const whitelist = new Set();
+  const m05 = missions.find((row) => missionToken(row.data.id) === 'm05');
+  if (m05) {
+    const archive = (m05.data.locations || []).find((loc) => loc.id === 'ash_row_archive');
+    const image = archive && archive.board && archive.board.image;
+    if (typeof image === 'string') {
+      const expanded = image.replaceAll('{mission}', 'm05').replaceAll('{missionId}', m05.data.id);
+      for (const path of [image, expanded, `${GAME}/${expanded}`, `${GAME}/${image}`]) whitelist.add(path);
+    }
+  }
+  for (const hit of removalHits(tree, whitelist)) {
+    add(out, hit.file, hit.path, 'REMOVE', hit.actual, 'shipped build must not keep the m00 test mission or op-talker/op-enforcer/op-scout/op-paper; only the m05 Ash Row board image is allowed');
   }
 
   const ids = missions.map((row) => row.data.id).filter(Boolean);

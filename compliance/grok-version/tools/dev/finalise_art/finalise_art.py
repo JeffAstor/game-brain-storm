@@ -27,6 +27,45 @@ from pathlib import Path
 SOURCE_COLUMNS = ("source", "src", "from", "draft", "sourcepath", "source_path")
 DEST_COLUMNS = ("dest", "destination", "to", "target", "destpath", "destination_path", "asset")
 OLD_SEGMENT = re.compile(r"^old(?:_.+)?$", re.I)
+RETIRED_DIRS = ("/work/", "/tiles_v1/", "/old_34/", "/mocks/", "/final-review/", "/_staged_v1/", "/ingame/", "/pre_style_pass/", "/pre_followups/")
+RETIRED_BASENAMES = {
+    "tile_hatch_counter_hatch_2x1.png",
+    "tile_wall_low_partition_hatch_2x1.png",
+    "tile_train_carriage_2x5.png",
+    "tile_train_locomotive_2x4.png",
+    "tile_platform_edge.png",
+    "tile_track_bed_2x2.png",
+    "tile_lost_shelves_4x1.png",
+    "tile_taxi_3x1.png",
+    "tile_taxi_1x3.png",
+    "tile_bar_counter_3x1.png",
+    "tile_back_bar_3x1.png",
+    "tile_piano.png",
+    "tile_floor_alley_cobbles.png",
+    "tile_buffet_table_2x1.png",
+    "tile_cake_table_2x1.png",
+    "tile_cafe_table_2x1.png",
+    "retirement_banner.png",
+    "retirement_cake.png",
+    "affidavit_v1.png",
+    "tile_service_counter_end_left.png",
+    "tile_service_counter_end_right.png",
+    "tile_service_counter_mid.png",
+    "tile_coat_stand.png",
+    "preview_layout.png",
+    "mock_card_sig_halloway.png",
+}
+RETIRED_STEMS = {
+    "npc-lost-property-clerk",
+    "npc-stationmaster",
+    "npc-journalist",
+    "npc-transport-police",
+    "npc-marek",
+    "npc-marek-wife",
+    "npc-ministry-deputy",
+    "npc-pohl-portrait_v1_moustache",
+    "npc-pohl_v1_moustache",
+}
 SECTION_F_HEADING = re.compile(r"^(#{1,6})\s+(?:section\s+)?f(?:\s|$|[\.\)\:\u2014\u2013-])", re.I)
 SECTION_F_LETTER = re.compile(r"^(?:section\s+)?f[\.\)]\s+\S", re.I)
 NEXT_LETTER = re.compile(r"^(?:#{1,6}\s+|(?:section\s+)?[a-z][\.\)])\s+\S", re.I)
@@ -91,11 +130,14 @@ def extract_section_f(text):
 def globs_from_section_f(body):
     globs = []
     seen = set()
-    for match in BACKTICK.finditer(body or ""):
-        token = match.group(1).strip()
-        if token and token not in seen and ("/" in token or "*" in token or "." in token):
-            seen.add(token)
-            globs.append(token)
+    for line in (body or "").splitlines():
+        if re.search(r"live file|the new hatch|replaced by", line, re.I):
+            continue
+        for match in BACKTICK.finditer(line):
+            token = match.group(1).strip()
+            if token and token not in seen and ("/" in token or "*" in token or "." in token):
+                seen.add(token)
+                globs.append(token)
     return globs
 
 
@@ -107,21 +149,28 @@ def norm(path):
 
 
 def retired_reason(path, globs):
+    """Section f: do not copy old drafts. A name that the finalise list itself ships is not retired."""
     parts = [part for part in norm(path).split("/") if part and part != "."]
+    full = "/" + "/".join(parts)
     for part in parts:
         if part.lower() == "retired" or OLD_SEGMENT.match(part):
             return "retired draft directory %s" % part
+    for directory in RETIRED_DIRS:
+        if directory in full:
+            return "retired draft directory %s" % directory.strip("/")
     base = parts[-1] if parts else ""
-    full = "/".join(parts)
+    if re.search(r"_v[123](\.|_|$)", base):
+        return "retired versioned draft %s" % base
+    # Old m04/m05 draft names are retired. The same filename under redesign/ is the file the list ships.
+    in_old_draft = any(part in ("m04", "m05") and "redesign" not in parts for part in parts)
+    stem = base.rsplit(".", 1)[0]
+    if in_old_draft and (base in RETIRED_BASENAMES or stem in RETIRED_STEMS):
+        return "retired draft %s" % base
     for pattern in globs:
         pat = pattern.strip().strip("`")
-        if not pat:
+        if not pat or "/" in pat or "*" not in pat:
             continue
-        if pat.endswith("/"):
-            name = pat[:-1].split("/")[-1]
-            if any(fnmatch.fnmatch(part, name) for part in parts[:-1]):
-                return "retired by section f pattern %s" % pat
-        elif fnmatch.fnmatch(base, pat) or fnmatch.fnmatch(full, pat) or fnmatch.fnmatch(full, "*/" + pat):
+        if fnmatch.fnmatch(base, pat):
             return "retired by section f pattern %s" % pat
     return None
 
@@ -156,14 +205,24 @@ def read_rows(text):
             mapped["source"] = name
         elif key in DEST_COLUMNS:
             mapped["dest"] = name
+        elif key in ("overwrites_asset", "overwritesasset"):
+            mapped["overwrites"] = name
+        elif key in ("since_319_rows", "since319rows", "status"):
+            mapped["since"] = name
     if "source" not in mapped or "dest" not in mapped:
-        raise ValueError("TSV needs source and destination columns")
+        raise ValueError("TSV needs source and destination columns (src/dest or source/destination)")
     rows = []
     for index, raw in enumerate(reader, start=2):
         source = (raw.get(mapped["source"]) or "").strip()
         dest = (raw.get(mapped["dest"]) or "").strip()
         if source or dest:
-            rows.append({"line": index, "source": source, "dest": dest})
+            rows.append({
+                "line": index,
+                "source": source,
+                "dest": dest,
+                "overwrites": (raw.get(mapped["overwrites"]) or "").strip() if "overwrites" in mapped else "",
+                "since": (raw.get(mapped["since"]) or "").strip() if "since" in mapped else "",
+            })
     return rows
 
 
@@ -204,20 +263,27 @@ def readme_text(root, ref, tsv_hint):
 def dest_candidates(dest):
     text = norm(dest)
     found = [text]
-    if text.startswith("assets/"):
+    if text.startswith("grok-version/"):
+        found.append("compliance/" + text)
+    elif text.startswith("assets/"):
         found.append("%s/%s" % (GAME, text))
-    if not text.startswith("compliance/"):
+    elif not text.startswith("compliance/"):
         found.append("%s/%s" % (GAME, text))
     return found
 
 
-def source_bytes(root, ref, source):
+def source_bytes(root, ref, source, art_root=None):
     text = norm(source)
-    disk = root / text
-    if disk.is_file():
-        return disk.read_bytes(), str(disk)
+    candidates = []
+    if art_root:
+        candidates.append(Path(art_root) / text)
+    candidates.append(root / text)
+    candidates.append(root / "art-drafts" / "phase2" / text)
+    for disk in candidates:
+        if disk.is_file():
+            return disk.read_bytes(), str(disk)
     if ref:
-        for rel in (text, "%s/%s" % (GAME, text) if text.startswith("assets/") else text):
+        for rel in (text, "art-drafts/phase2/%s" % text):
             blob = git_bytes(root, ref, rel)
             if blob is not None:
                 return blob, rel
@@ -238,35 +304,103 @@ def dest_bytes(root, ref, dest):
     return None, dest
 
 
-def check(root, ref, tsv, rows, globs, rule_error):
-    findings = []
-    if rule_error:
-        findings.append(("section-f", "", "", rule_error))
+def list_asset_files(root, ref):
+    if ref:
+        try:
+            text = subprocess.check_output(
+                ["git", "ls-tree", "-r", "--name-only", ref, GAME + "/assets"],
+                cwd=root, text=True, stderr=subprocess.DEVNULL,
+            )
+            return [line for line in text.splitlines() if line]
+        except subprocess.CalledProcessError:
+            return []
+    assets = root / GAME / "assets"
+    if not assets.is_dir():
+        return []
+    return [str(path.relative_to(root)).replace("\\", "/") for path in assets.rglob("*") if path.is_file()]
+
+
+def check_rows(root, ref, rows, globs, art_root=None):
+    """Return (results, mode). mode is 'hash' or 'tsv-only'."""
+    sources_found = 0
+    prepared = []
     for row in rows:
+        src, _at = source_bytes(root, ref, row["source"], art_root)
+        if src is not None:
+            sources_found += 1
+        prepared.append((row, src))
+    mode = "hash" if sources_found else "tsv-only"
+    results = []
+    dests = set()
+    for row, src in prepared:
         reason = retired_reason(row["source"], globs) or retired_reason(row["dest"], globs)
-        if reason:
-            findings.append((str(row["line"]), row["source"], row["dest"], reason))
-            continue
-        src, src_at = source_bytes(root, ref, row["source"])
         dst, dst_at = dest_bytes(root, ref, row["dest"])
-        if src is None:
-            findings.append((str(row["line"]), row["source"], row["dest"], "source missing (%s)" % src_at))
+        dests.add(norm(dst_at))
+        dests.add(norm(row["dest"]))
+        if reason:
+            status = "retired"
+            detail = reason
+        elif dst is None:
+            status = "missing"
+            detail = "destination not in %s" % (ref or root)
+        elif mode == "tsv-only" or src is None:
+            status = "present"
+            detail = "destination present; source bytes not in this repo" if src is None else "present"
+        else:
+            src_hash = hashlib.sha256(src).hexdigest()
+            dst_hash = hashlib.sha256(dst).hexdigest()
+            if src_hash == dst_hash:
+                status = "match"
+                detail = src_hash[:12]
+            else:
+                status = "stale"
+                detail = "dest %s != source %s" % (dst_hash[:12], src_hash[:12])
+        results.append({
+            "line": row["line"],
+            "source": row["source"],
+            "dest": row["dest"],
+            "since": row.get("since") or "",
+            "status": status,
+            "detail": detail,
+        })
+    return results, mode, dests
+
+
+def asset_is_retired(path):
+    base = norm(path).split("/")[-1]
+    stem = base.rsplit(".", 1)[0]
+    if re.search(r"_v[123](\.|_|$)", base):
+        return "retired versioned draft %s" % base
+    if base in RETIRED_BASENAMES or stem in RETIRED_STEMS:
+        return "retired draft %s left in assets" % base
+    if "/old_34/" in norm(path) or any(OLD_SEGMENT.match(part) for part in norm(path).split("/")):
+        return "retired draft directory in assets"
+    return None
+
+
+def unexpected_retired(root, ref, globs, known_dests):
+    found = []
+    known = set()
+    for dest in known_dests:
+        for candidate in dest_candidates(dest):
+            known.add(norm(candidate))
+    for rel in list_asset_files(root, ref):
+        if norm(rel) in known:
             continue
-        if dst is None:
-            findings.append((str(row["line"]), row["source"], row["dest"], "destination missing from %s" % (ref or root)))
-            continue
-        src_hash = hashlib.sha256(src).hexdigest()
-        dst_hash = hashlib.sha256(dst).hexdigest()
-        if src_hash != dst_hash:
-            findings.append((str(row["line"]), row["source"], row["dest"], "hash mismatch source %s dest %s" % (src_hash[:12], dst_hash[:12])))
-    return findings
+        reason = asset_is_retired(rel) or retired_reason(rel, globs)
+        if reason:
+            found.append((rel, reason))
+    return found
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Check copied art against finalise_paths.tsv. Does not copy.")
-    parser.add_argument("--root", help="Repository root.")
-    parser.add_argument("--ref", help="Git ref whose destinations are checked. Example: bf73865.")
-    parser.add_argument("--tsv", help="Manifest path. Default: locate finalise_paths.tsv.")
+    parser = argparse.ArgumentParser(description="Check art destinations against finalise_paths.tsv. Does not copy.")
+    parser.add_argument("--root", help="Git repository root.")
+    parser.add_argument("--ref", help="Target commit or branch. Example: d27212b.")
+    parser.add_argument("--target", help="Target directory instead of a git ref.")
+    parser.add_argument("--tsv", help="finalise_paths.tsv path.")
+    parser.add_argument("--art-root", help="Directory that contains art sources (paths in the TSV are relative to art-drafts/phase2, or to this root).")
+    parser.add_argument("--readme", help="Art pack README. Section f is the retired-draft rule.")
     args = parser.parse_args(argv)
     root = Path(args.root).resolve() if args.root else find_root(Path.cwd())
     ref = None
@@ -275,6 +409,7 @@ def main(argv=None):
         if ref is None:
             print("unknown ref %s" % args.ref, file=sys.stderr)
             return 2
+    target_root = Path(args.target).resolve() if args.target else None
     if args.tsv:
         tsv_path = Path(args.tsv)
         if not tsv_path.is_file():
@@ -282,13 +417,13 @@ def main(argv=None):
             return 1
         text = tsv_path.read_text(encoding="utf-8-sig")
         hint = tsv_path
+        print("manifest: %s" % tsv_path)
     else:
         found, looked = locate_tsv(root, ref)
         if found is None:
-            print("finalise_paths.tsv was not found. Nothing was copied by this command.")
+            print("finalise_paths.tsv was not found. Nothing was copied.")
             for path in looked:
                 print("  looked: %s" % path)
-            print("source: art-drafts/phase2/final-review/finalise_paths.tsv (absent on this ref and in the work tree)")
             return 1
         if isinstance(found, tuple):
             text = found[1].decode("utf-8-sig")
@@ -303,15 +438,33 @@ def main(argv=None):
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 2
-    globs, readme, rule_error = readme_text(root, ref, hint if isinstance(hint, Path) else None)
-    findings = check(root, ref, hint, rows, globs, rule_error)
-    if not findings:
-        print("%d rows match %s. No retired drafts." % (len(rows), ref or root))
-        return 0
-    print("art check failed: %d" % len(findings))
-    for line, source, dest, detail in findings:
-        print("%s\t%s -> %s\t%s" % (line, source, dest, detail))
-    return 1
+    readme_path = Path(args.readme) if args.readme else None
+    if readme_path and readme_path.is_file():
+        body = extract_section_f(readme_path.read_text(encoding="utf-8"))
+        globs = globs_from_section_f(body) if body else []
+        rule_note = "section f loaded" if body else "section f heading not found; using the encoded retired-draft list"
+    else:
+        globs, _label, rule_error = readme_text(root, ref, hint if isinstance(hint, Path) else None)
+        rule_note = "section f loaded" if not rule_error else "encoded retired-draft list from the art pack README section f"
+    art_root = Path(args.art_root).resolve() if args.art_root else None
+    check_root = target_root or root
+    results, mode, dests = check_rows(check_root, None if target_root else ref, rows, globs, art_root)
+    extra = unexpected_retired(check_root, None if target_root else ref, globs, dests)
+    counts = {}
+    for row in results:
+        counts[row["status"]] = counts.get(row["status"], 0) + 1
+    print("mode: %s" % ("tsv-only (art sources are not in this repo; destinations checked, hashes not)" if mode == "tsv-only" else "hash (source bytes compared)"))
+    print("rule: %s" % rule_note)
+    print("target: %s" % (ref or check_root))
+    print("rows: %d" % len(results))
+    print("summary: %s" % ", ".join("%s %d" % (name, counts[name]) for name in ("match", "present", "missing", "stale", "retired") if counts.get(name)))
+    print("unexpected retired files in assets: %d" % len(extra))
+    for row in results:
+        print("%s\tL%s\t%s -> %s\t%s" % (row["status"], row["line"], row["source"], row["dest"], row["detail"]))
+    for rel, reason in extra:
+        print("retired-present\t%s\t%s" % (rel, reason))
+    bad = counts.get("missing", 0) + counts.get("stale", 0) + counts.get("retired", 0) + len(extra)
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":

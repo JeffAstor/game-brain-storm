@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { auditFlags, parseEconomy, parseMapTables } from './validate-data.mjs';
+import { auditFlags, parseEconomy, parseMapTables, removalHits } from './validate-data.mjs';
 
 const TABLE = `
 #### m01 map table: Form 14-B
@@ -50,6 +50,31 @@ test('a flag read is accepted when the flag-map target is written', () => {
   }];
   const { problems } = auditFlags(missions, { options: [] }, { crate17: 'm03.crate17' });
   assert.deepEqual(problems, []);
+});
+
+test('m00 and old role tokens are removals, except the m05 Ash Row image', () => {
+  const tree = {
+    files: [
+      'compliance/grok-version/js/screens/world.js',
+      'compliance/grok-version/assets/tokens/op-talker.png',
+      'compliance/grok-version/assets/maps/m05/ash_row_archive.jpg',
+      'compliance/grok-version/tools/art/map-src/build_map.py',
+      'compliance/grok-version/missions/m05-exit-interview.json',
+    ],
+    read(file) {
+      const text = {
+        'compliance/grok-version/js/screens/world.js': "const ROLE_ICON = { talker: 'assets/tokens/op-talker.png' };\n",
+        'compliance/grok-version/missions/m05-exit-interview.json': '"image": "assets/maps/m05/ash_row_archive.jpg"\n',
+      };
+      return text[file] || '';
+    },
+  };
+  const hits = removalHits(tree, new Set(['assets/maps/m05/ash_row_archive.jpg']));
+  assert.equal(hits.some((hit) => hit.file.endsWith('world.js') && hit.actual.includes('op-talker')), true);
+  assert.equal(hits.some((hit) => hit.file.endsWith('op-talker.png')), true);
+  assert.equal(hits.some((hit) => hit.file.includes('tools/')), false);
+  assert.equal(hits.some((hit) => hit.file.endsWith('ash_row_archive.jpg')), false);
+  assert.equal(hits.some((hit) => hit.file.endsWith('m05-exit-interview.json')), false);
 });
 
 test('a flag read that is never written is reported', () => {
