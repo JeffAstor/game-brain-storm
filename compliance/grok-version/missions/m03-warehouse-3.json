@@ -2,6 +2,7 @@
  "schema": 2,
  "status": "PROPOSAL (Board-game-designer, mission-redesign-01, 6 Dec 2026)",
  "id": "m03-warehouse-3",
+ "mapNodes": "assets/map/map-mission-m03-nodes.json",
  "name": "Quarterly Reallocation of Optimism",
  "classification": "Internal – Policy Alignment Section",
  "district": "dockside",

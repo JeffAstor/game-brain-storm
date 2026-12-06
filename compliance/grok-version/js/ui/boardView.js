@@ -118,7 +118,7 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
     const def = propDefs[p.prop] || {};
     const src = p.sprite || def.sprite || '';
     const n = el('div', `prop prop-${p.prop}${def.layer === 'wall' ? ' prop-wall' : ''}${p.interact ? ' prop-int' : ''}${p.overhang ? ' prop-overhang' : ''}`,
-      `<img src="${esc(src)}" alt=""><i class="prop-lock" aria-hidden="true"></i><i class="prop-doc" aria-hidden="true"></i>`);
+      `${src ? `<img src="${esc(src)}" alt="">` : ''}<i class="prop-lock" aria-hidden="true"></i><i class="prop-doc" aria-hidden="true"></i>`);
     n.dataset.id = id;
     if (p.overhang) { n.style.setProperty('--ratio', '1.2578125'); n.style.left = ((p.c + 0.5) / cols * 100) + '%'; n.style.top = ((p.r + 1) / rows * 100) + '%'; }
     else pos(n, p.c, p.r);

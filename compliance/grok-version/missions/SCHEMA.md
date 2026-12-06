@@ -28,7 +28,7 @@ mission is hard-coded in `js/`.
 | `scales` | object | See below. |
 | `rules` | object | `movementPoints`, `resolutionOrder` (roles), `successChance` (`low`/`moderate`/`high` -> 0..1), `resources` (e.g. `{"lockpicks":2}`). |
 | `map` | object | See below. |
-| `roles` | object | Per role id (`talker`, `scout`, `paper`, `enforcer`): `label`, `title` (job title on the selection card), `portrait` (image path), `zoom` (portrait crop), `description` (one or two plain sentences), `figure` (full-body image path, or `null` to show the labelled placeholder). m00 uses `assets/tokens/op-<role>.png` (portrait, `zoom` 1) and `assets/figures/<role>.jpg`. |
+| `roles` | object | Per role id (`talker`, `scout`, `paper`, `enforcer`): `label`, `title` (job title on the selection card), `portrait` (image path), `zoom` (portrait crop), `description` (one or two plain sentences), `figure` (full-body image path). Portraits are `assets/portraits` or `assets/tokens`. Figures are `assets/figures/<role>.jpg`. |
 | `squad` | object | **The player picks the squad** on the Operative Selection screen. See below. Use this *or* `operatives`. |
 | `operatives` | array | Fixed squad, no selection screen choice: `{id, label, role, color, start:[col,row], mp, vision}`. Ids are free text: the design doc's mapping is A1 Talker, B2 Scout, C3 Paper, D4 Enforcer. |
 | `targets` | array | People (and sites) on the board. See *targets* below. |
@@ -76,7 +76,7 @@ mission is hard-coded in `js/`.
 
 ```json
 "size": { "cols": 10, "rows": 9 },
-"image": "assets/img/map-m00.jpg",
+"image": "assets/maps/m01/housing_office.jpg",
 "legend": { ".": {"name":"Street","style":"street","cost":1,"blocksSight":false}, "B": {"cost":null,"blocksSight":true,...} },
 "layout": [ "BBB.BB.BBB", ... ],
 "landmarks": [ { "name": "Records Office", "cells": [[4,3],[5,3]] } ]
@@ -154,7 +154,7 @@ Shown as hints on the briefing, as "Key to / Helps" chips on the selection cards
 | `pcAtMost` (lose) | `value`, `text` | PC at or below the value. |
 | `publicOrderAtMost` (lose) | `value`, `text` | Public Order level at or below the value. |
 
-`text` is shown in the briefing and on the result screen. Conditions nest (`anyOf` of `allOf` ...). Win is checked after every Resolution; lose conditions after Resolution and again after the Opposition turn (`checkOutcome(s, {loseOnly:true})`), so a Public Order collapse caused by the organiser ends the mission at once. Add new types in `conditionMet()` in `js/game/rules.js`.
+`text` is shown in the briefing and on the result screen. Conditions nest (`anyOf` of `allOf` ...). Win is checked after every Resolution; lose conditions after Resolution and again after the Opposition turn, so a Public Order collapse caused by the organiser ends the mission at once. Add new types in `conditionMet()` in `js/game/conditions.js`.
 
 ## options.json (shared directive options)
 

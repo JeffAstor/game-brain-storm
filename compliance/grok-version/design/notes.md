@@ -30,7 +30,7 @@ This file records how Phase 0 maps to it and which choices are placeholders.
 | File | Source |
 |---|---|
 | `assets/img/title-bg.jpg` | Generated (dark top-down 1980s city under fog), 1600x900. |
-| `assets/img/map-m00.jpg` | Generated top-down city blocks, then re-composed so the street strips fill whole grid cells (exact 128 px cells, 1280x1152). No labels; names are HTML overlays. |
+| `assets/img/map-m00.jpg` | Removed. It was the unused tutorial board and nothing live referenced it. |
 | `assets/img/*-token.jpg` | Copied from `../assets/shared/`, downscaled to 256 px. |
 | `assets/img/fog.jpg` | Copied from `../assets/shared/fog-overlay.jpg`, downscaled to 640 px. |
 | `vendor/bootstrap/*` | Bootstrap 5.3.3 (MIT) from jsDelivr. |
@@ -38,7 +38,7 @@ This file records how Phase 0 maps to it and which choices are placeholders.
 ## Testing
 
 * `node tests/rules.test.mjs` — rules layer (movement costs, adjacency, option gating, PC payment, seeding, risk weights, win/lose, Public Order disturbance, fog).
-* Manual/automated click-through: title -> select -> briefing -> game (move, directive, lock, resolve, three turns) -> result, plus Retry, Abandon and Load Game toast.
+* Manual click-through: title, New assignment, world map, staff office, mission map, deploy, board, debrief. There is no Retry button.
 
 ## Phase 1
 
@@ -76,7 +76,7 @@ Decisions / placeholders:
 | Win routes: `anyOf` / `allOf` / `flag` / `targetRemoved` / `propState` / `itemCarried`; result shows the route | `rules.js` (`conditionMet`, `checkOutcome`), `result.js` |
 | New options: ask for the key, amend register, force door, transmit order, pick lock, search, read notice | `missions/options.json` |
 | Routes card in sidebar, route hints on briefing, Key to / Helps chips on selection cards | `sidebar.js` (`renderRoutes`), `briefing.js`, `squad.js`; mission `briefing.routes` |
-| m00 redesign (11×8 office, 4 turns, squad of 2, no required role) | `missions/m00-test-notice.json`, `assets/img/map-m00-office.jpg` (`map-src/build_map.py` on the build box) |
+| Tutorial assignment | Not shipped. `map-m00.jpg` and `map-m00-office.jpg` are not in the live tree. |
 | Balance simulation | `tools/simulate.mjs`, results `design/sim-m00.txt` |
 | Tooltip fade disabled (Bootstrap threw when a tip was disposed mid-fade) | `js/ui/tooltips.js` |
 

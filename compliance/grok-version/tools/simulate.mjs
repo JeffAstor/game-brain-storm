@@ -21,20 +21,20 @@ const J = f => JSON.parse(readFileSync(path.join(ROOT, f), 'utf8'));
 
 /* ------------------------------------------------------------- movement helpers */
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const solid = (s, c, r) => !inBounds(s.mission.map, c, r) || enterCost(s.mission.map, c, r) === Infinity || !!targetAt(s, c, r) || propBlocksMove(propAt(s, c, r));
+const solid = (s, c, r, loc = null) => !inBounds(s.mission.map, c, r) || enterCost(s.mission.map, c, r) === Infinity || !!targetAt(s, c, r, loc) || propBlocksMove(propAt(s, c, r, loc), s.turn);
 
 /** Free cells next to an entity (where an operative could stand to act on it). */
-export const standCells = (s, e) => DIRS.map(([dc, dr]) => [e.c + dc, e.r + dr]).filter(([c, r]) => !solid(s, c, r));
+export const standCells = (s, e) => DIRS.map(([dc, dr]) => [e.c + dc, e.r + dr]).filter(([c, r]) => !solid(s, c, r, e.location || null));
 
 /** Path length from every cell to the nearest goal, ignoring operatives (a heuristic). */
-function distField(s, goals) {
+function distField(s, goals, loc = null) {
   const d = {}, q = [];
   for (const [c, r] of goals) { d[key(c, r)] = 0; q.push([c, r]); }
   while (q.length) {
     const [c, r] = q.shift();
     for (const [dc, dr] of DIRS) {
       const nc = c + dc, nr = r + dr, k = key(nc, nr);
-      if (d[k] !== undefined || solid(s, nc, nr)) continue;
+      if (d[k] !== undefined || solid(s, nc, nr, loc)) continue;
       d[k] = d[key(c, r)] + enterCost(s.mission.map, nc, nr); q.push([nc, nr]);
     }
   }
@@ -45,10 +45,11 @@ function distField(s, goals) {
 function moveToward(s, op, goals) {
   if (!goals.length) return;
   if (goals.some(([c, r]) => c === op.c && r === op.r)) return;
-  const reach = R.reachable(s, op), H = distField(s, goals);
+  const reach = R.reachable(s, op), H = distField(s, goals, op.location || null);
   let best = null;
   for (const k in reach.dist) {
-    if (opAt(s, ...k.split(',').map(Number)) && k !== key(op.c, op.r)) continue;
+    const [c, r] = k.split(',').map(Number);
+    if (opAt(s, c, r, op.location || null) && k !== key(op.c, op.r)) continue;
     const h = H[k]; if (h === undefined) continue;
     if (!best || h < best.h || (h === best.h && reach.dist[k] < best.d)) best = { k, h, d: reach.dist[k] };
   }
@@ -125,37 +126,212 @@ function onBoard(mission) {
   return !!(mission && mission.locations && mission.locations[0] && mission.locations[0].board);
 }
 
-function nearestNpc(s, op) {
-  const list = s.targetOrder.map(id => s.targets[id]).filter(t => t && !t.removed && t.kind !== 'guard' && t.c != null && (!op.location || t.location === op.location));
-  list.sort((a, b) => (Math.abs(a.c - op.c) + Math.abs(a.r - op.r)) - (Math.abs(b.c - op.c) + Math.abs(b.r - op.r)));
-  return list[0] || null;
+function branchesOf(mission) {
+  const out = [];
+  for (const w of mission.win || []) {
+    const kids = w.type === 'anyOf' ? (w.of || []) : [w];
+    for (const b of kids) if (b && (b.route || b.type)) out.push(b);
+  }
+  return out;
 }
 
-/** Walk to a person on this board and file the first legal directive. Travel when the board is empty. */
-function playBot(s) {
+function leavesOf(cond) {
+  if (!cond) return [];
+  if (cond.type === 'allOf' || cond.type === 'anyOf') return (cond.of || []).flatMap(leavesOf);
+  return [cond];
+}
+
+function optionSets(flag) {
+  return (opt) => !!(opt && opt.ok && opt.ok.setFlag === flag);
+}
+
+/** The role that can file the cards this branch asks for. Read from the option catalogue. */
+function primaryRole(branch, catalog) {
+  const opts = (catalog && catalog.options) || [];
+  const goals = leavesOf(branch);
+  const flag = goals.find(g => g.type === 'flag');
+  if (flag) {
+    const card = opts.find(o => optionSets(flag.flag)(o) && o.role && o.role !== 'any');
+    if (card) return card.role;
+  }
+  if (goals.some(g => g.type === 'targetRemoved')) {
+    const card = opts.find(o => o.ok && o.ok.remove && o.role && o.role !== 'any');
+    if (card) return card.role;
+  }
+  if (goals.some(g => g.type === 'siteCompliance' || g.type === 'targetCompliance')) return 'talker';
+  return null;
+}
+
+function boardRoutes(mission, catalog) {
+  const out = {};
+  for (const b of branchesOf(mission)) {
+    const name = b.route || b.type;
+    out[name] = { branch: b, need: primaryRole(b, catalog) };
+  }
+  return out;
+}
+
+function focusList(s, routeName) {
+  const all = branchesOf(s.mission);
+  const chosen = routeName && routeName !== 'any' ? all.filter(b => (b.route || b.type) === routeName) : all;
+  const use = chosen.length ? chosen : all;
+  const open = [];
+  for (const b of use) {
+    for (const g of leavesOf(b)) {
+      if (g.beforeTurn != null && s.turn > g.beforeTurn) continue;
+      if (!R.conditionMet(s, g)) open.push(g);
+    }
+  }
+  return open;
+}
+
+function entityAt(s, id) {
+  return (s.targets && s.targets[id]) || (s.props && s.props[id]) || null;
+}
+
+function siteTargets(s, focus) {
+  const list = s.targetOrder.map(id => s.targets[id]).filter(t => t && !t.removed && t.kind !== 'guard' && t.location === focus.location && t.compliance < (focus.atLeast || 100));
+  list.sort((a, b) => a.compliance - b.compliance);
+  const reachable = list.filter(t => standCells(s, t).length);
+  return reachable.length ? reachable : list;
+}
+
+function focusPlace(s, focus) {
+  if (!focus) return null;
+  if (focus.type === 'siteCompliance') {
+    const list = s.targetOrder.map(id => s.targets[id]).filter(t => t && !t.removed && t.kind !== 'guard' && t.location === focus.location && t.compliance < (focus.atLeast || 100));
+    list.sort((a, b) => a.compliance - b.compliance);
+    const reachable = list.filter(t => standCells(s, t).length);
+    return (reachable[0] || list[0]) || null;
+  }
+  if (focus.target) return entityAt(s, focus.target);
+  if (focus.type === 'flag') {
+    const opts = Object.values(s.options).filter(optionSets(focus.flag));
+    const kinds = new Set(opts.flatMap(o => o.kinds || []));
+    const people = s.targetOrder.map(id => s.targets[id]).filter(t => t && !t.removed && (kinds.has(t.kind) || kinds.has(t.id)));
+    if (people[0]) return people[0];
+    return Object.values(s.props).find(p => kinds.has(p.interact) || kinds.has(p.prop) || kinds.has(p.id)) || null;
+  }
+  return null;
+}
+
+function exitOpen(s, ex) {
+  if (!ex || !(ex.state === 'locked' || ex.locked)) return true;
+  const ids = (ex.requires && ex.requires.anyOf) || [];
+  return ids.some(id => id === 'unlocked' ? s.flags.unlocked : s.flags['option.' + id]);
+}
+
+function hopToward(s, fromId, toId) {
+  if (!fromId || !toId || fromId === toId) return null;
+  const locs = s.mission.playLocations || [];
+  const byId = Object.fromEntries(locs.map(l => [l.id, l]));
+  const prev = { [fromId]: null };
+  const q = [fromId];
+  while (q.length) {
+    const id = q.shift();
+    if (id === toId) break;
+    for (const ex of (byId[id] && byId[id].exits) || []) {
+      if (!ex.to || ex.to === 'out' || ex.to === 'exit') continue;
+      if (prev[ex.to] !== undefined) continue;
+      prev[ex.to] = id;
+      q.push(ex.to);
+    }
+  }
+  if (prev[toId] === undefined) return null;
+  let step = toId;
+  while (prev[step] && prev[step] !== fromId) step = prev[step];
+  return ((byId[fromId] && byId[fromId].exits) || []).find(e => e.to === step) || null;
+}
+
+function optionBearer(s, op, ids) {
+  const opts = (ids || []).map(id => s.options[id]).filter(Boolean);
+  const kinds = new Set(opts.flatMap(o => o.kinds || []));
+  const people = s.targetOrder.map(id => s.targets[id]).filter(t => t && !t.removed && (!op.location || t.location === op.location) && kinds.has(t.kind));
+  if (people[0]) return people[0];
+  return Object.values(s.props).find(p => (!op.location || p.location === op.location) && (kinds.has(p.interact) || kinds.has(p.prop))) || null;
+}
+
+function cardScore(opt, focus, ent) {
+  const ok = (opt && opt.ok) || {};
+  let n = 0;
+  if (focus && focus.type === 'flag' && ok.setFlag === focus.flag) n += 200;
+  if (Array.isArray(ok.comp)) n += (ok.comp[0] + ok.comp[ok.comp.length - 1]) / 2;
+  if (ok.remove && focus && focus.type === 'targetRemoved') n += 80;
+  if (ok.unlock || ok.pickup) n += 6;
+  const line = (focus && focus.atLeast) || 0;
+  if (line && ent && typeof ent.compliance === 'number') {
+    if (ent.compliance >= line) n -= 120;
+    else n += line - ent.compliance;
+  }
+  const risk = { veryLow: 0, low: 1, moderate: 8, high: 16, veryHigh: 24 }[opt.risk] || 8;
+  return n - risk - (opt.pc || 0) * 5;
+}
+
+function serves(opt, ent, focus) {
+  if (!opt || !ent || !focus) return false;
+  const ok = opt.ok || {};
+  if (focus.type === 'flag') return ok.setFlag === focus.flag;
+  if (focus.type === 'targetRemoved') return !!ok.remove && ent.id === focus.target;
+  if (focus.type === 'targetCompliance') return !!ok.comp && ent.id === focus.target;
+  if (focus.type === 'siteCompliance') return !!ok.comp && ent.location === focus.location && ent.kind !== 'guard';
+  return !!ok.comp || !!ok.setFlag;
+}
+
+/** Follow one win branch from the mission file: travel to its place, then file the card that moves it. */
+function playBoard(s, routeName) {
   let guard = 0;
   const cap = (s.mission.turnLimit || 12) + 2;
   while (!s.outcome && guard++ < cap) {
-    for (const id of s.opOrder) {
+    const open = focusList(s, routeName);
+    const focus = open[0] || null;
+    const hinted = focusPlace(s, focus);
+    const goalLoc = (focus && focus.type === 'siteCompliance' && focus.location) || (hinted && hinted.location) || null;
+    if (goalLoc && s.opOrder.some(id => s.ops[id].location === goalLoc)) R.switchView(s, goalLoc);
+    const crowd = focus && focus.type === 'siteCompliance' ? siteTargets(s, focus) : [];
+    const place = crowd[0] || hinted;
+    s.opOrder.forEach((id, i) => {
       const op = s.ops[id];
-      if (!op || op.transit) continue;
+      if (!op || op.transit) return;
       if (op.location && op.location !== s.view) R.switchView(s, op.location);
-      const npc = nearestNpc(s, op);
-      if (!npc) {
-        const loc = (s.mission.playLocations || []).find(l => l.id === op.location);
-        const ex = loc && (loc.exits || []).find(e => e.to && e.to !== 'out' && e.to !== 'exit' && e.state !== 'locked' && !e.locked);
-        if (ex) R.travelOperative(s, id, ex.id);
-        continue;
+      if (goalLoc && op.location !== goalLoc) {
+        const ex = hopToward(s, op.location, goalLoc);
+        if (ex && !exitOpen(s, ex)) {
+          op.needOption = (ex.requires && ex.requires.anyOf) || [];
+          const bearer = optionBearer(s, op, op.needOption);
+          if (bearer) moveToward(s, op, standCells(s, bearer));
+        } else if (ex) R.travelOperative(s, id, ex.id);
+        return;
       }
-      moveToward(s, op, standCells(s, npc));
-    }
+      op.needOption = null;
+      const mine = crowd[i] || crowd[0] || place;
+      if (mine && mine.c != null) moveToward(s, op, standCells(s, mine));
+    });
     P.endMovement(s);
+    const still = focusList(s, routeName);
+    const now = still[0] || focus;
     for (const id of s.opOrder) {
       const op = s.ops[id];
       if (!op || op.dir) continue;
-      const list = avail(s, op);
-      const ch = list.find(x => x.opt !== 'pass');
-      if (!ch || !R.lockDirective(s, id, ch.opt, ch.target)) R.lockDirective(s, id, 'pass');
+      if (op.needOption && op.needOption.length) {
+        const want = new Set(op.needOption);
+        const cards = avail(s, op);
+        const keyCard = cards.find(c => want.has(c.opt));
+        const bearer = optionBearer(s, op, op.needOption);
+        const raise = !keyCard && bearer && cards
+          .filter(c => c.target === bearer.id && s.options[c.opt] && s.options[c.opt].ok && s.options[c.opt].ok.comp)
+          .sort((a, b) => cardScore(s.options[b.opt], focus, bearer) - cardScore(s.options[a.opt], focus, bearer))[0];
+        const pick = keyCard || raise;
+        if (pick && R.lockDirective(s, id, pick.opt, pick.target)) continue;
+      }
+      let best = null;
+      for (const ch of avail(s, op)) {
+        const opt = s.options[ch.opt];
+        const ent = entityAt(s, ch.target);
+        if (!serves(opt, ent, now)) continue;
+        const score = cardScore(opt, now, ent);
+        if (!best || score > best.score) best = { ...ch, score };
+      }
+      if (!best || !R.lockDirective(s, id, best.opt, best.target)) R.lockDirective(s, id, 'pass');
     }
     P.lockAndResolve(s);
     if (s.outcome) break;
@@ -164,6 +340,7 @@ function playBot(s) {
     P.nextTurn(s);
   }
   if (!s.outcome) s.outcome = { result: 'lose', reason: 'Time has run out.' };
+  if (process.env.SIMLOG) console.log(s.log.slice().reverse().map(l => l.t + ' ' + l.text).join('\n'));
   return { win: s.outcome.result === 'win', route: s.outcome.route, reason: s.outcome.reason, turn: s.turn, pc: s.pc, po: s.po, id: s.mission.id };
 }
 
@@ -184,7 +361,7 @@ const ROUTES = {
 export function playOnce(mission, catalog, props, squad, route, seed, trace) {
   const s = createState(SQ.buildMission(mission, squad), catalog, seed, props);
   P.startMission(s);
-  if (onBoard(mission)) return playBot(s);
+  if (onBoard(mission)) return playBoard(s, route);
   const kit = kitFor(mission);
   const plan = kit.routes[route];
   while (!s.outcome) {
@@ -215,25 +392,26 @@ export function playOnce(mission, catalog, props, squad, route, seed, trace) {
 export function simulate({ games = 1000, missionFile = 'missions/m01-form-14b.json' } = {}) {
   const mission = prepareMission(J(missionFile)), catalog = J('missions/options.json'), props = J('data/props.json').props;
   const pool = mission.squad.pool, rows = [];
-  const kit = kitFor(mission);
+  const routes = onBoard(mission) ? boardRoutes(mission, catalog) : kitFor(mission).routes;
   for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) {
     const a = pool[i], b = pool[j], roles = [a.role, b.role];
     const row = { squad: `${a.id}+${b.id}`, roles: roles.join('+'), routes: {} };
-    for (const [name, plan] of Object.entries(kit.routes)) {
-      if (!roles.includes(plan.need)) continue;
+    for (const [name, plan] of Object.entries(routes)) {
+      if (plan.need && !roles.includes(plan.need)) continue;
       let best = null;
       for (const order of [[a.id, b.id], [b.id, a.id]]) {                    // both pick orders (start cells); keep the better
         let w = 0, pcSum = 0, poSum = 0, turnSum = 0; const by = {};
         for (let sd = 1; sd <= games; sd++) {
           const r = playOnce(mission, catalog, props, order, name, sd);
-          if (r.win) { w++; by[r.route] = (by[r.route] || 0) + 1; pcSum += r.pc; poSum += r.po; turnSum += r.turn; }
+          if (r.win && r.route === name) { w++; by[r.route] = (by[r.route] || 0) + 1; pcSum += r.pc; poSum += r.po; turnSum += r.turn; }
         }
         const res = { order: order.join('>'), win: w / games, byRoute: by, avgPc: w ? pcSum / w : 0, avgPo: w ? poSum / w : 0, avgTurn: w ? turnSum / w : 0 };
         if (!best || res.win > best.win) best = res;
       }
       row.routes[name] = best;
     }
-    row.best = Math.max(...Object.values(row.routes).map(r => r.win));
+    const rates = Object.values(row.routes).map(r => r.win);
+    row.best = rates.length ? Math.max(...rates) : 0;
     rows.push(row);
   }
   return rows;
@@ -251,8 +429,24 @@ export function playCampaign(games = 1) {
     for (const id of def.missions) {
       const mission = prepareMission(J('missions/' + id + '.json'));
       const pool = (mission.squad.pool || []).filter(p => !p.refused);
-      const squad = pool.slice(0, (mission.squad && mission.squad.size) || 2).map(p => p.id);
-      const result = playOnce(mission, catalog, props, squad, 'any', g);
+      const size = (mission.squad && mission.squad.size) || 2;
+      let squad = pool.slice(0, size).map(p => p.id);
+      let bestCover = -1;
+      let bestHasEnforcer = false;
+      for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length && size === 2; j++) {
+        const roles = [pool[i].role, pool[j].role];
+        const cover = branchesOf(mission).filter(b => roles.includes(primaryRole(b, catalog))).length;
+        const hasEnforcer = roles.includes('enforcer');
+        if (cover > bestCover || (cover === bestCover && hasEnforcer && !bestHasEnforcer)) {
+          bestCover = cover; bestHasEnforcer = hasEnforcer; squad = [pool[i].id, pool[j].id];
+        }
+      }
+      const roles = new Set(squad.map(id => (pool.find(p => p.id === id) || {}).role));
+      const fit = branchesOf(mission).filter(b => roles.has(primaryRole(b, catalog)));
+      const rank = b => leavesOf(b).some(g => g.type === 'targetRemoved') ? 0 : leavesOf(b).some(g => g.type === 'targetCompliance') ? 1 : leavesOf(b).some(g => g.type === 'siteCompliance') ? 2 : 3;
+      fit.sort((a, b) => rank(a) - rank(b) || leavesOf(a).length - leavesOf(b).length);
+      const route = (fit[0] && (fit[0].route || fit[0].type)) || 'any';
+      const result = playOnce(mission, catalog, props, squad, route, g);
       if (result.win) wins[id]++;
       applyMissionResult(camp, {
         missionId: id, won: result.win, route: result.route, po: result.po, poStart: result.po, heat: camp.heat, alert: 1,
@@ -285,7 +479,10 @@ if (process.argv[1] && process.argv[1].endsWith('simulate.mjs')) {
   if (args.campaign) {
     const r = playCampaign(args.games);
     console.log('games ' + r.games);
-    for (const [id, rate] of Object.entries(r.rates)) console.log(`${id}  ${(rate * 100).toFixed(1)}%`);
+    for (const [id, rate] of Object.entries(r.rates)) {
+      const line = `${id}  ${(rate * 100).toFixed(1)}%`;
+      console.log(rate === 0 ? line + '  balance: a squad that can file the route still did not win' : line);
+    }
     process.exit(0);
   }
   const games = args.games;

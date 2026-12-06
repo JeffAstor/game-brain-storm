@@ -1,6 +1,6 @@
 /**
  * Operative selection: between Briefing and Game.
- * One card per pool entry: full-body art (role.figure; a labelled placeholder if missing), role, description, MP / vision,
+ * One card per pool entry: portrait or token, role, description, MP / vision,
  * and every available action with plain-words effect, risk, PC cost, base success chance and typical effects.
  * All action facts are computed from options.json by game/optionInfo.js, so they cannot drift from the rules.
  */
@@ -50,7 +50,8 @@ export function mount(root, ctx, params = {}) {
     const routeChips = routes.map(r => `<span class="meta-chip route"${tipAttr('route.' + r.route)}>Key to: ${esc(r.name)}</span>`).join('') +
       helps.map(r => `<span class="meta-chip"${tipAttr('route.' + r.route)}>Helps: ${esc(r.name)}</span>`).join('');
     const face = p.portrait || p.figure || role.figure || role.portrait;
-    const figure = `<img class="fig-img" src="${esc(face)}" alt="${esc(p.label || role.label)}">`;
+    const token = face && face.includes('/tokens/');
+    const figure = `<img class="fig-img${token ? ' is-token' : ''}" src="${esc(face)}" alt="${esc(p.label || role.label)}">`;
     const req = (sq.required || []).includes(p.role) ? `<span class="meta-chip diff"${tipAttr('squad.required')}>Required</span>` : '';
     const refusedMark = p.refused ? `<span class="meta-chip diff">Refused</span>` : '';
     const lentMark = p.lent ? `<span class="meta-chip">Lent</span>` : '';
@@ -157,7 +158,7 @@ export function mount(root, ctx, params = {}) {
 
   // Whole card toggles; the button is the obvious target, tooltips inside still work on hover.
   qsa('.opcard', root).forEach(card => card.addEventListener('click', e => { if (!e.target.closest('[data-tip]') || e.target.closest('.opc-btn')) toggle(card.dataset.id); }));
-  qs('#btnBack', root).addEventListener('click', () => ctx.go(params.fromMap ? 'missionMap' : 'briefing', { missionId }));
+  qs('#btnBack', root).addEventListener('click', () => ctx.go(params.fromMap ? 'missionMap' : 'world', { missionId }));
   qs('#btnConfirm', root).addEventListener('click', () => {
     if (!SQ.squadStatus(m, sel).valid) return;
     const ops = sel.map(id => sq.pool.find(p => p.id === id));
@@ -182,7 +183,7 @@ export function mount(root, ctx, params = {}) {
       ctx.go('transition', { place: start.name, title: m.name, next: 'game', game: gameParams });
       return;
     }
-    ctx.go(m.loadout ? 'loadout' : 'game', gameParams);
+    ctx.go('game', gameParams);
   });
   render();
 }

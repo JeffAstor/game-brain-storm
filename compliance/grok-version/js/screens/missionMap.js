@@ -2,18 +2,17 @@
 import { LOGO_SVG } from '../ui/icons.js';
 import { esc, qs } from '../ui/dom.js';
 import { alertBand } from '../game/metrics.js';
-import n01 from '../../assets/map/map-mission-m01-nodes.json' with { type: 'json' };
-import n02 from '../../assets/map/map-mission-m02-nodes.json' with { type: 'json' };
-import n03 from '../../assets/map/map-mission-m03-nodes.json' with { type: 'json' };
-import n04 from '../../assets/map/map-mission-m04-nodes.json' with { type: 'json' };
-import n05 from '../../assets/map/map-mission-m05-nodes.json' with { type: 'json' };
 
-const PACKS = { m01: n01, m02: n02, m03: n03, m04: n04, m05: n05 };
+const packs = new Map();
+function loadPack(m) {
+  const file = m && m.mapNodes;
+  if (!file) return Promise.resolve(null);
+  if (!packs.has(file)) packs.set(file, fetch(file).then(r => r.ok ? r.json() : null).catch(() => null));
+  return packs.get(file);
+}
 
-function packFor(m) { return PACKS[String(m.id || '').slice(0, 3)] || null; }
-
-function nodesOf(m) {
-  const nodes = (packFor(m) && packFor(m).nodes) || {};
+function nodesOf(m, pack) {
+  const nodes = (pack && pack.nodes) || {};
   return (m.locations || []).map((loc, i) => {
     const n = nodes[loc.id];
     const pt = n ? n.frac : [0.18 + (i % 2) * 0.5, 0.22 + Math.floor(i / 2) * 0.38];
@@ -52,31 +51,32 @@ function routesOf(m) {
 export function mount(root, ctx, params = {}) {
   const m = ctx.missions.find(x => x.id === params.missionId) || ctx.missions[0];
   if (!m) { ctx.go('world'); return; }
-  const nodes = nodesOf(m);
+  let pack = null;
+  const nodes = () => nodesOf(m, pack);
   const links = linksOf(m);
   const routes = routesOf(m);
-  let sel = params.sel || (m.squad && m.squad.startLocation) || (nodes[0] && nodes[0].id);
+  let sel = params.sel || (m.squad && m.squad.startLocation) || '';
   let route = params.route || '';
 
   function render() {
-    const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+    const placed = nodes();
+    const byId = Object.fromEntries(placed.map(n => [n.id, n]));
     const lines = links.map(k => {
       const a = byId[k.a], b = byId[k.b];
       if (!a || !b) return '';
       const cls = (k.locked ? ' locked' : '') + (k.closes ? ' closes' : '') + (k.turns > 1 ? ' long' : '');
       return `<line class="mm-link${cls}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"></line>`;
     }).join('');
-    const dots = nodes.map(n => {
+    const dots = placed.map(n => {
       const alert = (n.alert && n.alert.start) || 0;
       const band = alertBand(alert);
       const on = n.id === sel ? ' on' : '';
       return `<button type="button" class="mm-pin${on}" style="left:${n.x}%;top:${n.y}%" data-loc="${esc(n.id)}"><span class="mm-ring"></span><b>${esc(n.name)}</b><small>${esc(band.name)} ${alert}</small></button>`;
     }).join('');
-    const here = nodes.find(n => n.id === sel) || nodes[0];
+    const here = placed.find(n => n.id === sel) || placed[0];
     const hereLinks = links.filter(k => k.a === sel || k.b === sel);
     const routeBtns = routes.map(r => `<button type="button" class="btn-plain${r.id === route ? ' is-on' : ''}" data-route="${esc(r.id)}">${esc(r.id)}</button>`).join('');
     const picked = routes.find(r => r.id === route);
-    const pack = packFor(m);
     const bg = pack && pack.image_920 ? ` style="background-image:url('assets/map/${esc(pack.image_920)}')"` : '';
     root.innerHTML = `
     <div class="screen mm-screen">
@@ -112,5 +112,9 @@ export function mount(root, ctx, params = {}) {
     qs('#btnDeploy', root).onclick = () => ctx.go('squad', { missionId: m.id, fromMap: true, route });
     qs('#btnMap', root).onclick = () => ctx.go('world');
   }
-  render();
+  loadPack(m).then(got => {
+    pack = got;
+    if (!sel) sel = (m.squad && m.squad.startLocation) || ((nodes()[0] && nodes()[0].id) || sel);
+    render();
+  });
 }

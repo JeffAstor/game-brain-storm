@@ -139,7 +139,7 @@ export function renderNpcPanel(root, s, ui, handlers) {
   const rows = rowHtml(own);
   const basics = basicOptions(s, op, tg);
   dock.innerHTML = `${tabs}<section class="panel nsum" aria-label="NPC file">
-    <div class="np-head">${face ? `<img class="np-portrait" src="${esc(face)}" alt="">` : `<div class="art" style="--w:76px;--h:76px"><b>No portrait</b><span>placeholder</span></div>`}
+    <div class="np-head">${face ? `<img class="np-portrait" src="${esc(face)}" alt="">` : ''}
       <div class="who"><div class="d-flex justify-content-between"><span class="fileno">${esc((isNpc && ent.fileNo) || tg.kind)}</span><span class="stamp ${observed ? 'ok' : ''}">${isNpc ? (observed ? 'Observed' : 'Unobserved') : 'Prop'}</span></div>
         <h3>${esc(ent.name)}</h3><div class="sub">${tg.adjacent ? 'Adjacent' : 'In sight'} · ${esc(op.id)}</div></div></div>
     <div class="np-body">

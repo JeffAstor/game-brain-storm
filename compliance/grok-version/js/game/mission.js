@@ -302,13 +302,13 @@ export function prepareMission(mission) {
     },
     scales: {
       pc: { name: 'PC', label: 'PC', start: TUNING.wallet.minBudget, min: 0, max: TUNING.wallet.missionPcMax },
-      publicOrder: { label: 'Public Order', start: 4, collapseLevel: 0, levels: names.map((name, level) => ({ level, name })), fromUnrest: true },
+      publicOrder: { label: 'Public Order', start: 4, collapseLevel: 0, levels: names.map((name, i) => ({ level: names.length - 1 - i, name })), fromUnrest: true },
       compliance: { label: 'Compliance', max: 100 },
     },
     map: {
       size: { cols: loc.board.cols, rows: loc.board.rows },
       layout,
-      legend: { '.': { id: 'floor' }, '#': { id: 'wall', blocksMove: true, blocksSight: true } },
+      legend: { '.': { id: 'floor', cost: 1, blocksSight: false }, '#': { id: 'wall', blocksMove: true, blocksSight: true } },
       edges: (loc.board.edges || []).map(e => ({ ...e })),
       image: boardImage(mission, loc),
     },

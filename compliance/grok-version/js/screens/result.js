@@ -5,7 +5,7 @@ import { tipAttr, hideTips } from '../ui/tooltips.js';
 import { debriefWallet, classifyOutcome } from '../game/metrics.js';
 import { officerLine, displayCode } from '../game/narrative.js';
 import { TUNING } from '../data/tuning.js';
-import { applyMissionResult, closeDay, settlePetition, advanceDay } from '../game/campaign.js';
+import { settlePetition, advanceDay } from '../game/campaign.js';
 import { applyCarry } from '../game/mission.js';
 import { liveSnap } from '../game/rules.js';
 
@@ -27,30 +27,16 @@ export function mount(root, ctx, { missionId, state, squad }) {
   const raw = ctx.missions.find(x => x.id === missionId);
   const m = (state && state.mission) || raw;
   const o = state.outcome, win = o.result === 'win';
-  const kind = (ctx.campaign && ctx.campaign.kind) || '';
-  const fromWorld = !!(ctx.campaign && kind === 'chapter' && ctx.campaign.deployment);
-  const campaignMode = kind === 'chapter' || kind === 'ladder';
+  const ladder = !!(ctx.campaign && ctx.campaign.kind === 'ladder');
   if (ctx.campaign && !state._debriefed) {
     const directed = !!(state.directed || (ctx.campaign.deployment && ctx.campaign.deployment.directed));
-    if (fromWorld && !state._carried) {
-      state.carryPreview = applyMissionResult(ctx.campaign, {
-        missionId, won: win, route: o.route, po: state.po, poStart: state.poStart, heat: state.heat, alert: state.alert,
-        operatives: state.opOrder.map(id => ({ id, condition: state.ops[id].condition, exhausted: state.exhausted[id] || {} })),
-        poisoned: !!state.poisonUsed,
-        detained: state.targetOrder.some(id => state.targets[id].removed),
-        journalistDetained: !!(state.targets.journalist && state.targets.journalist.removed),
-      });
-      state._carried = true;
-      closeDay(ctx.campaign);
-      ctx.campaign.deployment = null;
-    }
     const outcome = classifyOutcome(state);
     const d = debriefWallet({
       wallet: ctx.campaign.wallet, missionPc: state.pc, penalties: state.stats.pcPenalties || 0,
       route: o.route, won: win, outcome, directed,
-      heat: fromWorld ? ctx.campaign.heat : state.heat,
-      dayStartHeat: fromWorld ? (ctx.campaign.dayStartHeat ?? ctx.campaign.heat) : (state.dayStartHeat ?? state.heat),
-      gainedToday: fromWorld ? (ctx.campaign.heatGainedToday || 0) : (state.heatGainedToday || 0),
+      heat: state.heat,
+      dayStartHeat: (state.dayStartHeat ?? ctx.campaign.dayStartHeat ?? state.heat),
+      gainedToday: (state.heatGainedToday || 0),
       fee: m.economy && m.economy.fee,
     });
     ctx.campaign.wallet = d.wallet;
@@ -58,7 +44,7 @@ export function mount(root, ctx, { missionId, state, squad }) {
     const lastId = ctx.campaign.missions && ctx.campaign.missions[ctx.campaign.missions.length - 1];
     if (lastId && missionId === lastId) settlePetition(ctx.campaign, !!(state.flags && state.flags.paperClassSucceeded));
     ctx.campaign.heatGainedToday = d.gainedToday;
-    if (kind === 'ladder') {
+    if (ladder) {
       const snap = liveSnap(state);
       snap.boxCode = state.opOrder[0] && state.ops[state.opOrder[0]].code;
       const carry = applyCarry(m, snap);
@@ -74,10 +60,11 @@ export function mount(root, ctx, { missionId, state, squad }) {
     const settled = (state.debrief && state.debrief.outcome) || (win ? 'win' : 'failure');
     if (ctx.campaign && ctx.campaign.roster && (settled === 'win' || settled === 'partial')) ctx.campaign.roster.noteResult(state.opOrder, settled);
   }
-  const nextId = kind === 'ladder' && ctx.campaign.missions && ctx.campaign.index < ctx.campaign.missions.length
+  const nextId = ladder && ctx.campaign.missions && ctx.campaign.index < ctx.campaign.missions.length
     ? ctx.campaign.missions[ctx.campaign.index] : null;
-  const word = (state.debrief && state.debrief.outcome) || (win ? 'win' : 'failure');
-  const scale = ['win', 'partial', 'failure'].map(k => `<span class="stamp${k === word ? ' solid-ok' : ''}">${k === 'win' ? 'Success' : k}</span>`).join(' ');
+  const word = (state.debrief && state.debrief.outcome) || (state.outcome && state.outcome.partial ? 'partial' : (win ? 'win' : 'failure'));
+  const chips = [['win', 'Success'], ['partial', 'Partial'], ['failure', 'Failure']];
+  const scale = chips.map(([k, label]) => `<span class="stamp${k === word ? ' on' : ''}" data-outcome="${k}">${label}</span>`).join(' ');
   const ledger = state.debrief ? `<ul class="w-log"><li>Returned ${state.debrief.unspent || 0} PC</li><li>Payout ${(state.debrief.payout && state.debrief.payout.pc) || 0} PC</li><li>Fee ${state.debrief.fee || 0} PC</li>${state.debrief.failureHeat ? '<li>Heat +' + state.debrief.failureHeat + ' on failure</li>' : ''}<li>Wallet ${state.debrief.wallet} PC</li></ul>` : '';
   const ranks = (ctx.campaign && ctx.campaign.roster) ? ctx.campaign.roster.staff.filter(op => state.opOrder.includes(op.id)).map(op => {
     const done = op.missionsCompleted || 0;
@@ -85,16 +72,18 @@ export function mount(root, ctx, { missionId, state, squad }) {
     const label = (op.rank || 0) >= 2 ? 'Senior' : done + ' / ' + goal;
     return `<li>${esc(op.code || op.id)} ${esc(label)}</li>`;
   }).join('') : '';
-  const bag = (m.results && m.results[o.result] && m.results[o.result].title) ? m.results[o.result] : null;
-  const r = bag || { title: word === 'win' ? 'Directive fulfilled' : word === 'partial' ? 'A partial stands' : 'Directive failed', text: o.reason || '' };
+  const titled = m.results && (m.results[o.result] || m.results[word === 'win' ? 'success' : word]);
+  const title = (titled && titled.title) || (word === 'win' ? 'Directive fulfilled' : word === 'partial' ? 'A partial stands' : 'Directive failed');
+  const summary = (titled && titled.text) || '';
+  const reason = o.reason || '';
   const t1 = state.targetOrder.map(id => state.targets[id]);
   root.innerHTML = `
   <div class="screen"><div class="result-wrap"><div class="result-card ${o.result}">
     <div class="eyebrow">${esc(m.name)} &middot; ${esc(m.id)}</div>
     <p class="outcome-scale">${scale}</p>
-    <h1 id="resultTitle">${esc(r.title)}</h1>
-    <p class="summary">${esc(r.text)}</p>
-    <p class="reason">${esc(o.reason)}</p>
+    <h1 id="resultTitle">${esc(title)}</h1>
+    ${summary && summary !== reason ? `<p class="summary">${esc(summary)}</p>` : ''}
+    ${reason ? `<p class="reason">${esc(reason)}</p>` : ''}
     ${win && o.routeName ? `<p class="route-won"${tipAttr('route.' + o.route)}>Route: <b id="resultRoute">${esc(o.routeName)}</b></p>` : ''}
     <div class="stats">
       <div><small>Turns used</small><b>${state.turn} / ${m.turnLimit}</b></div>
@@ -107,15 +96,13 @@ export function mount(root, ctx, { missionId, state, squad }) {
     ${ledger}
     ${ranks ? `<ul class="w-log">${ranks}</ul>` : ''}
     ${rosterRows(state)}
-    ${state.carryPreview ? `<ul class="w-log">${state.carryPreview.lines.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
-    <div class="actions">${nextId ? '<button class="btn-main" id="btnNext" type="button">Return to the map</button>' : (campaignMode ? '<button class="btn-main" id="btnChapter" type="button">Chapter end</button>' : '')}${fromWorld ? '<button class="btn-plain" id="btnMap" type="button">Return to map</button>' : ''}<button class="btn-plain" id="btnDossier" type="button">Dossier</button><button class="btn-plain" id="btnTitle" type="button">Return to title</button></div>
+    <div class="actions">${nextId ? '<button class="btn-main" id="btnNext" type="button">Return to the map</button>' : (ladder ? '<button class="btn-main" id="btnChapter" type="button">Chapter end</button>' : '')}<button class="btn-plain" id="btnDossier" type="button">Dossier</button><button class="btn-plain" id="btnTitle" type="button">Return to title</button></div>
     <div class="eyebrow mt-3" style="color:var(--dim)"><span${tipAttr('seed')}>Seed ${state.seed}</span> &middot; Squad ${state.opOrder.join(' + ')}</div>
   </div></div></div>`;
   const next = qs('#btnNext', root);
-  if (next) next.addEventListener('click', () => ctx.go(kind === 'ladder' ? 'staff' : 'world'));
+  if (next) next.addEventListener('click', () => ctx.go('staff'));
   const end = qs('#btnChapter', root);
   if (end) end.addEventListener('click', () => ctx.go('chapter'));
   qs('#btnDossier', root).addEventListener('click', () => ctx.go('dossier', { back: 'result', page: 0 }));
-  if (fromWorld) qs('#btnMap', root).addEventListener('click', () => ctx.go('world'));
   qs('#btnTitle', root).addEventListener('click', () => ctx.go('title'));
 }

@@ -79,7 +79,7 @@ export const TUNING = {
       { id: 'high', label: 'High', short: 'High', chance: 0.45 },
       { id: 'veryHigh', label: 'Very High', short: 'V.High', chance: 0.25 },
     ],
-    /** Legacy three-rung order used by the Phase 1 effectiveRisk helper. */
+    /** Three-rung order used by effectiveRisk. */
     rungOrder: ['low', 'moderate', 'high'],
     steps: {
       resolve: { low: -1, medium: 0, high: 1 },

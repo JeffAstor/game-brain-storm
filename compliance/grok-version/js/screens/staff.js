@@ -4,6 +4,7 @@ import { esc, qs } from '../ui/dom.js';
 import { TUNING } from '../data/tuning.js';
 import { wageFor } from '../game/metrics.js';
 import { drawPetition } from '../game/campaign.js';
+import campaignDef from '../../data/campaign.json' with { type: 'json' };
 
 const RANKS = ['Probationary', 'Established', 'Senior'];
 
@@ -21,8 +22,11 @@ export function mount(root, ctx) {
   const roster = camp && camp.roster;
   if (!roster) { ctx.go('world'); return; }
   const upcoming = (camp.missions || [])[camp.index || 0];
-  if (upcoming === 'm05-exit-interview') drawPetition(camp);
-  let note = camp.petition ? (camp.petition.major ? 'Petition to the Ministry. Major. Heat is already on the file.' : 'Petition to the Ministry. Heat waits on the m05 debrief, unless a Paper-class card succeeds.') : '';
+  const petition = campaignDef.between && campaignDef.between.protestCards && campaignDef.between.protestCards.petition;
+  const petitionBefore = petition && petition.drawnBefore;
+  if (petitionBefore && upcoming === petitionBefore) drawPetition(camp);
+  const petitionName = ((ctx.missions || []).find(m => m.id === petitionBefore) || {}).name || 'the next debrief';
+  let note = camp.petition ? (camp.petition.major ? 'Petition to the Ministry. Major. Heat is already on the file.' : 'Petition to the Ministry. Heat waits on the ' + petitionName + ' debrief, unless a Paper-class card succeeds.') : '';
 
   function render() {
     const staff = roster.staff;

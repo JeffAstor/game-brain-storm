@@ -25,6 +25,11 @@
 .panel { background: var(--surface-1); border: 1px solid var(--hair); border-radius: var(--radius-lg); padding: 12px 14px; }
 .stamp { display: inline-block; border: 1px solid var(--amber); color: var(--amber-tx); font-family: "Courier New", monospace; font-size: 10px; font-weight: 700; letter-spacing: .12em; padding: 1px 8px; text-transform: uppercase; border-radius: var(--radius-sm); }
 .stamp.ok { border-color: var(--olive-hi); color: var(--olive-tx); }
+.outcome-scale { display: flex; gap: 8px; justify-content: center; }
+.outcome-scale .stamp { opacity: .4; }
+.outcome-scale .stamp.on { opacity: 1; background: var(--olive-hi, #8da35a); color: #14160f; border-color: var(--olive-hi, #8da35a); }
+.outcome-scale .stamp.on[data-outcome="partial"] { background: var(--amber, #c4a15a); color: #1a1408; border-color: var(--amber, #c4a15a); }
+.outcome-scale .stamp.on[data-outcome="failure"] { background: var(--brick-hi, #c4584f); color: #fff; border-color: var(--brick-hi, #c4584f); }
 .stamp.bad { border-color: var(--brick-hi); color: var(--brick-tx); }
 .chip { display: inline-block; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; padding: 0 7px; line-height: 1.6; background: var(--surface-2); color: var(--muted); font-weight: 600; border-radius: var(--radius-sm); }
 .chip.warn { color: var(--amber-tx); background: #34301f; }

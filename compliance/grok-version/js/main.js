@@ -6,9 +6,7 @@
  * ?shot=<screen>&mission=<id> opens that screen from the campaign order. It names no mission of its own.
  */
 import * as title from './screens/title.js';
-import * as briefing from './screens/briefing.js';
 import * as squad from './screens/squad.js';
-import * as loadout from './screens/loadout.js';
 import * as game from './screens/game.js';
 import * as result from './screens/result.js';
 import * as world from './screens/world.js';
@@ -27,7 +25,7 @@ import { createState } from './game/state.js';
 import { prepareMission } from './game/mission.js';
 import * as SQ from './game/squad.js';
 
-const SCREENS = { title, briefing, squad, loadout, game, result, world, staff, missionMap, transition, dossier, chapter, timers };
+const SCREENS = { title, squad, game, result, world, staff, missionMap, transition, dossier, chapter, timers };
 const root = document.getElementById('app');
 let cleanup = null;
 

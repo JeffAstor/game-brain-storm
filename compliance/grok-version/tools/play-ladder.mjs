@@ -3,7 +3,7 @@
  *   CHROME=/usr/local/bin/google-chrome node tools/play-ladder.mjs
  * Requires the `playwright` package on NODE_PATH (not committed).
  * On the mission board it calls the tester hook, which wins through the same
- * checkOutcome the screen uses, then the debrief is the real result screen.
+ * outcome check the screen uses, then the debrief is the real result screen.
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';

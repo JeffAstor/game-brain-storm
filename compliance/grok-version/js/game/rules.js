@@ -180,7 +180,7 @@ export function supportsFor(s, op, targetId) {
   return out;
 }
 
-/** Phase 1 helper: one step for any support, one step if watched, clamped to Low–High. Kept for m00. */
+/** One step for any support, one step if watched, clamped to Low–High. */
 export function effectiveRisk(risk, supports, watched = false) {
   let i = RISK_ORDER.indexOf(risk);
   if (i < 0) i = TUNING.risk.ladder.findIndex(r => r.id === risk);
@@ -197,8 +197,8 @@ export function chanceFor(s, rung) {
 }
 
 /**
- * Five-step ladder with the ±2 cap. Legacy Low/Moderate/High clamps still apply when the only
- * modifiers are support and a watching guard, so m00 rolls do not move.
+ * Five-step ladder with the ±2 cap. Low, moderate and high still clamp when the only
+ * modifiers are support and a watching guard.
  * Hidden Resolve returns a chance range; the roll itself uses the true tier.
  */
 export function assessRisk(s, op, opt, ent, { crossRole = false } = {}) {
@@ -311,7 +311,11 @@ export function requirementsMet(s, op, ent, req) {
   if (req.complianceAtLeast !== undefined && !(ent && ent.compliance >= req.complianceAtLeast)) return false;
   if (req.state && !(ent && ent.state === req.state)) return false;         // e.g. a door that is 'locked'
   if (req.holds && !(ent && ent.holds && ent.holds.length)) return false;   // a cabinet that still holds something
-  if (req.keyFor && !(ent && ent.keyFor && s.props[ent.keyFor] && s.props[ent.keyFor].state === 'locked')) return false;
+  if (req.keyFor) {
+    const doorId = ent && ent.keyFor;
+    const door = doorId && (s.props[doorId] || (s.mission.playLocations || []).flatMap(l => l.exits || []).find(e => e.id === doorId));
+    if (!(door && (door.state === 'locked' || door.locked))) return false;
+  }
   if (req.carrying && !itemsAtHand(s, op).some(i => req.carrying === true || i === req.carrying)) return false;
   if (req.targetRemoved && !(s.targets[req.targetRemoved] && s.targets[req.targetRemoved].removed)) return false;
   if (req.canSign && !(ent && (ent.condition || 'fit') === 'fit')) return false;
@@ -330,7 +334,11 @@ export function requirementsMet(s, op, ent, req) {
     const prop = Object.values(s.props).find(p => p.interact === req.adjacentPropInteract && isAdjacent(op, p));
     if (!prop) return false;
   }
-  const known = new Set(['flag', 'notFlag', 'complianceAtLeast', 'state', 'holds', 'keyFor', 'carrying', 'targetRemoved', 'canSign', 'target', 'leverage', 'dossier', 'beforeTurn', 'carryingAny', 'carryingAlso', 'targetAt', 'anyLocation', 'adjacentProp', 'adjacentPropInteract']);
+  if (req.prop) {
+    const prop = Object.values(s.props).find(p => (p.prop === req.prop || p.id === req.prop) && isAdjacent(op, p));
+    if (!prop) return false;
+  }
+  const known = new Set(['flag', 'notFlag', 'complianceAtLeast', 'state', 'holds', 'keyFor', 'carrying', 'targetRemoved', 'canSign', 'target', 'leverage', 'dossier', 'beforeTurn', 'carryingAny', 'carryingAlso', 'targetAt', 'anyLocation', 'adjacentProp', 'adjacentPropInteract', 'prop']);
   for (const k of Object.keys(req)) if (!known.has(k)) throw new Error('Unknown requires key: ' + k);
   return true;
 }
@@ -595,6 +603,7 @@ function resolveOne(s, op) {
     if (itemId) { s.items[itemId].altered = true; fx.filed = s.items[itemId].name; }
   }
   if (ok && res.setFlag) { s.flags[res.setFlag] = true; fx.flag = res.setFlag; }
+  if (ok) s.flags['option.' + opt.id] = true;
   if (ok && res.leverageOn && s.targets[res.leverageOn]) {
     const npc = s.targets[res.leverageOn];
     npc.leverage = (npc.leverage || 0) + (res.leverage || 1);
@@ -788,7 +797,13 @@ export function travelOperative(s, opId, exitId) {
   const loc = (s.mission.playLocations || []).find(l => l.id === op.location);
   const ex = loc && (loc.exits || []).find(e => e.id === exitId);
   if (!ex || ex.to === 'out' || ex.to === 'exit') return false;
-  if (ex.state === 'locked') return false;
+  if (ex.state === 'locked' || ex.locked) {
+    const ids = (ex.requires && ex.requires.anyOf) || [];
+    const open = ids.some(id => id === 'unlocked' ? s.flags.unlocked : s.flags['option.' + id]);
+    if (!open) return false;
+    ex.state = 'unlocked';
+    ex.locked = false;
+  }
   if (ex.closesAfterTurn && s.turn > ex.closesAfterTurn) return false;
   op.transit = ex.turns || 1;
   op.transitTo = ex.to;
@@ -803,7 +818,7 @@ export function travelOperative(s, opId, exitId) {
     }
     s.flags['link.' + ex.unlocks] = true;
   }
-  logLine(s, `${op.name} is in transit.`);
+  logLine(s, `${op.label || op.name || op.id} is in transit.`);
   return true;
 }
 
@@ -817,7 +832,7 @@ export function tickTransit(s) {
     op.c = op.transitCell[0];
     op.r = op.transitCell[1];
     op.transitTo = null;
-    logLine(s, `${op.name} arrives.`);
+    logLine(s, `${op.label || op.name || op.id} arrives.`);
   }
 }
 
