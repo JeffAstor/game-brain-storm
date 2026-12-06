@@ -7,7 +7,7 @@ mission is hard-coded in `js/`.
 ## index.json
 
 ```json
-{ "schema": 1, "optionsFile": "options.json", "missions": ["m00-test-notice.json"] }
+{ "schema": 1, "optionsFile": "options.json", "missions": ["m01-form-14b.json"] }
 ```
 
 `missions` is the ordered list shown on the Mission select screen.
