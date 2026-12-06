@@ -86,6 +86,21 @@
    "from": "lost_property",
    "to": "stationmaster_office",
    "turns": 1
+  },
+  {
+   "from": "lost_property",
+   "to": "concourse",
+   "turns": 1
+  },
+  {
+   "from": "platform2",
+   "to": "concourse",
+   "turns": 1
+  },
+  {
+   "from": "stationmaster_office",
+   "to": "lost_property",
+   "turns": 1
   }
  ]
 }

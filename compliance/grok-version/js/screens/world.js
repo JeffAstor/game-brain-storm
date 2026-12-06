@@ -6,7 +6,7 @@ import { heatEffects, heatLabel } from '../game/metrics.js';
 import * as C from '../game/campaign.js';
 import { Roster } from '../game/roster.js';
 
-const ROLE_ICON = { talker: 'assets/tokens/op-talker.png', paper: 'assets/tokens/op-paper.png', enforcer: 'assets/tokens/op-enforcer.png', scout: 'assets/tokens/op-scout.png' };
+const ROLE_ICON = { talker: 'assets/tokens/op-halloway.png', paper: 'assets/tokens/op-sarne.png', enforcer: 'assets/tokens/op-weil.png', scout: 'assets/tokens/op-tamm.png' };
 const faceOf = o => ICONS[o.id] || ROLE_ICON[o.role] || ROLE_ICON.paper;
 
 const POS = {

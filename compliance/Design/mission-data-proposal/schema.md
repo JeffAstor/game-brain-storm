@@ -184,6 +184,6 @@ Named hires still pick +1 slot or a second trait. Recruits (not these three) gai
 - `rosterIncludes:HAL` — Halloway is on the campaign roster, whether or not he is deployed (including Favour-out). Used by C1, the `ivo_copy` pick-up line, and the T8 clause "He thanks Halloway separately, for the second copies."
 If a condition cannot be tested, use the hook's fixed fallback (usually no line). Lines live in `narrative/missions-redesign-01.md` §9a.
 
-**No tutorial assignment.** Do not ship `m00-test-notice`. `ash_row_archive` is a location of m05. Keep the board art file `assets/img/map-m00-office.jpg` and point the location's `board.image` at it. The m04 dossier page one (T2) is a fixed Register 9-C line and reads no earlier-mission state.
+**No tutorial assignment.** Do not ship a tutorial mission. `ash_row_archive` is a location of m05. Its board art is `assets/maps/m05/ash_row_office.jpg`. The dossier page one (T2) is a fixed Register 9-C line and reads no earlier assignment.
 
 **`carbon_copy`** is in `options.available` for m01–m05.

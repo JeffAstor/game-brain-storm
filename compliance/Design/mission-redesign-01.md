@@ -35,7 +35,7 @@ The redesign keeps the three routes but **spreads them across 2–4 locations**.
 
 ### 1.1 What a mission is now
 - **A mission map** (the route picker) shows 2–4 **locations**. Each location is a site inside one district (Tenement Row, Dockside or Civic Centre).
-- **Each location is its own small board** (6×4 to 10×6), with its own NPCs, props and **its own Alert (0–5)**. Design 2.2 already says "one Alert meter per location"; this is the first time it matters.
+- **Each location is its own small board** (6×4 to 10×8), with its own NPCs, props and **its own Alert (0–5)**. Design 2.2 already says "one Alert meter per location"; this is the first time it matters. Warehouse 3 is the 8×7 painting.
 - **One per mission:** Public Order (from district Unrest), the PC budget, the turn limit and the win, partial and lose conditions. Heat stays on the campaign.
 
 ### 1.2 Moving between locations

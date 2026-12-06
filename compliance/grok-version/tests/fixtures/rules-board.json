@@ -393,7 +393,7 @@
     "talker": {
       "label": "Talker",
       "title": "Senior Liaison",
-      "portrait": "assets/tokens/op-talker.png",
+      "portrait": "assets/tokens/op-halloway.png",
       "zoom": 1,
       "figure": "assets/figures/talker.jpg",
       "description": "The face of the operation. Persuades, offers and reassures until the signature appears."
@@ -401,7 +401,7 @@
     "paper": {
       "label": "Paper",
       "title": "Records Officer",
-      "portrait": "assets/tokens/op-paper.png",
+      "portrait": "assets/tokens/op-sarne.png",
       "zoom": 1,
       "figure": "assets/figures/paper.jpg",
       "description": "Creates, copies and countersigns. Makes a Talker harder to refuse and turns success into PC."
@@ -409,7 +409,7 @@
     "enforcer": {
       "label": "Enforcer",
       "title": "Compliance Specialist",
-      "portrait": "assets/tokens/op-enforcer.png",
+      "portrait": "assets/tokens/op-kessler.png",
       "zoom": 1,
       "figure": "assets/figures/enforcer.jpg",
       "description": "Physical presence, phrased procedurally. Standing next to a Talker adds an intimidation modifier."
@@ -417,7 +417,7 @@
     "scout": {
       "label": "Scout",
       "title": "Field Observer",
-      "portrait": "assets/tokens/op-scout.png",
+      "portrait": "assets/tokens/op-fennick.png",
       "zoom": 1,
       "figure": "assets/figures/scout.jpg",
       "description": "Sees first and further. Observes without adjacency so the others act at lower risk."

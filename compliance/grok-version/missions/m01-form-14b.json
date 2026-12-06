@@ -702,7 +702,7 @@
   }
  ],
  "mapView": {
-  "image": "assets/maps/m01/district-map.jpg",
+  "image": "assets/map/map-mission-m01-tenement-row-920.png",
   "nodes": {
    "housing_office": [
     0.25,

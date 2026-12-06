@@ -115,6 +115,36 @@
    "from": "warehouse3",
    "to": "quay",
    "turns": 1
+  },
+  {
+   "from": "registry",
+   "to": "the_tally",
+   "turns": 1
+  },
+  {
+   "from": "warehouse3",
+   "to": "the_tally",
+   "turns": 1
+  },
+  {
+   "from": "warehouse3",
+   "to": "the_tally",
+   "turns": 2
+  },
+  {
+   "from": "quay",
+   "to": "the_tally",
+   "turns": 1
+  },
+  {
+   "from": "quay",
+   "to": "warehouse3",
+   "turns": 1
+  },
+  {
+   "from": "quay",
+   "to": "registry",
+   "turns": 1
   }
  ]
 }

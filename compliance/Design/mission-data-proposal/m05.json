@@ -522,7 +522,7 @@
     "walls": "perimeter",
     "tileset": "ash_row_archive",
     "image": "assets/maps/{mission}/ash_row_archive.jpg",
-    "note": "Cabinets north, Ivo's cleared desk centre, duty clerk at the door. Board art reuses the existing archive asset at assets/img/map-m00-office.jpg (keep that file; it is the ash_row_archive board, not a shippable assignment).",
+    "note": "Cabinets north, Ivo's cleared desk centre, duty clerk at the door. Board art is assets/maps/m05/ash_row_office.jpg.",
     "blocked": []
    },
    "alert": {

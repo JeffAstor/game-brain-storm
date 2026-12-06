@@ -162,7 +162,7 @@
     "talker": { "label": "Talker", "title": "Liaison Officer", "portrait": "assets/tokens/op-halloway.png", "zoom": 1, "figure": "assets/tokens/op-halloway.png", "description": "Dorian Halloway." },
     "enforcer": { "label": "Enforcer", "title": "Senior Visiting Officer", "portrait": "assets/tokens/op-kessler.png", "zoom": 1, "figure": "assets/tokens/op-kessler.png", "description": "Matthias Kessler." },
     "scout": { "label": "Scout", "title": "Records Photographer", "portrait": "assets/tokens/op-fennick.png", "zoom": 1, "figure": "assets/tokens/op-fennick.png", "description": "Livia Fennick." },
-    "paper": { "label": "Paper", "title": "Clerk", "portrait": "assets/tokens/op-paper.png", "zoom": 1, "figure": "assets/figures/paper.jpg", "description": "Irena Solt is not on this concourse." }
+    "paper": { "label": "Paper", "title": "Clerk", "portrait": "assets/tokens/op-sarne.png", "zoom": 1, "figure": "assets/figures/paper.jpg", "description": "Irena Solt is not on this concourse." }
   },
   "targets": [
     { "id": "clerk", "kind": "clerk", "name": "Lost Property clerk", "tag": "LPC", "portrait": "assets/tokens/npc-lost-property-clerk.png", "filePortrait": "assets/portraits/npc-lost-property-clerk-portrait.png", "cell": [1, 1], "known": true, "compliance": { "start": 55 }, "resolve": "L", "tags": ["Transit", "Gossip"] },

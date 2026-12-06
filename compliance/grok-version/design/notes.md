@@ -30,7 +30,7 @@ This file records how Phase 0 maps to it and which choices are placeholders.
 | File | Source |
 |---|---|
 | `assets/img/title-bg.jpg` | Generated (dark top-down 1980s city under fog), 1600x900. |
-| `assets/img/map-m00.jpg` | Removed. It was the unused tutorial board and nothing live referenced it. |
+| Tutorial board image | Removed. It was unused and nothing live referenced it. |
 | `assets/img/*-token.jpg` | Copied from `../assets/shared/`, downscaled to 256 px. |
 | `assets/img/fog.jpg` | Copied from `../assets/shared/fog-overlay.jpg`, downscaled to 640 px. |
 | `vendor/bootstrap/*` | Bootstrap 5.3.3 (MIT) from jsDelivr. |
@@ -53,8 +53,8 @@ This file records how Phase 0 maps to it and which choices are placeholders.
 
 Decisions / placeholders:
 
-* m00 pool = all four roles (A1 Talker, B2 Scout, C3 Paper, D4 Enforcer), squad of 2, **Talker required**. Simulation (1000 seeds, simple bot) showed squads without a Talker cannot win m00: only one operative reaches the clerk per turn and non-Talker options add too little compliance. With a Talker: A1+B2 ~70%, A1+C3 ~81%, A1+D4 ~81%. Set `squad.required` to `[]` to allow any pair.
-* All 16 signature options are listed per role; options that cannot be used in m00 (no lock, no organiser, etc.) are shown greyed with *Not usable in this mission*. `e_cite` is overridden to also work on the clerk, and `p_log` on the clerk, so Paper and Enforcer have something to do in m00. Lethal force (`e_lethal`) is not offered.
+* The tutorial pool was all four roles (A1 Talker, B2 Scout, C3 Paper, D4 Enforcer), squad of 2, **Talker required**. Simulation (1000 seeds, simple bot) showed squads without a Talker cannot win that assignment: only one operative reaches the clerk per turn and non-Talker options add too little compliance. With a Talker: A1+B2 ~70%, A1+C3 ~81%, A1+D4 ~81%. Set `squad.required` to `[]` to allow any pair.
+* All 16 signature options are listed per role; options that cannot be used in the tutorial (no lock, no organiser, etc.) are shown greyed with *Not usable in this mission*. `e_cite` is overridden to also work on the clerk, and `p_log` on the clerk, so Paper and Enforcer have something to do there. Lethal force (`e_lethal`) is not offered.
 * Pop-up hold time is 1.8 s per card (`HOLD_MS` in `resolutionPopup.js`); click / Enter / Space / Esc skips. The stamp animation is 500 ms (starts 200 ms after the card). The Mission Log still records everything.
 * Selection cards show the existing portrait over a silhouette labelled *Placeholder art · concept awaiting approval* until `roles.<role>.figure` is set.
 
@@ -76,8 +76,8 @@ Decisions / placeholders:
 | Win routes: `anyOf` / `allOf` / `flag` / `targetRemoved` / `propState` / `itemCarried`; result shows the route | `rules.js` (`conditionMet`, `checkOutcome`), `result.js` |
 | New options: ask for the key, amend register, force door, transmit order, pick lock, search, read notice | `missions/options.json` |
 | Routes card in sidebar, route hints on briefing, Key to / Helps chips on selection cards | `sidebar.js` (`renderRoutes`), `briefing.js`, `squad.js`; mission `briefing.routes` |
-| Tutorial assignment | Not shipped. `map-m00.jpg` and `map-m00-office.jpg` are not in the live tree. |
-| Balance simulation | `tools/simulate.mjs`, results `design/sim-m00.txt` |
+| Tutorial assignment | Not shipped. The old tutorial board images are not in the live tree. |
+| Balance simulation | `tools/simulate.mjs`. The tutorial results file was removed with the tutorial. |
 | Tooltip fade disabled (Bootstrap threw when a tip was disposed mid-fade) | `js/ui/tooltips.js` |
 
 Decisions / placeholders:
@@ -91,5 +91,5 @@ Decisions / placeholders:
 ## Testing (Phase 1.1)
 
 * `node tests/rules.test.mjs` — 45 tests: data and registry, art files, doors and sight, props as targets, cabinet / carry / amend, documentation and pressure wins, roster intel, guard watch, void and refund, opposition behaviours, any-of / all-of, routes card steps, glossary coverage, trace replay, balance (150 games).
-* `node tools/simulate.mjs 1000` — table in `design/sim-m00.txt`.
+* `node tools/simulate.mjs 1000` — the tutorial results table was removed with the tutorial.
 * Headless Chrome: one full game per route, replayed through the UI from simulator traces (seeds 2 / 1 / 2), screenshots `p11-*.png`; no console errors.

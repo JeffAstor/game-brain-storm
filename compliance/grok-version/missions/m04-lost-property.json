@@ -637,7 +637,7 @@
   }
  ],
  "mapView": {
-  "image": "assets/maps/m04/station-map.jpg",
+  "image": "assets/map/map-mission-m04-central-station-920.png",
   "nodes": {
    "concourse": [
     0.45,

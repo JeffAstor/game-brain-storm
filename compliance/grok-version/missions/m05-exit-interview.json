@@ -567,7 +567,7 @@
     "rows": 5,
     "walls": "perimeter",
     "tileset": "ash_row_archive",
-    "image": "assets/maps/{mission}/ash_row_archive.jpg",
+    "image": "assets/maps/m05/ash_row_office.jpg",
     "note": "Cabinets north, Ivo's cleared desk centre, duty clerk at the door. Board art is assets/maps/m05/ash_row_archive.jpg.",
     "blocked": []
    },
@@ -648,7 +648,7 @@
   }
  ],
  "mapView": {
-  "image": "assets/maps/m05/civic-map.jpg",
+  "image": "assets/map/map-mission-m05-civic-centre-920.png",
   "nodes": {
    "function_room": [
     0.6,

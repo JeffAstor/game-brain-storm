@@ -72,6 +72,21 @@
    "from": "block7_stairwell",
    "to": "bread_line",
    "turns": 1
+  },
+  {
+   "from": "block7_stairwell",
+   "to": "housing_office",
+   "turns": 1
+  },
+  {
+   "from": "bread_line",
+   "to": "housing_office",
+   "turns": 1
+  },
+  {
+   "from": "bread_line",
+   "to": "block7_stairwell",
+   "turns": 1
   }
  ]
 }

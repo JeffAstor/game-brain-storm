@@ -8,7 +8,7 @@ Drafts only. Nothing was written to `grok-version/assets/`. No filename clashes 
 - Art list in the doc: tiles (concourse, platforms), props (ticket barrier, departures board, briefcase), portraits (journalist, stationmaster, transport police), event card frames (Minor/Major double-sided, Crisis), Committee of Inquiry crisis art, card backs for the Transit and City decks.
 - Also needed by the script and win routes: Suspicious Package / Station Lockdown (double-sided) art, a forged claim ticket and Register 9-C (Documentation route), the clerk (portrait + token) and a crowd token.
 - No icons or world-map pieces are named for m04, so none were made.
-- No m04 level data exists in `grok-version/` yet (only m00 missions), so the layout in `preview_layout.png` is my proposal.
+- No m04 level data exists in `grok-version/` yet (only the tutorial mission), so the layout in `preview_layout.png` is my proposal.
 
 ## Conventions followed
 Portraits 720x960; tokens 256 with cream ring (1024 masters in work/); props 192; tiles at 128 per cell; 3/4 pieces bottom-aligned and at most 161 px tall (33 px overhang); card art 440x330; card backs/frames 500x700. No baked-in text in generated art, only the fictional red star in a gear. Frames carry printed words only where the m02 action frames already do.

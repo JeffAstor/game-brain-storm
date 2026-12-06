@@ -109,6 +109,26 @@
    "from": "bar_cloakroom",
    "to": "back_alley",
    "turns": 1
+  },
+  {
+   "from": "bar_cloakroom",
+   "to": "function_room",
+   "turns": 1
+  },
+  {
+   "from": "back_alley",
+   "to": "function_room",
+   "turns": 1
+  },
+  {
+   "from": "back_alley",
+   "to": "bar_cloakroom",
+   "turns": 1
+  },
+  {
+   "from": "ash_row_archive",
+   "to": "function_room",
+   "turns": 2
   }
  ]
 }

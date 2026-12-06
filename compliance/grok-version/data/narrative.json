@@ -212,6 +212,12 @@
          "log": "Draskovic returns from lunch. The pen is back on the desk."
         }
        ]
+      },
+      {
+       "id": "ho_guard",
+       "lines": {
+        "intro": "The rota says I am here. The rota is correct."
+       }
       }
      ]
     },
@@ -410,6 +416,12 @@
       {
        "id": "vey",
        "lines": {}
+      },
+      {
+       "id": "watchman",
+       "lines": {
+        "intro": "The floor is watched. So are you."
+       }
       }
      ]
     },
@@ -624,6 +636,12 @@
        "lines": {
         "intro": "We move them. We don't open them."
        }
+      },
+      {
+       "id": "wh_guard",
+       "lines": {
+        "intro": "The yard gate is shut. It stays shut."
+       }
       }
      ]
     },
@@ -744,6 +762,12 @@
        "lines": {
         "recognisesWEL": "Weil. Still carrying people's luggage?",
         "welReply": "Only theirs."
+       }
+      },
+      {
+       "id": "crowd",
+       "lines": {
+        "intro": "The concourse fills. Nobody is going anywhere quickly."
        }
       }
      ]
@@ -1081,6 +1105,14 @@
       "text": "Another toast. The guests drift toward the cake."
      },
      {
+      "id": "blank1",
+      "text": "A clock is corrected to agree with the others."
+     },
+     {
+      "id": "blank2",
+      "text": "A telephone rings in another office."
+     },
+     {
       "id": "unanswered",
       "text": "Unanswered Questions. A guest asks after Petra Lind. Nobody answers."
      },
@@ -1280,11 +1312,11 @@
   {
    "id": "T2",
    "mission": "m04-lost-property",
-   "where": "script.read, page one (replaces the m00 line; m00 is removed)",
+   "where": "script.read, page one",
    "chosenBy": [],
    "text": "Page one. Register 9-C, Ash Row. Kept by I. Marek. Requesting officer: none was required.",
    "fallback": "Page one. Register 9-C, Ash Row. Kept by I. Marek. Requesting officer: none was required.",
-   "note": "Fixed text, no state. Replaces BGD's 'Test assignment, Ash Row. Entered.', which depended on the removed m00."
+   "note": "Fixed text, no state. Page one does not read an earlier assignment."
   },
   {
    "id": "T3",

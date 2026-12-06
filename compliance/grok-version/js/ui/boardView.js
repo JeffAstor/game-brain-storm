@@ -23,7 +23,7 @@ const EDGE_ART = {
   'door-v': ['assets/tiles/tile_wall_low_door_v_open_west.png', 139, 158, 30],
 };
 
-/** Low raised walls, centre line on the cell edge. Draft art. m00–m03 have no edges. */
+/** Low raised walls, centre line on the cell edge. */
 function drawEdges(board, map) {
   const edges = map.edges || [];
   if (!edges.length) return;

@@ -63,9 +63,8 @@ export function runNarrativeTests(t) {
     assert.equal(hookById('T2').text.includes('Register 9-C'), true);
     const m05 = read('missions/m05-exit-interview.json');
     const archive = m05.locations.find(l => l.id === 'ash_row_archive');
-    assert.equal(archive.board.image, 'assets/maps/{mission}/ash_row_archive.jpg');
-    assert.equal(archive.board.image.includes('m00'), false);
-    assert.equal(existsSync(new URL('../assets/maps/m05/ash_row_archive.jpg', import.meta.url)), true);
+    assert.equal(archive.board.image, 'assets/maps/m05/ash_row_office.jpg');
+    assert.equal(existsSync(new URL('../assets/maps/m05/ash_row_office.jpg', import.meta.url)), true);
     assert.equal(archive.props.some(p => p.id === 'ivo_desk' && p.prop === 'desk_office'), true);
     assert.equal(archive.props.some(p => p.prop === 'filing_cabinet'), true);
   });

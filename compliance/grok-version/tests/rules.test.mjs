@@ -416,7 +416,7 @@ t('fog: visible cells are explored and remembered', () => {
 
 /* ------------------------------------------------------------- squad */
 
-t('squad: pool has all four roles; m00 takes 2 and requires no particular role', () => {
+t('squad: pool has all four roles; the fixture takes 2 and requires no particular role', () => {
   assert.deepEqual(base.squad.pool.map(p => p.role).sort(), ['enforcer', 'paper', 'scout', 'talker']);
   assert.equal(base.squad.size, 2);
   assert.deepEqual(base.squad.required, []);
@@ -567,8 +567,8 @@ t('the shipped list is m01–m05 and the simulator default is m01', () => {
   assert.equal(m01.campaign.deskOrder, true);
   assert.equal(m01.campaign.directed, undefined);
   const archive = load('m05-exit-interview.json').locations.find(l => l.id === 'ash_row_archive');
-  assert.equal(archive.board.image, 'assets/maps/{mission}/ash_row_archive.jpg');
-  assert.equal(existsSync(new URL('assets/maps/m05/ash_row_archive.jpg', root)), true);
+  assert.equal(archive.board.image, 'assets/maps/m05/ash_row_office.jpg');
+  assert.equal(existsSync(new URL('assets/maps/m05/ash_row_office.jpg', root)), true);
 });
 
 /* ------------------------------------------------------------- phase 2 tuning, heat, wages, off-role */

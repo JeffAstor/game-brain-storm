@@ -22,7 +22,7 @@ export function tokenFor(id) {
   return stem ? 'assets/tokens/' + stem + '.png' : null;
 }
 
-const HAS_PORTRAIT = new Set(['op-sarne', 'op-tamm', 'op-weil', 'op-solt', 'op-voss']);
+const HAS_PORTRAIT = new Set(['op-halloway', 'op-kessler', 'op-fennick', 'op-sarne', 'op-solt', 'op-tamm', 'op-voss', 'op-weil']);
 
 export function portraitFor(id) {
   const stem = STEM[id];

@@ -1948,7 +1948,7 @@ A plain run that wins every mission never needs the loan or a Directed assignmen
 - **m03:** Crate 17 holds m01's completed Form 14-B.
 - **m04:** Ostrova has been transferred to Lost Property, with her start set by m01. The dossier lists every box.
 - **m05:** Fennick's m04 photograph is Leverage on Lenz. Consequence cards seed the deck. Old Debts applies, and Ash Row reuses the m00 board.
-  > **Superseded (6 Dec 2026):** the Test Notice assignment does not ship. Ash Row is a location of m05. Keep the existing archive board art (`assets/img/map-m00-office.jpg`) for that location. The photograph is a campaign flag and applies in m05 whether or not Fennick deploys.
+  > **Superseded (6 Dec 2026):** the tutorial assignment does not ship. Ash Row is a location of the last mission. Its board art is `assets/maps/m05/ash_row_office.jpg`. The photograph is a campaign flag and applies on that mission whether or not Fennick deploys.
 
 **Missions:**
 

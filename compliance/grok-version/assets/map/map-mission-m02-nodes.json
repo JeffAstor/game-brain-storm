@@ -96,6 +96,31 @@
    "from": "canteen",
    "to": "locker_room",
    "turns": 1
+  },
+  {
+   "from": "canteen",
+   "to": "loom_floor",
+   "turns": 1
+  },
+  {
+   "from": "kitchen",
+   "to": "loom_floor",
+   "turns": 1
+  },
+  {
+   "from": "kitchen",
+   "to": "canteen",
+   "turns": 1
+  },
+  {
+   "from": "locker_room",
+   "to": "loom_floor",
+   "turns": 1
+  },
+  {
+   "from": "locker_room",
+   "to": "canteen",
+   "turns": 1
   }
  ]
 }

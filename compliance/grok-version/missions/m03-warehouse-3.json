@@ -864,7 +864,7 @@
   }
  ],
  "mapView": {
-  "image": "assets/maps/m03/dockside-map.jpg",
+  "image": "assets/map/map-mission-m03-dockside-920.png",
   "nodes": {
    "the_tally": [
     0.2,
