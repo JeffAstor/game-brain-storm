@@ -11,6 +11,7 @@ import { roleOptions } from '../game/optionInfo.js';
 import * as SQ from '../game/squad.js';
 import { TUNING } from '../data/tuning.js';
 import { deployBudget, wageFor, suggestedBudget, refusalFor, applyRefusalOverride, heatEffects, assessDeploy, knownCardsPc } from '../game/metrics.js';
+import { officerLine, displayCode } from '../game/narrative.js';
 
 const RISK = { low: 'Low', moderate: 'Moderate', high: 'High' };
 const coord = ([c, r]) => String.fromCharCode(65 + c) + (r + 1);
@@ -50,9 +51,10 @@ export function mount(root, ctx, { missionId, squad: initial }) {
       : `<div class="fig-ph"><img src="${esc(role.portrait)}" alt="" style="transform:scale(${role.zoom || 1})"><span class="fig-label">Portrait pending.</span></div>`;
     const req = (sq.required || []).includes(p.role) ? `<span class="meta-chip diff"${tipAttr('squad.required')}>Required</span>` : '';
     return `<article class="opcard" data-id="${p.id}" style="--c:${p.color}">
-      <div class="fig">${figure}<span class="fig-id">${p.id}</span></div>
+      <div class="fig">${figure}<span class="fig-id">${esc(p.code || displayCode(p.id))}</span></div>
       <div class="opc-body">
-        <div class="opc-head"><div><span class="eyebrow">${esc(role.title || '')}</span><h3>${esc(role.label)}</h3><small>${p.id} &bull; ${esc(p.label)}</small></div>${req}</div>
+        <div class="opc-head"><div><span class="eyebrow">${esc(role.title || '')}</span><h3>${esc(role.label)}</h3><small>${esc(p.code || displayCode(p.id))} &bull; ${esc(p.label)}</small></div>${req}</div>
+        ${officerLine(p.id, 'assign') ? `<p class="opc-desc">${esc(officerLine(p.id, 'assign'))}</p>` : ''}
         <p class="opc-desc">${esc(role.description || '')}</p>
         ${routeChips ? `<div class="opc-routes">${routeChips}</div>` : ''}
         <div class="opc-stats"><span${tipAttr('mp')}><small>MP</small><b>${p.mp}</b></span><span${tipAttr('vision')}><small>Vision</small><b>${p.vision}</b></span><span${tipAttr('role')}><small>Actions</small><b>${acts.length}</b></span></div>

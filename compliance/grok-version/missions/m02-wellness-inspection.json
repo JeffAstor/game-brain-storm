@@ -78,7 +78,9 @@
   "speechGiven": false,
   "speechPostponed": false,
   "notesRead": false,
-  "thanked": false
+  "thanked": false,
+  "poisonUsed": false,
+  "m02.poisonUsed": false
  },
  "locations": [
   {
@@ -721,6 +723,12 @@
    "log": "[NWB] The soup is served."
   },
   {
+   "id": "poison_used",
+   "when": { "optionSucceeded": "e_poison" },
+   "setFlag": "poisonUsed",
+   "log": "The tonic is in the soup."
+  },
+  {
    "id": "tannoy",
    "turn": 3,
    "allLocations": true,
@@ -844,6 +852,7 @@
     "when": {
      "poisonUsed": true
     },
+    "flag": "m02.poisonUsed",
     "consequence": "ward",
     "alsoSeedsM05": "unanswered"
    },

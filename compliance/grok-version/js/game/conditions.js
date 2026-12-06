@@ -28,8 +28,18 @@ export function whenMet(state, when) {
   if (when.optionSucceeded) return !!(state.succeeded && state.succeeded[when.optionSucceeded]);
   if (when.route) return state.route === when.route && (!when.flag || (state.flags && state.flags[when.flag]));
   if (when.outcome) return state.outcome === when.outcome;
-  if (when.poisonUsed) return !!state.poisonUsed;
-  return false;
+  if (when.poisonUsed) return !!(state.poisonUsed || (state.flags && state.flags.poisonUsed));
+  if (when.deployed) return (state.deployed || []).includes(when.deployed);
+  if (when.propRead) return !!state.propRead;
+  const known = new Set(['anyOf', 'allOf', 'observed', 'failedActionAt', 'flag', 'itemPicked', 'copied', 'copiedBy', 'item', 'targetAt', 'targetRemoved', 'targetQuiet', 'operativeOnProp', 'optionSucceeded', 'route', 'outcome', 'poisonUsed', 'deployed', 'propRead']);
+  const rest = Object.keys(when).filter(k => !known.has(k));
+  if (!rest.length) return false;
+  const flags = state.flags || {};
+  return rest.every(k => {
+    const v = when[k];
+    const got = flags[k];
+    return typeof v === 'boolean' ? !!got === v : got === v;
+  });
 }
 
 function siteAverage(state, location) {

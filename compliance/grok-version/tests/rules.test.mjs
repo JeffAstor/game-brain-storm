@@ -15,6 +15,7 @@ import { eventsSpareTheLastRoute } from '../js/game/events.js';
 import { createCampaign, createLadder, bindForced, dailyIncome, closeDay, travel, attendSite, lieLow, sickLeave, applyMissionResult, isDirected, patrolDistrict, currentSite, tally } from '../js/game/campaign.js';
 import { asPlayable } from '../js/game/mission.js';
 import { runRedesignTests } from './redesign.test.mjs';
+import { runNarrativeTests } from './narrative.test.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = f => JSON.parse(readFileSync(new URL(f, root)));
@@ -886,5 +887,6 @@ t('chapter tally uses the quota and the Heat band separately', () => {
 });
 
 runRedesignTests(t);
+runNarrativeTests(t);
 
 console.log(`\n${n} tests passed`);

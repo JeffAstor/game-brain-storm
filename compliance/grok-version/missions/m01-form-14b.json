@@ -779,6 +779,7 @@
      "flag": "everyFlat"
     },
     "seedProtest": "heating",
+    "flag": "protest.heating",
     "district": "tenement",
     "note": "212 signatures prove Block 7 is occupied; the Heating Schedule Query is drawn on day 2."
    }

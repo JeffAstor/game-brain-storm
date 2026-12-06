@@ -5,23 +5,24 @@
 import campaignDef from '../../data/campaign.json' with { type: 'json' };
 import { TUNING } from '../data/tuning.js';
 import { refusalFor } from './metrics.js';
+import { presentOperative } from './narrative.js';
 
 const HIRED = { HAL: 'halloway', KES: 'kessler', FEN: 'fennick', SOL: 'solt', VOS: 'voss' };
 
 export function blankOperative(row) {
   if (row.hired) {
     const t = TUNING.roster[row.hired];
-    return {
+    return presentOperative({
       id: row.id, hired: row.hired, name: t.name, role: t.role, rank: row.rank || 0,
       core: !!row.core, standard: false, missionsCompleted: 0, condition: 'fit',
       available: true, recorded: [], lent: false,
-    };
+    });
   }
-  return {
+  return presentOperative({
     id: row.id, hired: null, name: row.name || row.id, role: row.role, rank: row.rank || 0,
     core: !!row.core, standard: true, missionsCompleted: 0, condition: 'fit',
     available: true, recorded: [], lent: false, wage: TUNING.wages.standard,
-  };
+  });
 }
 
 export class Roster {

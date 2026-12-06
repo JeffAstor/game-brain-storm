@@ -3,7 +3,21 @@ import { LOGO_SVG } from '../ui/icons.js';
 import { esc, qs } from '../ui/dom.js';
 import { tipAttr } from '../ui/tooltips.js';
 import { debriefWallet, classifyOutcome } from '../game/metrics.js';
+import { officerLine, displayCode } from '../game/narrative.js';
 import { applyMissionResult, closeDay } from '../game/campaign.js';
+
+function rosterRows(state) {
+  const kind = (state.debrief && state.debrief.outcome) || (state.outcome && state.outcome.result);
+  const lineKind = kind === 'failure' || kind === 'lose' ? 'failure' : 'success';
+  const rows = (state.opOrder || []).map(id => {
+    const op = state.ops && state.ops[id];
+    const line = officerLine(id, lineKind);
+    const hurt = op && op.condition === 'hurt';
+    if (!line && !hurt) return '';
+    return `<li><b>${esc(displayCode(id))}</b> ${esc((hurt ? 'Hurt. ' : '') + line)}</li>`;
+  }).filter(Boolean);
+  return rows.length ? `<ul class="w-log">${rows.join('')}</ul>` : '';
+}
 
 export function mount(root, ctx, { missionId, state, squad }) {
   const m = ctx.missions.find(x => x.id === missionId), o = state.outcome, win = o.result === 'win';
@@ -69,6 +83,7 @@ export function mount(root, ctx, { missionId, state, squad }) {
       <div${tipAttr('compliance')}><small>${esc(t1[0] ? t1[0].name.split(',')[0] : 'Target')} compliance</small><b>${t1[0] ? t1[0].compliance : 0}%</b></div>
     </div>
     ${state.debrief ? `<p class="reason">Wallet now ${state.debrief.wallet} PC.${state.debrief.refundedPenalties ? ' Penalty PC was returned.' : ' Penalty PC stays spent.'}${state.debrief.payout ? ' Route payout applied.' : ''}${state.debrief.fee ? ' Directorate fee ' + state.debrief.fee + ' PC.' : ''}</p>` : ''}
+    ${rosterRows(state)}
     ${state.carryPreview ? `<ul class="w-log">${state.carryPreview.lines.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
     <div class="actions">${nextId ? '<button class="btn-main" id="btnNext" type="button">Next assignment</button>' : ''}${campaignMode ? '' : '<button class="btn-main" id="btnRetry" type="button">Retry</button>'}${fromWorld ? '<button class="btn-plain" id="btnMap" type="button">Return to map</button>' : ''}${m.squad ? '<button class="btn-plain" id="btnSquad" type="button">Change squad</button>' : ''}<button class="btn-plain" id="btnTitle" type="button">Return to title</button></div>
     <div class="eyebrow mt-3" style="color:var(--dim)"><span${tipAttr('seed')}>Seed ${state.seed}</span> &middot; Squad ${state.opOrder.join(' + ')}</div>

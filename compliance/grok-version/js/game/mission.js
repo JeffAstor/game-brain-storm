@@ -188,7 +188,7 @@ export function asPlayable(mission) {
   const loc = mission.locations.find(l => l.id === startId) || mission.locations[0];
   const roster = rosterAt(mission.id, 'SOL');
   const pool = roster.deployable(mission).pool.map(op => ({
-    id: op.id, role: op.role, label: op.name, hired: op.hired || undefined,
+    id: op.id, role: op.role, label: op.name, hired: op.hired || undefined, code: op.code, lines: op.lines,
     mp: 4, vision: 4, color: COLOR[op.role] || '#888',
   }));
   const blocked = new Set((loc.board.blocked || []).map(([c, r]) => c + ',' + r));
@@ -239,6 +239,57 @@ export function asPlayable(mission) {
     location: loc.id,
     playLocations: mission.locations,
   };
+}
+
+const WHEN_KNOWN = new Set(['anyOf', 'allOf', 'observed', 'failedActionAt', 'flag', 'itemPicked', 'copied', 'copiedBy', 'item', 'targetAt', 'targetRemoved', 'targetQuiet', 'operativeOnProp', 'optionSucceeded', 'route', 'outcome', 'poisonUsed', 'deployed', 'propRead', 'value', 'type', 'text']);
+
+function readWhen(when, reads) {
+  if (!when || typeof when !== 'object') return;
+  if (Array.isArray(when)) { when.forEach(w => readWhen(w, reads)); return; }
+  if (when.anyOf) when.anyOf.forEach(w => readWhen(w, reads));
+  if (when.allOf) when.allOf.forEach(w => readWhen(w, reads));
+  if (typeof when.flag === 'string') reads.add(when.flag);
+}
+
+/** Every flag a mission reads must be declared and written somewhere in the campaign. */
+export function auditFlags(missions, catalog, engineWrites = ['prefiled', 'refusalOverrideUsed']) {
+  const writes = new Set(engineWrites);
+  const declares = new Set(engineWrites);
+  const reads = new Set();
+  const cards = new Set();
+  for (const m of missions) {
+    for (const name of Object.keys(m.flags || {})) declares.add(name);
+    for (const id of (m.options && m.options.available) || []) cards.add(id);
+    for (const name of (m.campaign && m.campaign.reads) || []) reads.add(name);
+    const walk = (node) => {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node.setFlag === 'string') writes.add(node.setFlag);
+      if (typeof node.setsFlag === 'string') writes.add(node.setsFlag);
+      if (node.consequence) writes.add('consequences');
+      if (node.startFrom) Object.keys(node.startFrom).forEach(k => reads.add(k));
+      if (node.type === 'flag' && node.flag) reads.add(node.flag);
+      if (node.when) readWhen(node.when, reads);
+      if (node.unless) readWhen(node.unless, reads);
+      for (const [k, v] of Object.entries(node)) {
+        if (k === 'writes' && Array.isArray(v)) {
+          v.forEach(w => { if (w && w.flag) writes.add(w.flag); if (w && w.when) readWhen(w.when, reads); });
+        } else if (k !== 'flags') walk(v);
+      }
+    };
+    walk(m);
+  }
+  for (const card of (catalog && catalog.options) || []) {
+    if (!cards.has(card.id)) continue;
+    const flag = card.ok && card.ok.setFlag;
+    if (flag) writes.add(flag);
+  }
+  const errors = [];
+  for (const name of reads) {
+    if (!declares.has(name) && !writes.has(name)) errors.push('undeclared ' + name);
+    if (!writes.has(name)) errors.push('never written ' + name);
+  }
+  return errors;
 }
 
 export { conditionMet, classify };

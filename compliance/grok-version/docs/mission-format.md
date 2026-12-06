@@ -28,7 +28,19 @@ Decisions on the proposal's format questions:
 6. New props are in `data/props.json`. `p_forge` and `as_minuted` are in `missions/options.json`.
 7. Each location has its own Alert. Only guards at the current location act in Opposition.
 
-Numbers that the proposal repeats (wallet 20, cap 30, fees, loan, recruit fee 2, cap 7, ranks at 3 and 5, Heat 7 / 8) live in `js/data/tuning.js`. The campaign file lists who joins and when. m00 is not on the ladder. Its dossier line is `tuning.text.m00Page`: "Test assignment, Ash Row. Entered."
+Numbers that the proposal repeats (wallet 20, cap 30, fees, loan, recruit fee 2, cap 7, ranks at 3 and 5, Heat 7 / 8) live in `js/data/tuning.js`. The campaign file lists who joins and when. m00 is not on the ladder. Its dossier line is the narrative hook T2.
+
+## Narrative
+
+Prose is not in the mission files. `data/narrative.json` is the only copy. The engine joins it by id at load (`js/game/narrative.js`). No mission, location or roster id was renamed for the text.
+
+| Roster id | Display code | Name |
+|---|---|---|
+| `STD-P` | SAR | Edith Sarne |
+| `STD-S` | TAM | Josef Tamm |
+| `STD-E` | WEL | Konrad Weil |
+
+The id stays `STD-P`. The code is display only. `lines.assign` is the Choose Squad line. `lines.success` and `lines.failure` are the debrief lines. A text hook is a condition, a line, and a fallback, evaluated by `conditions.js`. Hook T11 (the m04 sergeant and Weil) has a null fallback, so the line is omitted when Weil is not deployed.
 
 One engine reads this data. Nothing in the engine may branch on a mission id. Adding a mission means adding a mission file and a row in `data/campaign.json` `order`.
 

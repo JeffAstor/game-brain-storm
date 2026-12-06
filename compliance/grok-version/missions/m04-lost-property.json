@@ -98,9 +98,10 @@
  },
  "flags": {
   "dossierFiled": false,
-  "dossierRead": false,
+  "m04.dossierRead": false,
   "neverReceived": false,
-  "claimPresented": false
+  "claimPresented": false,
+  "prefiled": false
  },
  "locations": [
   {
@@ -770,7 +771,7 @@
      }
     ]
    },
-   "setFlag": "dossierRead",
+   "setFlag": "m04.dossierRead",
    "log": "[NWB] TWIST: Quarterly File, Field Section: Officer Initiative. Handed in by: I. Marek, Ash Row. [text hook: entries per carry flag]"
   },
   {
@@ -779,6 +780,7 @@
     "copiedBy": "FEN",
     "item": "dossier"
    },
+   "setFlag": "leverage.photographLenz",
    "leverageCarry": {
     "name": "Photograph: Lenz, the initials",
     "target": "lenz",
@@ -863,9 +865,9 @@
    },
    {
     "when": {
-     "flag": "dossierRead"
+     "flag": "m04.dossierRead"
     },
-    "flag": "dossierRead",
+    "flag": "m04.dossierRead",
     "m05": {
      "resolveKnown": [
       "ivo"
