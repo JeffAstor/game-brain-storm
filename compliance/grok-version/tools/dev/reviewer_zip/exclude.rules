@@ -1,0 +1,28 @@
+# Files left out of the reviewer archive of compliance/grok-version/.
+# Paths are relative to compliance/grok-version/ inside the git archive.
+# This is the only exclusion list.
+
+segment node_modules
+segment __pycache__
+segment .cache
+segment .pytest_cache
+segment .mypy_cache
+
+name .DS_Store
+name Thumbs.db
+name desktop.ini
+prefix-name ._
+
+suffix .tmp
+suffix .log
+suffix .pyc
+
+prefix design/m04-drafts/
+prefix design/ui-mockups/
+glob tests/fixtures/*legacy*
+
+# Previous-revision art, any folder
+glob *_v1.png
+glob *_v1.jpg
+glob *_v1.jpeg
+glob *_v1.webp
