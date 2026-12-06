@@ -71,6 +71,13 @@ SECTION_F_LETTER = re.compile(r"^(?:section\s+)?f[\.\)]\s+\S", re.I)
 NEXT_LETTER = re.compile(r"^(?:#{1,6}\s+|(?:section\s+)?[a-z][\.\)])\s+\S", re.I)
 BACKTICK = re.compile(r"`([^`]+)`")
 GAME = "compliance/grok-version"
+# Dropped from the finalise list when m00 was retired. ededd52 still shipped them.
+RETIRED_ROLE_ICONS = (
+    "icon-map-op-talker.png",
+    "icon-map-op-enforcer.png",
+    "icon-map-op-scout.png",
+    "icon-map-op-paper.png",
+)
 
 
 def find_root(start):
@@ -337,16 +344,27 @@ def check_rows(root, ref, rows, globs, art_root=None):
         dst, dst_at = dest_bytes(root, ref, row["dest"])
         dests.add(norm(dst_at))
         dests.add(norm(row["dest"]))
+        since = (row.get("since") or "").lower()
+        overwrites = (row.get("overwrites") or "").lower() in ("yes", "true", "1")
         if reason:
             status = "retired"
             detail = reason
         elif dst is None:
             status = "missing"
             detail = "destination not in %s" % (ref or root)
-        elif mode == "tsv-only" or src is None:
+        elif mode == "hash" and src is not None:
+            status = None
+            detail = None
+        elif since == "changed" or (since == "added" and overwrites):
+            status = "stale"
+            detail = "since_319_rows=%s; dest is the earlier copy and source bytes are not in this repo" % since
+        elif src is None:
             status = "present"
-            detail = "destination present; source bytes not in this repo" if src is None else "present"
+            detail = "destination present; source bytes not in this repo"
         else:
+            status = "present"
+            detail = "present"
+        if status is None:
             src_hash = hashlib.sha256(src).hexdigest()
             dst_hash = hashlib.sha256(dst).hexdigest()
             if src_hash == dst_hash:
@@ -376,6 +394,18 @@ def asset_is_retired(path):
     if "/old_34/" in norm(path) or any(OLD_SEGMENT.match(part) for part in norm(path).split("/")):
         return "retired draft directory in assets"
     return None
+
+
+def role_icon_removals(root, ref, known_dests):
+    """icon-map-op-talker/enforcer/scout/paper shipped in ededd52 and were dropped from the final list."""
+    found = []
+    shipped = {norm(dest).split("/")[-1] for dest in known_dests}
+    for rel in list_asset_files(root, ref):
+        base = rel.split("/")[-1]
+        if base not in RETIRED_ROLE_ICONS or base in shipped:
+            continue
+        found.append((rel, "REMOVE: m00 role icon is not on the finalise list"))
+    return found
 
 
 def unexpected_retired(root, ref, globs, known_dests):
@@ -450,6 +480,7 @@ def main(argv=None):
     check_root = target_root or root
     results, mode, dests = check_rows(check_root, None if target_root else ref, rows, globs, art_root)
     extra = unexpected_retired(check_root, None if target_root else ref, globs, dests)
+    removals = role_icon_removals(check_root, None if target_root else ref, dests)
     counts = {}
     for row in results:
         counts[row["status"]] = counts.get(row["status"], 0) + 1
@@ -459,11 +490,14 @@ def main(argv=None):
     print("rows: %d" % len(results))
     print("summary: %s" % ", ".join("%s %d" % (name, counts[name]) for name in ("match", "present", "missing", "stale", "retired") if counts.get(name)))
     print("unexpected retired files in assets: %d" % len(extra))
+    print("m00 role-icon removals: %d" % len(removals))
     for row in results:
         print("%s\tL%s\t%s -> %s\t%s" % (row["status"], row["line"], row["source"], row["dest"], row["detail"]))
     for rel, reason in extra:
         print("retired-present\t%s\t%s" % (rel, reason))
-    bad = counts.get("missing", 0) + counts.get("stale", 0) + counts.get("retired", 0) + len(extra)
+    for rel, reason in removals:
+        print("removal\t%s\t%s" % (rel, reason))
+    bad = counts.get("missing", 0) + counts.get("stale", 0) + counts.get("retired", 0) + len(extra) + len(removals)
     return 1 if bad else 0
 
 

@@ -555,10 +555,45 @@ function allowedPath(file, text, whitelist) {
   return false;
 }
 
+const ROLE_ICON_IDS = ['icon-map-op-talker', 'icon-map-op-enforcer', 'icon-map-op-scout', 'icon-map-op-paper'];
+
+export function m00MissionRemovals(tree) {
+  const hits = [];
+  for (const file of [...tree.files].sort()) {
+    if (file.endsWith('/m00-test-notice.json') || file.endsWith('/missions/m00-test-notice.json')) {
+      hits.push({ file, path: '$', actual: 'm00-test-notice.json' });
+      continue;
+    }
+    if (!/(^|\/)(index|campaign|campaigns)\.json$/.test(file)) continue;
+    const text = tree.read(file);
+    if (!text || (!text.includes('m00-test-notice') && !/(?<![A-Za-z0-9])m00(?![0-9])/.test(text))) continue;
+    text.split(/\r?\n/).forEach((line, index) => {
+      if (line.includes('m00-test-notice') || /(?<![A-Za-z0-9])m00(?![0-9])/.test(line)) {
+        hits.push({ file, path: `line ${index + 1}`, actual: clip(line.trim()) });
+      }
+    });
+  }
+  for (const file of [...tree.files].filter(shippedFile)) {
+    const base = file.split('/').pop();
+    if (ROLE_ICON_IDS.some((id) => base.includes(id))) {
+      hits.push({ file, path: 'filename', actual: `REMOVE role icon ${base}` });
+    }
+    if (!/\.(js|mjs|json|html|css|md)$/i.test(file) || file.endsWith('/m00-test-notice.json')) continue;
+    const text = tree.read(file);
+    if (!text) continue;
+    text.split(/\r?\n/).forEach((line, index) => {
+      const ids = ROLE_ICON_IDS.filter((id) => line.includes(id));
+      if (ids.length) hits.push({ file, path: `line ${index + 1}`, actual: `reference outside m00: ${ids.join(', ')}: ${clip(line.trim())}` });
+    });
+  }
+  return hits;
+}
+
 export function removalHits(tree, whitelist) {
   const hits = [];
   for (const file of [...tree.files].filter(shippedFile).sort()) {
     const base = file.split('/').pop();
+    if (ROLE_ICON_IDS.some((id) => base.includes(id))) continue;
     for (const [re, label] of REMOVAL_RES) {
       re.lastIndex = 0;
       if (re.test(base) && !allowedPath(file, base, whitelist)) {
@@ -918,6 +953,9 @@ export function checkTree(tree) {
   }
   for (const hit of removalHits(tree, whitelist)) {
     add(out, hit.file, hit.path, 'REMOVE', hit.actual, 'shipped build must not keep the m00 test mission or op-talker/op-enforcer/op-scout/op-paper; only the m05 Ash Row board image is allowed');
+  }
+  for (const hit of m00MissionRemovals(tree)) {
+    add(out, hit.file, hit.path, 'REMOVE', hit.actual, 'm00-test-notice is retired: remove the mission file and any index or campaign entry');
   }
 
   const ids = missions.map((row) => row.data.id).filter(Boolean);
