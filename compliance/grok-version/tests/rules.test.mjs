@@ -6,7 +6,7 @@ import * as R from '../js/game/rules.js';
 import * as P from '../js/game/phases.js';
 import * as SQ from '../js/game/squad.js';
 import { describeOption, roleOptions, effectsOf, missionKinds } from '../js/game/optionInfo.js';
-import { simulate, playOnce } from '../tools/simulate.mjs';
+import { simulate, playOnce, playCampaign } from '../tools/simulate.mjs';
 import { TUNING } from '../js/data/tuning.js';
 import { heatEffects, heatBand, heatLabel, applyHeatGain, wageFor, suggestedBudget, deployBudget, debriefWallet, canSlotOffRole, cardFrameFor, tileOverhangs, cardWindow, refusalFor, applyRefusalOverride, chapterEnding, worldMp, protestRider } from '../js/game/metrics.js';
 import { validateLoadout } from '../js/game/loadout.js';
@@ -841,6 +841,20 @@ t('Old Debts can refuse Kessler, and the m03–m05 save carries consequences', (
   applyMissionResult(camp, { missionId: 'm05-exit-interview', won: true, route: 'persuasion', po: 5, poStart: 5, heat: 4, alert: 1, operatives: [{ id: 'KES', condition: 'fit', exhausted: {} }] });
   assert.equal(camp.done, true);
   assert.ok(camp.ending && camp.ending.id);
+});
+
+t('simulator can run the full m03–m05 campaign', () => {
+  const run = playCampaign(2);
+  assert.equal(run.played.length, 3);
+  assert.deepEqual(run.played.map(p => p.id), ['m03-warehouse-3', 'm04-lost-property', 'm05-exit-interview']);
+  assert.equal(run.done, true);
+  assert.ok(run.ending && run.ending.line);
+});
+
+t('final UI-gap art is on disk', () => {
+  for (const f of ['portraits/op-solt-portrait.png', 'portraits/op-voss-portrait.png', 'tokens/op-solt.png', 'tokens/op-voss.png', 'cards/card_back_site_deck.png', 'cards/card_art_tea_ration_revised.png', 'cards/card_art_a_favour_outstanding.png']) {
+    assert.ok(existsSync(new URL('assets/' + f, root)), f);
+  }
 });
 
 t('simulator can start an m05 game', () => {

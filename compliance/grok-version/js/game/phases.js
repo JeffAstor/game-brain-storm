@@ -2,17 +2,18 @@
  * phases.js — the phase state machine: Movement -> Directive -> Resolution -> (Opposition) -> next turn.
  * Pure state transitions; the UI calls these and re-renders. No DOM.
  */
+import { TUNING } from '../data/tuning.js';
 import { logLine } from './state.js';
-import { targetsFor, allActiveOps, resolveAll, checkOutcome, computeVision, initFog, runOppositionActors, noteSightings, applyScript, applyAlertStep, tickCards } from './rules.js';
+import { targetsFor, allActiveOps, resolveAll, checkOutcome, computeVision, initFog, runOppositionActors, noteSightings, applyScript, applyAlertStep, tickCards, changeAlert, changePC } from './rules.js';
 import { drawLocationEvent, applyPendingEvent } from './events.js';
 
 function tickCrisis(s) {
-  if (!s.mission.crisis || (s.heat || 0) < 10 || s.outcome) return;
+  if (!s.mission.crisis || (s.heat || 0) < TUNING.heat.max || s.outcome) return;
   const safe = s.flags.dossierFiled || (s.targets.stationmaster && s.targets.stationmaster.compliance >= 70) || (s.targets.journalist && s.targets.journalist.removed);
   if (!s.flags.crisis) {
     s.flags.crisis = true;
-    s.flags.crisisLeft = 2;
-    logLine(s, 'The Committee of Inquiry is in session. The file must be off the desk within 2 turns.', 'bad');
+    s.flags.crisisLeft = TUNING.events.crisisTurns;
+    logLine(s, `The Committee of Inquiry is in session. The file must be off the desk within ${TUNING.events.crisisTurns} turns.`, 'bad');
     return;
   }
   s.flags.crisisLeft -= 1;
@@ -86,7 +87,9 @@ export function nextTurn(s) {
   for (const id of s.opOrder) { const o = s.ops[id]; o.mp = o.maxMp; o.dir = null; o.targets = []; }
   s.phase = 'movement';
   s.carbonOffer = null;
-  applyPendingEvent(s);
+  const pending = applyPendingEvent(s);
+  if (pending && pending.effect === 'alert') changeAlert(s, pending.amount || 1, pending.name);
+  if (pending && pending.effect === 'pc') changePC(s, -(pending.amount || 1), pending.name, 'penalty');
   tickCrisis(s);
   tickCards(s);
   computeVision(s);

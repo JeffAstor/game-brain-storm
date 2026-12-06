@@ -11,6 +11,7 @@ import { createState, opAt, targetAt, propAt, propBlocksMove } from '../js/game/
 import * as R from '../js/game/rules.js';
 import * as P from '../js/game/phases.js';
 import * as SQ from '../js/game/squad.js';
+import { createCampaign, travel, applyMissionResult, closeDay } from '../js/game/campaign.js';
 import { key, inBounds, enterCost, isAdjacent } from '../js/game/board.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -314,7 +315,40 @@ export function simulate({ games = 1000, missionFile = 'm00-test-notice.json' } 
   return rows;
 }
 
+/** Play Warehouse 3, then Lost Property, then the Exit Interview on one save. */
+export function playCampaign(seed = 1) {
+  const catalog = J('missions/options.json'), props = J('data/props.json').props;
+  const camp = createCampaign();
+  travel(camp, 'dockside');
+  const steps = [
+    ['m03-warehouse-3.json', ['HAL', 'KES'], 'pressure'],
+    ['m04-lost-property.json', ['HAL', 'KES'], 'documentation'],
+    ['m05-exit-interview.json', ['HAL', 'FEN'], 'persuasion'],
+  ];
+  const played = [];
+  for (const [file, squad, route] of steps) {
+    if (file.startsWith('m05')) travel(camp, 'civic');
+    const mission = J('missions/' + file);
+    const g = playOnce(mission, catalog, props, squad, route, seed);
+    applyMissionResult(camp, {
+      missionId: mission.id, won: g.win, route: g.route, po: g.po, poStart: g.po, heat: camp.heat, alert: 1,
+      journalistDetained: mission.id === 'm04-lost-property' && g.win && g.route === 'pressure',
+      detained: mission.id === 'm03-warehouse-3' && g.win && g.route === 'pressure',
+      operatives: squad.map(id => ({ id, condition: 'fit', exhausted: {} })),
+    });
+    if (!camp.done) closeDay(camp);
+    played.push({ id: mission.id, win: g.win, route: g.route, turn: g.turn });
+  }
+  return { played, done: camp.done, ending: camp.ending, consequences: camp.consequences, wallet: camp.wallet, heat: camp.heat };
+}
+
 if (process.argv[1] && process.argv[1].endsWith('simulate.mjs')) {
+  if (process.argv[3] === 'campaign') {
+    const r = playCampaign(+(process.argv[2] || 1));
+    for (const p of r.played) console.log(`${p.id}  ${p.win ? 'win' : 'lose'}  ${p.route || ''}  turn ${p.turn}`);
+    console.log(r.ending ? `${r.ending.id}: ${r.ending.line}` : 'no ending');
+    process.exit(0);
+  }
   const games = +(process.argv[2] || 1000);
   const rows = simulate({ games, missionFile: process.argv[3] });
   for (const r of rows) {

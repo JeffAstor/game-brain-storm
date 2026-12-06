@@ -158,8 +158,8 @@ export function cultivateContact(camp) {
 export function officialStatement(camp) {
   const op = spend(camp, 'talker');
   if (!op) return { ok: false, reason: 'role' };
-  if (camp.wallet < 2) { op.acted = false; return { ok: false, reason: 'pc' }; }
-  camp.wallet -= 2;
+  if (camp.wallet < TUNING.macros.statementPc) { op.acted = false; return { ok: false, reason: 'pc' }; }
+  camp.wallet -= TUNING.macros.statementPc;
   camp.flags.statement = true;
   note(camp, 'Official statement filed. 2 PC. The next assignment begins one step calmer.');
   return { ok: true };
@@ -176,8 +176,8 @@ export function surveilSite(camp) {
 export function meetContact(camp) {
   const op = spend(camp);
   if (!op) return { ok: false, reason: 'used' };
-  if (camp.wallet < 1) { op.acted = false; return { ok: false, reason: 'pc' }; }
-  camp.wallet -= 1;
+  if (camp.wallet < TUNING.macros.contactPc) { op.acted = false; return { ok: false, reason: 'pc' }; }
+  camp.wallet -= TUNING.macros.contactPc;
   note(camp, 'A contact was met. 1 PC.');
   return { ok: true };
 }
@@ -269,7 +269,7 @@ export function closeDay(camp) {
     note(camp, 'Day 5. ' + camp.checkpoint.line + ' Central Station is open.');
   }
   if (!camp.done) {
-    const order = ['blank', 'tea', 'queue', 'heating', 'petition', 'rumour'];
+    const order = TUNING.events.cityOrder;
     const card = drawCityCard(camp, order[(camp.day - 1) % order.length]);
     note(camp, `City deck: ${card.name}. ${card.text}`);
   }

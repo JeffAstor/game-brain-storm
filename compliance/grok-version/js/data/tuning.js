@@ -164,14 +164,17 @@ export const TUNING = {
       trait: 'spareCopy', traitName: 'Spare Copy',
       traitText: 'Once per mission, a Paper card of hers that fails is not exhausted.',
       signature: 'as_minuted',
-      token: null, art: null,
+      token: 'assets/tokens/op-solt.png',
+      art: 'assets/portraits/op-solt-portrait.png',
     },
     voss: {
       id: 'VOS', code: 'VOS', name: 'Mira Voss', role: 'paper', title: 'Forger',
       hired: 'voss', wageKey: 'voss',
       trait: 'steadyHand', traitName: 'Steady Hand',
       traitText: 'Her Paper cards ignore the Suspicious risk step from Alert.',
-      signature: 'second_original', token: null, art: null,
+      signature: 'second_original',
+      token: 'assets/tokens/op-voss.png',
+      art: 'assets/portraits/op-voss-portrait.png',
     },
     skala: {
       id: 'SKA', code: 'SKA', name: 'Anton Skala', role: 'paper', title: 'Archivist',
@@ -311,6 +314,18 @@ export const TUNING = {
       stipend: 'assets/cards/card_art_offer_stipend.png',
       favour: 'assets/cards/card_art_call_in_a_favour.png',
       back: 'assets/cards/card_back_action.png',
+      siteBack: 'assets/cards/card_back_site_deck.png',
+      tea: 'assets/cards/card_art_tea_ration_revised.png',
+      clerkLunch: 'assets/cards/card_art_clerk_takes_lunch.png',
+      defector: 'assets/cards/card_art_defector_in_the_ministry_canteen.png',
+      dockStrike: 'assets/cards/card_art_dock_strike_rumour.png',
+      generalStrike: 'assets/cards/card_art_general_strike_dockside.png',
+      heating: 'assets/cards/card_art_heating_schedule_query.png',
+      petition: 'assets/cards/card_art_petition_to_the_ministry.png',
+      queue: 'assets/cards/card_art_queue_discipline_improves.png',
+      radio: 'assets/cards/card_art_radio_report.png',
+      inspection: 'assets/cards/card_art_surprise_inspection_civic_centre.png',
+      favourOutstanding: 'assets/cards/card_art_a_favour_outstanding.png',
     },
     /** Detain recharges in 3 turns. Signature cards are Exhaust, once per mission. */
     specimens: {
@@ -332,4 +347,33 @@ export const TUNING = {
 
   /** Same-room test for Carbon Copy. Line of sight, no further than this many squares. */
   signatures: { roomDistance: 4 },
+
+  macros: {
+    statementPc: 2,
+    contactPc: 1,
+    /** Kessler's Old Debts uses the Moderate rung. */
+    oldDebtsRung: 'moderate',
+  },
+
+  events: {
+    liveCap: 2,
+    crisisTurns: 2,
+    visionFloor: 2,
+    crisisHeat: 8,
+    crisisUnrest: 5,
+    /** Day-end draw order. Keeps the first days from stacking Unrest before the scripted strike. */
+    cityOrder: ['blank', 'tea', 'queue', 'heating', 'petition', 'rumour'],
+    city: [
+      { id: 'tea', name: 'Tea Ration Revised', good: true, text: 'Warmth is a state of mind. +1 PC.', pc: 1, art: 'tea' },
+      { id: 'blank', name: 'Nothing happens', good: true, text: 'Tea is served.', art: 'siteBack' },
+      { id: 'queue', name: 'Queue Discipline Improves', good: true, text: 'Residents now wait in silence.', unrestDown: 'civic', art: 'queue' },
+      { id: 'rumour', name: 'Dock Strike Rumour', text: 'A stoppage is being prepared for.', unrest: 'dockside', art: 'dockStrike' },
+      { id: 'heating', name: 'Heating Schedule Query', text: 'The schedule is off. Tenement Row Unrest rises unless 1 PC is paid.', pc: -1, art: 'heating' },
+      { id: 'petition', name: 'Petition to the Ministry', text: 'The signatures are very neat. Heat +1.', heat: 1, art: 'petition' },
+    ],
+    crisis: [
+      { id: 'inquiry', name: 'Committee of Inquiry', crisis: true, atHeat: 8, text: 'The Committee thanks you for your continued cooperation.', heat: 1, art: 'inspection' },
+      { id: 'strike', name: 'Unscheduled Rest Period, Dockside', crisis: true, atUnrest: 5, text: 'The cranes are still.', heat: 1, art: 'generalStrike' },
+    ],
+  },
 };

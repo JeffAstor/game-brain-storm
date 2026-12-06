@@ -414,7 +414,7 @@ export function lockDirective(s, opId, optionId, targetId) {
     if (s.flags.kesslerRefusesIvo) { logLine(s, 'Kessler will not act against Ivo.', 'bad'); return false; }
     if (!s.flags.oldDebtsUsed) {
       s.flags.oldDebtsUsed = true;
-      const ok = nextRandom(s) < 0.65;
+      const ok = nextRandom(s) < chanceOf(TUNING.macros.oldDebtsRung);
       if (!ok) {
         s.flags.kesslerRefusesIvo = true;
         s.exhausted[op.id] = s.exhausted[op.id] || {};
