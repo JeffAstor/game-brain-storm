@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Tests for the reviewer zip."""
+"""Tests for the git-archive reviewer zip."""
 
-import contextlib
-import io
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,96 +14,46 @@ import reviewer_zip as rz
 RULES = Path(__file__).resolve().parent / "exclude.rules"
 
 
-def sample_tree(root):
+def git_repo():
+    root = Path(tempfile.mkdtemp())
+    subprocess.check_call(["git", "init", "-q"], cwd=root)
+    subprocess.check_call(["git", "config", "user.email", "t@example.com"], cwd=root)
+    subprocess.check_call(["git", "config", "user.name", "Test"], cwd=root)
     files = {
-        "compliance/grok-version/index.html": b"<html></html>",
-        "compliance/grok-version/missions/m00.json": b"{}",
-        "compliance/Design/Compliance-Design-Document.md": b"# design",
-        "compliance/Design/Compliance-Design-Document.bak.md": b"old",
-        "compliance/grok-version-phase0-backup/index.html": b"legacy",
-        "compliance/grok-version-phase1-backup/js/main.js": b"legacy",
-        "compliance/grok-version/tools/dev/finalise_art/logs/finalise.tsv": b"log",
+        "compliance/grok-version/index.html": b"<html>",
+        "compliance/grok-version/design/m04-drafts/README.md": b"draft",
+        "compliance/grok-version/assets/cards/card_v1.png": b"oldart",
+        "compliance/grok-version/assets/cards/card.png": b"art",
+        "compliance/grok-version/node_modules/pkg/index.js": b"dep",
+        "compliance/grok-version/tests/fixtures/m01-legacy.json": b"{}",
         "compliance/grok-version/notes.log": b"log",
-        "compliance/grok-version/build.tmp": b"tmp",
-        "node_modules/left-pad/index.js": b"nope",
-        "handoff/previous.zip": b"zip",
-        ".git/HEAD": b"ref: refs/heads/main",
-        ".DS_Store": b"junk",
-        "compliance/grok-version/assets/old_34/wall.png": b"retired",
-        "compliance/grok-version/assets/tiles/floor.png": b"art",
     }
     for rel, data in files.items():
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
-    return files
+    subprocess.check_call(["git", "add", "."], cwd=root)
+    subprocess.check_call(["git", "commit", "-q", "-m", "game"], cwd=root)
+    return root
 
 
 class ZipTests(unittest.TestCase):
-    def test_rules_file_is_the_only_list_and_parses(self):
+    def test_archive_drops_drafts_legacy_and_v1(self):
+        root = git_repo()
+        output = root / "out" / "compliance-final.zip"
+        code = rz.main(["--root", str(root), "--ref", "HEAD", "--output", str(output), "--rules", str(RULES)])
+        self.assertEqual(code, 0)
+        with zipfile.ZipFile(output) as archive:
+            names = set(archive.namelist())
+        self.assertIn("compliance/grok-version/index.html", names)
+        self.assertIn("compliance/grok-version/assets/cards/card.png", names)
+        self.assertNotIn("compliance/grok-version/design/m04-drafts/README.md", names)
+        self.assertNotIn("compliance/grok-version/assets/cards/card_v1.png", names)
+        self.assertNotIn("compliance/grok-version/node_modules/pkg/index.js", names)
+        self.assertNotIn("compliance/grok-version/tests/fixtures/m01-legacy.json", names)
+        self.assertNotIn("compliance/grok-version/notes.log", names)
         rules = rz.load_rules(RULES)
-        kinds = {kind for kind, _value in rules}
-        self.assertIn("segment", kinds)
-        self.assertIn("prefix", kinds)
-        self.assertIn("glob", kinds)
-        self.assertTrue(any(value == ".git" for kind, value in rules if kind == "segment"))
-
-    def test_dry_run_reports_and_writes_nothing(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            sample_tree(root)
-            output = root / "handoff" / "compliance-final.zip"
-            stdout = io.StringIO()
-            with contextlib.redirect_stdout(stdout):
-                code = rz.main(["--root", str(root), "--output", str(output), "--rules", str(RULES), "--dry-run"])
-            self.assertEqual(code, 0)
-            self.assertFalse(output.exists())
-            text = stdout.getvalue()
-            self.assertIn("included:", text)
-            self.assertIn("excluded:", text)
-            self.assertIn("prefix:compliance/grok-version-phase0-backup/", text)
-            self.assertIn("dry-run", text)
-
-    def test_zip_contains_the_game_and_rejects_a_planted_deny_entry(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            sample_tree(root)
-            output = root / "handoff" / "compliance-final.zip"
-            stdout = io.StringIO()
-            with contextlib.redirect_stdout(stdout):
-                code = rz.main(["--root", str(root), "--output", str(output), "--rules", str(RULES)])
-            self.assertEqual(code, 0, stdout.getvalue())
-            with zipfile.ZipFile(output) as archive:
-                names = set(archive.namelist())
-            self.assertIn("compliance/grok-version/index.html", names)
-            self.assertIn("compliance/Design/Compliance-Design-Document.md", names)
-            self.assertIn("compliance/grok-version/assets/tiles/floor.png", names)
-            for banned in (
-                ".git/HEAD",
-                ".DS_Store",
-                "node_modules/left-pad/index.js",
-                "compliance/grok-version-phase0-backup/index.html",
-                "compliance/grok-version-phase1-backup/js/main.js",
-                "compliance/Design/Compliance-Design-Document.bak.md",
-                "compliance/grok-version/tools/dev/finalise_art/logs/finalise.tsv",
-                "compliance/grok-version/notes.log",
-                "compliance/grok-version/build.tmp",
-                "handoff/previous.zip",
-                "compliance/grok-version/assets/old_34/wall.png",
-            ):
-                self.assertNotIn(banned, names)
-            rules = rz.load_rules(RULES)
-            self.assertEqual(rz.audit_names(names, rules), [])
-            with zipfile.ZipFile(output, "a") as archive:
-                archive.writestr("node_modules/slipped.js", b"nope")
-            with zipfile.ZipFile(output) as archive:
-                bad = rz.audit_names(archive.namelist(), rules)
-            self.assertTrue(any(rel == "node_modules/slipped.js" for rel, _rule in bad))
-
-    def test_symlink_is_excluded(self):
-        rules = rz.load_rules(RULES)
-        self.assertTrue(rz.rule_hits("compliance/grok-version/link", rules, is_symlink=True))
-        self.assertFalse(rz.rule_hits("compliance/grok-version/index.html", rules, is_symlink=False))
+        self.assertTrue(all(rz.ruled_out(name, rules) is None for name in names))
 
 
 if __name__ == "__main__":

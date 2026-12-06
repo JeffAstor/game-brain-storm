@@ -1,45 +1,28 @@
-# Exclusion list for the reviewer zip.
-# One rule per line: kind value
-# Blank lines and lines starting with # are ignored.
-# A file is excluded when any rule matches its path relative to the repository root.
-# This is the only exclusion list. Do not add filters in reviewer_zip.py.
+# Files left out of the reviewer archive of compliance/grok-version/.
+# Paths are relative to compliance/grok-version/ inside the git archive.
+# This is the only exclusion list.
 
-# Version control
-segment .git
-
-# Dependencies and caches
 segment node_modules
 segment __pycache__
 segment .cache
 segment .pytest_cache
 segment .mypy_cache
 
-# Operating-system junk
 name .DS_Store
 name Thumbs.db
 name desktop.ini
 prefix-name ._
 
-# Build temp files and logs
 suffix .tmp
 suffix .log
 suffix .pyc
-suffix .pyo
-suffix .swp
-name compliance.zip
 
-# Legacy and retired copies
-prefix compliance/grok-version-phase0-backup/
-prefix compliance/grok-version-phase1-backup/
-glob compliance/Design/*.bak.md
-segment-glob old_*
-segment retired
+prefix design/m04-drafts/
+prefix design/ui-mockups/
+glob tests/fixtures/*legacy*
 
-# Logs written by the dev tools (the tools themselves stay)
-prefix compliance/grok-version/tools/dev/finalise_art/logs/
-
-# The handoff archive must not contain itself
-glob handoff/*.zip
-
-# Symlinks are skipped so a link cannot pull a denied file back in
-symlink
+# Previous-revision art, any folder
+glob *_v1.png
+glob *_v1.jpg
+glob *_v1.jpeg
+glob *_v1.webp

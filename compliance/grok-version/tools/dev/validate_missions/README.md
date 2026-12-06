@@ -1,6 +1,6 @@
 # Mission data validator
 
-Checks Compliance mission JSON against the provisional format in `schema/mission.schema.json`, then checks cross-references, asset files, and whether map and board nodes can be reached from the start.
+The handoff check is `compliance/grok-version/tools/validate-data.mjs`. It reads `docs/mission.schema.json` from the commit you name. This folder is the earlier structural checker. It still checks JSON shape, cross-references, asset files, and whether map and board nodes can be reached from the start.
 
 The engine on `phase-2-campaign` is still choosing this format. The schema file is the only place that encodes the structural rules. When the engine owner settles the format, replace that file. The checks below the schema (ids, assets, reachability) stay in `validate_missions.py`.
 
