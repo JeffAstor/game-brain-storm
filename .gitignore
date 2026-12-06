@@ -2,3 +2,5 @@
 node_modules/
 __pycache__/
 *.tmp
+handoff/*.zip
+compliance/grok-version/tools/dev/finalise_art/logs/
