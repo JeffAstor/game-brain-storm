@@ -13,6 +13,9 @@ export function mount(root, ctx, { missionId, state, squad }) {
       state.carryPreview = applyMissionResult(ctx.campaign, {
         missionId, won: win, route: o.route, po: state.po, poStart: state.poStart, heat: state.heat, alert: state.alert,
         operatives: state.opOrder.map(id => ({ id, condition: state.ops[id].condition, exhausted: state.exhausted[id] || {} })),
+        poisoned: !!state.poisonUsed,
+        detained: state.targetOrder.some(id => state.targets[id].removed),
+        journalistDetained: !!(state.targets.journalist && state.targets.journalist.removed),
       });
       state._carried = true;
       closeDay(ctx.campaign);

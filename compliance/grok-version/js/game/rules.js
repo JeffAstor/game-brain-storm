@@ -3,7 +3,7 @@
  * Sections referenced: 1 (core rules), 2 (roles), 3 (directive system), 4 (meters), 7 (fog).
  * No DOM access here, so these can be tested from node (see tests/rules.test.mjs).
  */
-import { key, inBounds, cellDef, enterCost, isAdjacent, manhattan, hasLineOfSight } from './board.js';
+import { key, inBounds, cellDef, enterCost, isAdjacent, manhattan, hasLineOfSight, edgeBetween, edgeBlocksMove, edgeBlocksSight } from './board.js';
 import { isOccupied, opByRole, nextRandom, randInt, logLine, propAt, propBlocksSight, entityById, opAt, targetAt, propBlocksMove } from './state.js';
 import { TUNING } from '../data/tuning.js';
 import { alertBand, applyHeatGain, canSlotOffRole, shiftLadder, chanceOf } from './metrics.js';
@@ -28,6 +28,7 @@ export function reachable(s, op) {
     if (cur.d > dist[key(cur.c, cur.r)]) continue;
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nc = cur.c + dc, nr = cur.r + dr;
+      if (edgeBlocksMove(edgeBetween(map, cur.c, cur.r, nc, nr))) continue;
       const cost = enterCost(map, nc, nr);
       if (cost === Infinity || isOccupied(s, nc, nr, op)) continue;
       const nd = cur.d + cost;
@@ -51,11 +52,16 @@ export function pathTo(reach, op, c, r) {
 export function moveOperative(s, opId, c, r) {
   const op = s.ops[opId];
   if (s.phase !== 'movement' || !op) return false;
+  const map = s.mission.map;
   const reach = reachable(s, op), cost = reach.dist[key(c, r)];
   if (cost === undefined || cost === 0) return false;
+  let pc = op.c, pr = op.r;
   for (const step of pathTo(reach, op, c, r)) {                 // closed (unlocked) doors open as you walk through
     const p = propAt(s, step.c, step.r);
     if (p && p.state === 'closed') { p.state = 'open'; logLine(s, `${op.id} opens the ${p.name.toLowerCase()}.`); }
+    const edge = edgeBetween(map, pc, pr, step.c, step.r);
+    if (edge && edge.kind === 'door' && edge.state === 'closed') { edge.state = 'open'; logLine(s, `${op.id} opens the ${edge.name || 'door'}.`); }
+    pc = step.c; pr = step.r;
   }
   op.c = c; op.r = r; op.mp -= cost;
   computeVision(s);
@@ -104,7 +110,7 @@ export function targetsFor(s, op) {
   for (const id of s.targetOrder) {
     const t = s.targets[id];
     if (t.removed) continue;
-    const adj = isAdjacent(op, t);
+    const adj = isAdjacent(op, t) && !edgeBlocksSight(edgeBetween(map, op.c, op.r, t.c, t.r));
     const los = hasLineOfSight(map, op.c, op.r, t.c, t.r, sightBlocker(s));
     const far = op.role === 'scout' && !adj && manhattan(op, t) <= 5 && los;
     const seen = !adj && !far && manhattan(op, t) <= op.vision && los;
@@ -692,6 +698,10 @@ export function applyScript(s) {
       t.c = e.move.cell[0]; t.r = e.move.cell[1];
     }
     for (const mv of e.moves || []) if (s.targets[mv.target]) { s.targets[mv.target].c = mv.cell[0]; s.targets[mv.target].r = mv.cell[1]; }
+    if (e.depart && s.targets[e.depart] && !s.targets[e.depart].removed) {
+      s.targets[e.depart].removed = true;
+      logLine(s, `${s.targets[e.depart].name} boards the train. That route closes.`, 'bad');
+    }
     if (e.unlessRemoved && s.targets[e.unlessRemoved] && !s.targets[e.unlessRemoved].removed) {
       for (const id of e.hit || []) if (s.targets[id]) changeCompliance(s, id, e.delta || 0);
       if (e.hitLog) logLine(s, e.hitLog, 'bad');

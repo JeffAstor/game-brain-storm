@@ -6,6 +6,7 @@
  */
 import { TUNING } from '../data/tuning.js';
 import { applyHeatGain, heatEffects, publicOrderStart } from './metrics.js';
+import { drawCityCard, peekCity } from './events.js';
 
 export const CONTROL = ['Hostile', 'Neutral', 'Cooperative', 'Compliant'];
 
@@ -37,6 +38,7 @@ export function createCampaign() {
       civic: { id: 'civic', name: 'Civic Centre', file: 'D-02', unrest: 0, control: 'Cooperative' },
     },
     flags: {},
+    consequences: [],
     log: ['Circular 41 announced.'],
     warehouseDone: false,
     missionToday: false,
@@ -89,18 +91,26 @@ export function travel(camp, districtId) {
   return { ok: true };
 }
 
+export function currentSite(camp) {
+  if (camp.where === 'dockside' && !camp.warehouseDone) return { missionId: 'm03-warehouse-3', name: 'Warehouse 3' };
+  if (camp.where === 'dockside' && camp.warehouseDone && !camp.stationDone) return { missionId: 'm04-lost-property', name: 'Central Station' };
+  if (camp.where === 'civic' && camp.stationDone && !camp.clubDone) return { missionId: 'm05-exit-interview', name: 'Staff Social Club' };
+  return null;
+}
+
 export function attendSite(camp) {
-  const here = camp.districts[camp.where];
-  if (!here || !here.missionId) return { ok: false, reason: 'where' };
+  const site = currentSite(camp);
+  if (!site) return { ok: false, reason: 'where' };
   if (camp.done) return { ok: false, reason: 'done' };
   camp.heatAtDeploy = camp.heat;
   camp.squad.forEach(o => { o.acted = true; });
   return {
     ok: true,
-    missionId: here.missionId,
+    missionId: site.missionId,
+    siteName: site.name,
     surveil: !!camp.flags.surveil,
     alertBonus: camp.flags.dockAlert ? 1 : 0,
-    district: { name: here.name, unrest: here.unrest, control: here.control },
+    district: { name: camp.districts[camp.where].name, unrest: camp.districts[camp.where].unrest, control: camp.districts[camp.where].control },
   };
 }
 
@@ -175,8 +185,9 @@ export function meetContact(camp) {
 export function gatherRumours(camp) {
   const op = spend(camp);
   if (!op) return { ok: false, reason: 'used' };
-  note(camp, 'Rumour: the dock foreman answers to the Dockers.');
-  return { ok: true, tag: 'Dockers' };
+  const top = peekCity(camp);
+  note(camp, `Rumour: the next city card is ${top.name}.`);
+  return { ok: true, tag: 'Dockers', card: top.name };
 }
 
 export function prefile(camp) {
@@ -252,10 +263,15 @@ export function closeDay(camp) {
       note(camp, 'Dock Strike Rumour. Dockside Unrest +1. The next mission there begins at Alert +1.');
     }
   }
-  if (camp.day > camp.days) {
-    camp.done = true;
-    camp.ending = tally(camp);
-    note(camp, camp.ending.line);
+  if (camp.day > camp.days && !camp.clockDone) {
+    camp.clockDone = true;
+    camp.checkpoint = tally(camp);
+    note(camp, 'Day 5. ' + camp.checkpoint.line + ' Central Station is open.');
+  }
+  if (!camp.done) {
+    const order = ['blank', 'tea', 'queue', 'heating', 'petition', 'rumour'];
+    const card = drawCityCard(camp, order[(camp.day - 1) % order.length]);
+    note(camp, `City deck: ${card.name}. ${card.text}`);
   }
   return { ok: true, income };
 }
@@ -306,6 +322,11 @@ export function applyMissionResult(camp, report) {
     slot.exhausted = { ...(op.exhausted || {}) };
   }
   if (report.missionId === 'm03-warehouse-3') camp.warehouseDone = true;
+  if (report.missionId === 'm04-lost-property') camp.stationDone = true;
+  if (report.missionId === 'm05-exit-interview') { camp.clubDone = true; camp.done = true; camp.ending = tally(camp); }
+  if (report.poisoned) camp.consequences.push({ id: 'ward', name: 'Ward Sister Has Questions', from: report.missionId });
+  if (report.journalistDetained) camp.consequences.push({ id: 'press', name: 'Foreign Press Enquiry', from: 'm04-lost-property' });
+  if (report.detained && report.missionId === 'm03-warehouse-3') camp.consequences.push({ id: 'petition', name: 'Family Petition', from: 'm03-warehouse-3' });
   camp.missionToday = true;
   camp.flags.surveil = false;
   lines.forEach(t => note(camp, t));

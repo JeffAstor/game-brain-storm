@@ -4,6 +4,23 @@
  */
 import { logLine } from './state.js';
 import { targetsFor, allActiveOps, resolveAll, checkOutcome, computeVision, initFog, runOppositionActors, noteSightings, applyScript, applyAlertStep, tickCards } from './rules.js';
+import { drawLocationEvent, applyPendingEvent } from './events.js';
+
+function tickCrisis(s) {
+  if (!s.mission.crisis || (s.heat || 0) < 10 || s.outcome) return;
+  const safe = s.flags.dossierFiled || (s.targets.stationmaster && s.targets.stationmaster.compliance >= 70) || (s.targets.journalist && s.targets.journalist.removed);
+  if (!s.flags.crisis) {
+    s.flags.crisis = true;
+    s.flags.crisisLeft = 2;
+    logLine(s, 'The Committee of Inquiry is in session. The file must be off the desk within 2 turns.', 'bad');
+    return;
+  }
+  s.flags.crisisLeft -= 1;
+  if (s.flags.crisisLeft <= 0 && !safe) {
+    s.outcome = { result: 'lose', reason: 'The Committee has the file.' };
+    logLine(s, s.outcome.reason, 'bad');
+  }
+}
 
 const addMinutes = (s, n) => { s.minutes += n; };
 
@@ -54,6 +71,8 @@ export function runOpposition(s) {
   logLine(s, 'Opposition phase started.');
   const ev = runOppositionActors(s);
   ev.push(...applyAlertStep(s));
+  const drawn = drawLocationEvent(s);
+  if (drawn) ev.push({ kind: 'event', text: drawn.name });
   if (!ev.length) logLine(s, 'Opposition turn: no activity recorded.');
   s.lastOpposition = ev;
   computeVision(s);
@@ -67,6 +86,8 @@ export function nextTurn(s) {
   for (const id of s.opOrder) { const o = s.ops[id]; o.mp = o.maxMp; o.dir = null; o.targets = []; }
   s.phase = 'movement';
   s.carbonOffer = null;
+  applyPendingEvent(s);
+  tickCrisis(s);
   tickCards(s);
   computeVision(s);
   applyScript(s);

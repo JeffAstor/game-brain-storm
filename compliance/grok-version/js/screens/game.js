@@ -116,7 +116,9 @@ export function mount(root, ctx, params = {}) {
   if (typeof params.budget === 'number') { s.pc = params.budget; s.budget = params.budget; }
   else s.budget = s.pc;
   if (typeof params.heat === 'number') {
-    s.heat = params.heat; s.dayStartHeat = params.dayStartHeat ?? params.heat;
+    const chapter = ctx.campaign && ctx.campaign.id;
+    s.heat = chapter ? params.heat : Math.max(params.heat, s.mission.heat || 0);
+    s.dayStartHeat = params.dayStartHeat ?? s.heat;
     if (!params.replay) s.alert += heatEffects(s.heat).alertAtStart;
   }
   if (dep.alertBonus) s.alert += dep.alertBonus;

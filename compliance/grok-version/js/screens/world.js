@@ -124,7 +124,10 @@ export function mount(root, ctx) {
     qs('#wOverlay', root).querySelectorAll('[data-d]').forEach(b => b.onclick = () => { selected = b.dataset.d; render(); });
     const locked = camp.done;
     qs('#actTravel', root).disabled = locked || selected === camp.where;
-    qs('#actAttend', root).disabled = locked || camp.where !== 'dockside';
+    const site = C.currentSite(camp);
+    qs('#actAttend', root).disabled = locked || !site;
+    qs('#actAttend', root).textContent = site ? 'Attend Site' : 'Attend Site';
+    qs('#actAttend', root).title = site ? `Deploys the squad to ${site.name}. Wages are paid.` : 'No site here.';
     qs('#actClose', root).disabled = locked;
     qs('#actClose', root).textContent = C.isDirected(camp) ? 'Directed assignment' : 'Close of day →';
   }

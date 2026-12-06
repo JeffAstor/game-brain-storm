@@ -112,7 +112,9 @@
 .npc-rq { position: absolute; right: -4px; top: -4px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; background: var(--amber); color: #14171a; }
 .npc-rq.known { background: var(--cream); }
 .board.no-map { background: #14120f; }
-.floors, .tiles { position: absolute; inset: 0; }
+.floors, .tiles, .edges { position: absolute; inset: 0; pointer-events: none; }
+.edges { z-index: 3; }
+.edges .edge { position: absolute; }
 .floors { z-index: 0; display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr); }
 .floor { background: #3c342c; }
 .floor[data-s="building"] { background: #241e1a; }
@@ -122,6 +124,10 @@
 .floor[data-s="stair"] { background: #2a3036; }
 .floor[data-s="counter"] { background: #2c2824; }
 .floor[data-s="warehouse"] { background: #3a342c; }
+.floor[data-s="office"] { background: #4a4036; }
+.floor[data-s="platform"] { background: #4e4a44; }
+.floor[data-s="track"] { background: #2a2622; }
+.floor[data-s="concourse"] { background: #3c3834; }
 .tiles { z-index: 1; pointer-events: none; }
 .tile { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; }
 .prop.prop-overhang { width: calc(var(--u) * 4.1667); height: calc(var(--u) * 4.1667 * var(--ratio, 1.2578)); transform: translate(-50%, -100%); }

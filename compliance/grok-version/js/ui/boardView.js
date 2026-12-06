@@ -9,6 +9,48 @@ import { isQuiet, watchersOf } from '../game/rules.js';
 
 const GRID_MODES = ['grid-sub', 'grid-types', 'grid-off'];
 
+const EDGE_ART = {
+  'station-plain': ['assets/tiles/tile_wall_low_station_h.png', 128, 56, 43],
+  'station-window': ['assets/tiles/tile_wall_low_station_window_h.png', 128, 56, 43],
+  'station-door': ['assets/tiles/tile_wall_low_station_door_double_h.png', 128, 56, 43],
+  'station-post': ['assets/tiles/tile_wall_low_station_post.png', 26, 56, 43],
+  'partition-h': ['assets/tiles/tile_wall_low_partition_h.png', 128, 48, 39],
+  'partition-hatch': ['assets/tiles/tile_wall_low_partition_hatch_h.png', 128, 48, 39],
+  'partition-v': ['assets/tiles/tile_wall_low_partition_v.png', 18, 128, 0],
+  'partition-v-end': ['assets/tiles/tile_wall_low_partition_v_end_s.png', 18, 128, 0],
+  'partition-post': ['assets/tiles/tile_wall_low_partition_post.png', 18, 48, 39],
+  'door-h': ['assets/tiles/tile_wall_low_door_h_open_south.png', 128, 176, 39],
+  'door-v': ['assets/tiles/tile_wall_low_door_v_open_west.png', 139, 158, 30],
+};
+
+/** Low raised walls, centre line on the cell edge. Draft art. m00–m03 have no edges. */
+function drawEdges(board, map) {
+  const edges = map.edges || [];
+  if (!edges.length) return;
+  const cols = map.size.cols, rows = map.size.rows;
+  const layer = el('div', 'edges');
+  layer.id = 'edges';
+  const gw = cols * 128, gh = rows * 128;
+  for (const e of edges) {
+    const spec = EDGE_ART[e.piece];
+    if (!spec) continue;
+    const [src, w, h, lift] = spec;
+    const img = el('img', 'edge');
+    img.src = src;
+    img.alt = '';
+    const vertical = e.piece.includes('-v') || e.piece === 'partition-v' || e.piece === 'partition-v-end';
+    const x = e.side === 'w' ? e.c * 128 - (vertical ? w / 2 : (e.piece === 'door-v' ? 128 : 0)) : e.c * 128;
+    const y = e.side === 'n' ? e.r * 128 - lift : e.r * 128 - (e.piece === 'door-v' ? 30 : 0);
+    img.style.left = (x / gw * 100) + '%';
+    img.style.top = (y / gh * 100) + '%';
+    img.style.width = (w / gw * 100) + '%';
+    img.style.height = (h / gh * 100) + '%';
+    layer.appendChild(img);
+  }
+  const tiles = qs('#tiles', board);
+  if (tiles) tiles.after(layer); else board.appendChild(layer);
+}
+
 export function createBoardView(stageEl, s, handlers, propDefs = {}) {
   const m = s.mission, { cols, rows } = m.map.size;
   const board = qs('#board', stageEl);
@@ -53,6 +95,7 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
     }
     tilesEl.appendChild(n);
   }
+  drawEdges(board, m.map);
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const def = cellDef(m.map, c, r) || {};
     const cell = el('div', 'cell');

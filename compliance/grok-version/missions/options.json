@@ -953,6 +953,19 @@
       }
     },
     {
+      "id": "x_dossier",
+      "role": "any",
+      "title": "File the Dossier",
+      "plain": "The claim and Register 9-C go on the file. The dossier was never received.",
+      "risk": "moderate",
+      "pc": 0,
+      "covert": true,
+      "kinds": ["clerk"],
+      "preview": "Documentation route.",
+      "ok": { "setFlag": "dossierFiled", "text": "The dossier is filed. Lost Property has no record of it." },
+      "bad": { "alert": 1, "text": "The clerk will not initial the claim." }
+    },
+    {
       "id": "x_contraband",
       "role": "any",
       "title": "Take the Ledger",

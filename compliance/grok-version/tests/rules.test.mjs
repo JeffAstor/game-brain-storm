@@ -10,6 +10,8 @@ import { simulate, playOnce } from '../tools/simulate.mjs';
 import { TUNING } from '../js/data/tuning.js';
 import { heatEffects, heatBand, heatLabel, applyHeatGain, wageFor, suggestedBudget, deployBudget, debriefWallet, canSlotOffRole, cardFrameFor, tileOverhangs, cardWindow, refusalFor, applyRefusalOverride, chapterEnding, worldMp, protestRider } from '../js/game/metrics.js';
 import { validateLoadout } from '../js/game/loadout.js';
+import { edgeBetween, edgeBlocksMove } from '../js/game/board.js';
+import { eventsSpareTheLastRoute } from '../js/game/events.js';
 import { createCampaign, dailyIncome, closeDay, travel, attendSite, lieLow, sickLeave, applyMissionResult, isDirected, patrolDistrict } from '../js/game/campaign.js';
 
 const root = new URL('../', import.meta.url);
@@ -792,6 +794,31 @@ t('world map income, Levy, directed day and campaign carry-over', () => {
   closeDay(held); closeDay(held);
   assert.equal(held.flags.dockAlert, undefined);
   lieLow(createCampaign());
+});
+
+t('m04 edge walls block movement and a closed door can be walked through', () => {
+  const m04 = SQ.buildMission(load('m04-lost-property.json'), ['HAL', 'KES']);
+  const s = fresh(1, m04);
+  const wall = edgeBetween(s.mission.map, 3, 2, 4, 2);
+  assert.equal(wall.kind, 'wall');
+  assert.equal(edgeBlocksMove(wall), true);
+  at(s, 'HAL', 3, 2);
+  const around = R.reachable(s, s.ops.HAL);
+  assert.notEqual(around.dist['4,2'], 1);
+  const door = edgeBetween(s.mission.map, 0, 3, 0, 2);
+  assert.equal(door.kind, 'door');
+  assert.equal(edgeBlocksMove(door), false);
+  at(s, 'HAL', 0, 3);
+  s.ops.HAL.mp = 4;
+  assert.equal(R.moveOperative(s, 'HAL', 0, 2), true);
+  assert.equal(door.state, 'open');
+  assert.equal(eventsSpareTheLastRoute(m04.locationDeck), true);
+});
+
+t('simulator can start an m04 game', () => {
+  const m04 = load('m04-lost-property.json');
+  const g = playOnce(m04, catalog, PROPS, ['HAL', 'KES'], 'pressure', 1);
+  assert.ok('win' in g && 'turn' in g);
 });
 
 t('simulator can start an m03 game', () => {

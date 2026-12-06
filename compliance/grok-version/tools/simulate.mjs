@@ -192,6 +192,26 @@ const M03_JOBS = {
     act: (s, op, l) => pick(l, 'e_custody@smuggler', 'e_presence@foreman')
   }
 };
+const M04_JOBS = {
+  persuade: {
+    goals: s => standCells(s, ent(s, 'stationmaster')),
+    act: (s, op, l) => pick(l, 't_stipend@stationmaster', 't_present@stationmaster', 't_cite@stationmaster')
+  },
+  file: {
+    goals: s => standCells(s, ent(s, 'clerk')),
+    act: (s, op, l) => pick(l, 'x_dossier@clerk', 's_observe@clerk')
+  },
+  stop: {
+    goals: s => (s.targets.journalist.removed ? [] : standCells(s, ent(s, 'journalist'))),
+    act: (s, op, l) => pick(l, 'e_custody@journalist', 'e_presence@journalist')
+  }
+};
+const M04_ROUTES = {
+  persuasion: { need: 'talker', jobs: { talker: 'persuade', enforcer: 'stop', scout: 'file' } },
+  pressure: { need: 'enforcer', jobs: { enforcer: 'stop', talker: 'persuade', scout: 'file' } },
+  documentation: { need: 'talker', jobs: { talker: 'file', scout: 'file', enforcer: 'stop' } }
+};
+
 const M03_ROUTES = {
   persuasion: { need: 'talker', jobs: { talker: 'persuade', enforcer: 'stop', scout: 'ledger' } },
   pressure: { need: 'enforcer', jobs: { enforcer: 'stop', talker: 'persuade', scout: 'ledger' } },
@@ -202,6 +222,7 @@ function kitFor(mission) {
   if (mission.id === 'm01-form-14b') return { routes: M01_ROUTES, jobs: M01_JOBS };
   if (mission.id === 'm02-wellness-inspection') return { routes: M02_ROUTES, jobs: M02_JOBS };
   if (mission.id === 'm03-warehouse-3') return { routes: M03_ROUTES, jobs: M03_JOBS };
+  if (mission.id === 'm04-lost-property') return { routes: M04_ROUTES, jobs: M04_JOBS };
   return { routes: ROUTES, jobs: JOBS };
 }
 
