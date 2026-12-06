@@ -12,6 +12,7 @@ import * as SQ from '../game/squad.js';
 import { TUNING } from '../data/tuning.js';
 import { deployBudget, wageFor, suggestedBudget, refusalFor, applyRefusalOverride, heatEffects, assessDeploy, knownCardsPc } from '../game/metrics.js';
 import { officerLine, displayCode } from '../game/narrative.js';
+import { asPlayable } from '../game/mission.js';
 
 const RISK = { low: 'Low', moderate: 'Moderate', high: 'High' };
 const coord = ([c, r]) => String.fromCharCode(65 + c) + (r + 1);
@@ -30,8 +31,10 @@ function actionRow(o, sc) {
   </li>`;
 }
 
-export function mount(root, ctx, { missionId, squad: initial }) {
-  const m = ctx.missions.find(x => x.id === missionId);
+export function mount(root, ctx, params = {}) {
+  const { missionId, squad: initial } = params;
+  const found = ctx.missions.find(x => x.id === missionId);
+  const m = found && found.locations ? asPlayable(found) : found;
   if (!SQ.hasSquad(m)) { ctx.go('game', { missionId, squad: null }); return; }   // fixed-operative mission: nothing to choose
   const sq = m.squad, sc = m.scales;
   let sel = (initial || []).filter(id => sq.pool.some(p => p.id === id)).slice(0, sq.size);
@@ -50,14 +53,16 @@ export function mount(root, ctx, { missionId, squad: initial }) {
       ? `<img class="fig-img" src="${esc(role.figure)}" alt="${esc(role.label)}">`
       : `<div class="fig-ph"><img src="${esc(role.portrait)}" alt="" style="transform:scale(${role.zoom || 1})"><span class="fig-label">Portrait pending.</span></div>`;
     const req = (sq.required || []).includes(p.role) ? `<span class="meta-chip diff"${tipAttr('squad.required')}>Required</span>` : '';
+    const refusedMark = p.refused ? `<span class="meta-chip diff">Refused</span>` : '';
+    const lentMark = p.lent ? `<span class="meta-chip">Lent</span>` : '';
     return `<article class="opcard" data-id="${p.id}" style="--c:${p.color}">
       <div class="fig">${figure}<span class="fig-id">${esc(p.code || displayCode(p.id))}</span></div>
       <div class="opc-body">
-        <div class="opc-head"><div><span class="eyebrow">${esc(role.title || '')}</span><h3>${esc(role.label)}</h3><small>${esc(p.code || displayCode(p.id))} &bull; ${esc(p.label)}</small></div>${req}</div>
+        <div class="opc-head"><div><span class="eyebrow">${esc(role.title || '')}</span><h3>${esc(role.label)}</h3><small>${esc(p.code || displayCode(p.id))} &bull; ${esc(p.label)}</small></div>${req}${refusedMark}${lentMark}</div>
         ${officerLine(p.id, 'assign') ? `<p class="opc-desc">${esc(officerLine(p.id, 'assign'))}</p>` : ''}
         <p class="opc-desc">${esc(role.description || '')}</p>
         ${routeChips ? `<div class="opc-routes">${routeChips}</div>` : ''}
-        <div class="opc-stats"><span${tipAttr('mp')}><small>MP</small><b>${p.mp}</b></span><span${tipAttr('vision')}><small>Vision</small><b>${p.vision}</b></span><span${tipAttr('role')}><small>Actions</small><b>${acts.length}</b></span></div>
+        <div class="opc-stats"><span${tipAttr('mp')}><small>MP</small><b>${p.mp}</b></span><span${tipAttr('vision')}><small>Vision</small><b>${p.vision}</b></span><span><small>Rank</small><b>${p.rank || 0}</b></span><span><small>Wage</small><b>${wageFor(p)}</b></span><span><small>Condition</small><b>${esc(p.condition || 'fit')}</b></span></div>
         <h6 class="opc-sub">Actions</h6>
         <ul class="acts">${acts.map(o => actionRow(o, sc)).join('')}</ul>
         ${anyActs.length ? `<h6 class="opc-sub"${tipAttr('anyone')}>Any operative can also</h6><ul class="acts acts-any">${anyActs.map(o => actionRow(o, sc)).join('')}</ul>` : ''}
@@ -125,7 +130,7 @@ export function mount(root, ctx, { missionId, squad: initial }) {
       <div class="flow" aria-label="Wallet ${wall}, minus wages ${pay}, equals ${left}"><div><small>Wallet</small><b>${wall}</b></div><span>−</span><div><small>Wages</small><b class="wg">${pay}</b></div><span>=</span><div><small>Left</small><b class="${short ? 'neg' : ''}">${left}</b></div></div>
       <div class="take"><small>${directedOnly ? 'Directed assignment budget' : 'Then take into the mission (max ' + TUNING.wallet.missionBudgetMax + ')'}</small>
         <div class="stepper"><button type="button" class="btn-ghost" id="dec" ${short || directedOnly ? 'disabled' : ''}>−</button><output id="takeval">${short ? 0 : take}</output><button type="button" class="btn-ghost" id="inc" ${short || directedOnly ? 'disabled' : ''}>+</button><span class="t-muted">Suggested ${suggested}. Wallet after: ${after}</span></div></div>
-      <div class="wl-msg${short ? ' neg' : ''}"><b>${directedOnly ? 'Directed assignment' : short ? 'Below the minimum budget' : 'Wages first'}</b> ${directedOnly ? 'No legal squad can deploy. Wages are waived, Heat +2, and the 5 PC budget is not returned.' : short ? 'The mission needs at least ' + minB + ' PC after wages. Take a Directorate loan (+2 PC). Interest is +2 Heat.' : 'Wages come out of the wallet, then you choose the mission budget.'}</div>
+      <div class="wl-msg${short ? ' neg' : ''}"><b>${directedOnly ? 'Directed assignment' : short ? 'Below the minimum budget' : 'Wages first'}</b> ${directedOnly ? 'No legal squad can deploy. Wages are waived, Heat +2, and the 5 PC budget is not returned.' : short ? 'The mission needs at least ' + minB + ' PC after wages. Take a Directorate loan (+2 PC). Interest is +2 Heat.' : 'Wages come out of the wallet, then you choose the mission budget. Spending it to 0 is allowed. Only a penalty that takes PC to 0 or below loses the assignment.'}</div>
       ${levyLine}
       ${loanFixes && !loan ? '<button type="button" class="btn-main" id="loan" style="margin-top:8px"' + tipAttr('interest') + '>Take Directorate loan</button>' : (loan && !directedOnly ? '<button type="button" class="btn-plain" id="loan" style="margin-top:8px">Repay loan</button>' : '')}
     </div>`;
@@ -139,7 +144,7 @@ export function mount(root, ctx, { missionId, squad: initial }) {
     if (refused) {
       box.insertAdjacentHTML('beforeend', `<p class="wl-msg neg"><b>${esc(refused.line)}</b> ${esc(refused.flavour || '')}</p><button type="button" class="btn-main" id="override">Direct them to attend anyway. +2 PC</button>`);
       const ov = qs('#override', root);
-      if (ov) ov.onclick = () => { const applied = applyRefusalOverride(camp); if (applied.ok) { camp.refusalOverrideUsed = true; camp.wallet = Math.max(0, camp.wallet - applied.pc); take = null; render(); } };
+      if (ov) ov.onclick = () => { const applied = applyRefusalOverride(camp); if (applied.ok) { camp.refusalOverrideUsed = true; camp.overrideUsed = true; camp.wallet = Math.max(0, camp.wallet - applied.pc); take = null; render(); } };
     }
     if (directedRefused) box.insertAdjacentHTML('beforeend', `<p class="wl-msg neg"><b>This operative refuses.</b> A Directed assignment cannot override a refusal.</p>`);
     conf.disabled = !st.valid || short || !!refused || directedRefused;
@@ -153,7 +158,7 @@ export function mount(root, ctx, { missionId, squad: initial }) {
 
   // Whole card toggles; the button is the obvious target, tooltips inside still work on hover.
   qsa('.opcard', root).forEach(card => card.addEventListener('click', e => { if (!e.target.closest('[data-tip]') || e.target.closest('.opc-btn')) toggle(card.dataset.id); }));
-  qs('#btnBack', root).addEventListener('click', () => ctx.go('briefing', { missionId }));
+  qs('#btnBack', root).addEventListener('click', () => ctx.go(params.fromMap ? 'missionMap' : 'briefing', { missionId }));
   qs('#btnConfirm', root).addEventListener('click', () => {
     if (!SQ.squadStatus(m, sel).valid) return;
     const ops = sel.map(id => sq.pool.find(p => p.id === id));
@@ -168,12 +173,17 @@ export function mount(root, ctx, { missionId, squad: initial }) {
     if (!dep.ok) { qs('#squadMsg', root).textContent = 'The wallet cannot cover a legal deploy.'; return; }
     camp.wallet = dep.wallet; camp.heat = dep.heat; camp.heatGainedToday = dep.gainedToday;
     if (camp.deployment) camp.deployment.directed = dep.directed;
-    const next = m.loadout ? 'loadout' : 'game';
-    ctx.go(next, {
+    const gameParams = {
       missionId, squad: [...sel], budget: dep.budget, wages: dep.wages, heat: dep.heat,
       dayStartHeat: camp.dayStartHeat ?? 0, gainedToday: dep.gainedToday, directed: dep.directed,
       budgetTouched, deploy: { mode: dep.mode, wages: dep.wages, budget: dep.budget, loan: dep.loan, heat: dep.heat },
-    });
+    };
+    if (m.locations && m.locations[0] && m.locations[0].board) {
+      const start = (m.locations || []).find(l => l.id === (m.squad && m.squad.startLocation)) || m.locations[0];
+      ctx.go('transition', { place: start.name, title: m.name, next: 'game', game: gameParams });
+      return;
+    }
+    ctx.go(m.loadout ? 'loadout' : 'game', gameParams);
   });
   render();
 }

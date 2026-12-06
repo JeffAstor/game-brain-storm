@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { TUNING } from '../js/data/tuning.js';
 import { applyHeatGain, assessDeploy, deployBudget, debriefWallet, refusalFor, wageFor } from '../js/game/metrics.js';
 import { rosterAt, Roster } from '../js/game/roster.js';
+import { tally } from '../js/game/campaign.js';
 import { validateMission, freshState, fireScripts, applyCarry, applyPrep, dossierLine } from '../js/game/mission.js';
 import { npcPlace, classify, startFrom, conditionMet } from '../js/game/conditions.js';
 import campaignDef from '../data/campaign.json' with { type: 'json' };
@@ -203,6 +204,11 @@ export function runRedesignTests(t) {
     fireScripts(m, quiet);
     assert.equal(quiet.flags.lenzCalled, false);
     assert.equal(dossierLine(), 'Page one. Register 9-C, Ash Row. Kept by I. Marek. Requesting officer: none was required.');
+    const ending = tally({
+      heat: 7, lostInquiries: 0,
+      districts: { dockside: { control: 'Cooperative' }, tenement: { control: 'Compliant' }, civic: { control: 'Neutral' } },
+    });
+    assert.equal(ending.id, 'commended');
     assert.equal(TUNING.chapters.heat.commendedAtMost, 7);
   });
 

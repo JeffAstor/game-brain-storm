@@ -9,7 +9,7 @@ import { openModal, confirmModal } from '../ui/modal.js';
 import { RULES_HTML } from '../ui/rulesHtml.js';
 import { createBoardView } from '../ui/boardView.js';
 import * as view from '../ui/sidebar.js';
-import { createState, opAt, logLine } from '../game/state.js';
+import { createState, applyStart, opAt, logLine } from '../game/state.js';
 import * as R from '../game/rules.js';
 import * as P from '../game/phases.js';
 import { newSeed } from '../game/seed.js';
@@ -17,7 +17,9 @@ import * as SQ from '../game/squad.js';
 import { tipAttr, hideTips } from '../ui/tooltips.js';
 import { playResolution } from '../ui/resolutionPopup.js';
 import { renderNpcPanel, clearPanelPops } from '../ui/npcPanel.js';
-import { heatEffects, publicOrderStart } from '../game/metrics.js';
+import { heatEffects, publicOrderStart, alertBand } from '../game/metrics.js';
+import { applyPrep, asPlayable } from '../game/mission.js';
+import { timerHtml, timersFor } from '../ui/timer.js';
 
 const TEMPLATE = (m) => `
 <div class="app-game">
@@ -25,7 +27,10 @@ const TEMPLATE = (m) => `
     <div class="logo">${LOGO_SVG(34)}<div><b>COMPLIANCE</b><small>${esc(m.name.toUpperCase())}</small></div></div>
     <div class="stat"${tipAttr('pc')}>${PC_SVG}<div><small>${esc(m.scales.pc.name)}</small><b id="hPC"></b></div></div>
     <div class="stat"${tipAttr('po')}>${ORDER_SVG}<div><small>${esc(m.scales.publicOrder.label)}</small><b id="hPO"></b></div></div>
-    <div class="stat"${tipAttr('time')}>${CLOCK_SVG}<div><small>Game Time</small><b id="hTime"></b></div></div>
+    <div class="stat"${tipAttr('time')}>${CLOCK_SVG}<div><small>Time</small><b id="hTime"></b></div></div>
+    <div class="stat"><div><small>Mission</small><b id="hMis"></b></div></div>
+    <div class="stat"><div><small>Turn</small><b id="hTurn"></b></div></div>
+    <span class="chip bad d-none" id="hInquiry">Inquiry</span>
     <button class="help" type="button" data-act="rules" title="Rules reference" aria-label="Rules reference">?</button>
   </header>
 
@@ -82,6 +87,7 @@ const TEMPLATE = (m) => `
     <div class="bb-phase" id="bbPhaseBox"><small>CURRENT PHASE</small><b id="bbPhase"></b></div>
     <div class="bb-mid" id="bbMid"></div>
     <div class="bb-right">
+      <div class="dropup" id="travelMenu"></div>
       <button class="primary" id="primaryBtn" type="button">${MOVE_SVG}<span id="primaryTxt"></span></button>
       <div class="dropup">
         <button class="kebab" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu">&#8942;</button>
@@ -99,7 +105,8 @@ const TEMPLATE = (m) => `
 
 export function mount(root, ctx, params = {}) {
   const { missionId, squad } = params;
-  const base = ctx.missions.find(x => x.id === missionId);
+  const found = ctx.missions.find(x => x.id === missionId);
+  const base = found && found.locations ? asPlayable(found) : found;
   // Squad missions need a confirmed selection; without one, go and choose.
   if (SQ.hasSquad(base) && !(squad && SQ.squadStatus(base, squad).valid)) { ctx.go('squad', { missionId }); return; }
   const mission = SQ.buildMission(base, squad || []);
@@ -116,13 +123,22 @@ export function mount(root, ctx, params = {}) {
   if (typeof params.budget === 'number') { s.pc = params.budget; s.budget = params.budget; }
   else s.budget = s.pc;
   if (typeof params.heat === 'number') {
-    const chapter = ctx.campaign && ctx.campaign.id;
-    s.heat = chapter ? params.heat : Math.max(params.heat, s.mission.heatStart ?? s.mission.heat ?? 0);
+    s.heat = params.heat;
     s.dayStartHeat = params.dayStartHeat ?? s.heat;
     s.heatGainedToday = params.gainedToday || 0;
     s.directed = !!params.directed;
     if (!params.replay) s.alert += heatEffects(s.heat).alertAtStart;
   }
+  const heatFloor = s.mission.campaign && s.mission.campaign.heatStart && s.mission.campaign.heatStart.atLeast;
+  if (heatFloor != null) s.heat = Math.max(s.heat, heatFloor);
+  s.campaign = ctx.campaign || null;
+  if (ctx.campaign && ctx.campaign.flags) { Object.assign(s.flags, ctx.campaign.flags); applyStart(s); }
+  if (ctx.campaign && ctx.campaign.macros && ctx.campaign.macros.length) {
+    const prep = applyPrep(s.mission, ctx.campaign.macros);
+    for (const [id, value] of Object.entries(prep.compliance || {})) if (s.targets[id]) s.targets[id].compliance = value;
+  }
+  s.bannerOff = {};
+  s.pulse = {};
   if (dep.alertBonus) s.alert += dep.alertBonus;
   s.wagesPaid = params.wages || 0;
   if (params.loadouts) {
@@ -156,6 +172,13 @@ export function mount(root, ctx, params = {}) {
   }
   logLine(s, `Random seed ${seed}.`);
   root.innerHTML = `<div class="screen" style="overflow:hidden">${TEMPLATE(mission)}</div>`;
+  const locs = (s.mission.playLocations || []).filter(l => l.board);
+  if (locs.length > 1) {
+    const bar = document.createElement('div');
+    bar.id = 'locBar';
+    bar.className = 'd-flex flex-wrap gap-1 px-2 py-1';
+    qs('.screen', root).prepend(bar);
+  }
 
   // UI-only state (not part of the game state): which operative is selected, whether an animation is running.
   // compShown: per-target compliance to DISPLAY on the board while result pop-ups step through (null = live value).
@@ -179,7 +202,81 @@ export function mount(root, ctx, params = {}) {
   }
 
   /* ------------------------------------------------------------ rendering */
+  function paintLocations() {
+    const bar = qs('#locBar', root);
+    if (!bar) return;
+    const held = {};
+    for (const id of s.opOrder) { const o = s.ops[id]; if (o.location && !o.transit) held[o.location] = true; }
+    bar.innerHTML = locs.map(l => {
+      const alert = (s.alertByLoc && s.alertByLoc[l.id]) || 0;
+      const band = alertBand(alert);
+      const pulse = s.pulse && s.pulse[l.id] ? ' loc-pulse' : '';
+      const foes = s.targetOrder.filter(id => { const t = s.targets[id]; return t && t.location === l.id && t.behaviour && !t.removed; }).length;
+      return `<button type="button" class="loc-sw${l.id === s.view ? ' on' : ''}${pulse}" data-loc="${esc(l.id)}">${held[l.id] ? '<i class="loc-dot"></i>' : ''}<b>${esc(l.name)}</b><small>Alert ${alert} · ${esc(band.name)}</small><small>Opposition ${foes}</small></button>`;
+    }).join('');
+    s.pulse = {};
+    bar.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { R.switchView(s, btn.dataset.loc); renderAll(); }));
+  }
+
+  function paintBanner() {
+    let el = qs('#scriptBanner', root);
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'scriptBanner';
+      const stage = qs('.stage', root);
+      if (stage) stage.prepend(el);
+    }
+    const ev = (s.mission.script || []).find(e => e.turn === s.turn && !(s.bannerOff && s.bannerOff[e.id]));
+    if (!el) return;
+    if (!ev) { el.classList.add('d-none'); el.innerHTML = ''; return; }
+    const chips = [];
+    if (ev.heat) chips.push('Heat ' + (ev.heat > 0 ? '+' : '') + ev.heat);
+    if (ev.siteCompliance) chips.push('Site ' + ev.siteCompliance);
+    if (ev.alert) chips.push('Alert');
+    if (ev.compliance) chips.push('Compliance');
+    el.classList.remove('d-none');
+    el.innerHTML = `<p>${esc(String(ev.log || ev.id).replace(/\[NWB\]\s*/g, ''))}</p>${chips.length ? `<div class="banner-chips">${chips.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>` : ''}<button type="button" id="bannerDismiss">Dismiss</button>`;
+    qs('#bannerDismiss', el).onclick = () => { s.bannerOff[ev.id] = true; paintBanner(); };
+  }
+
+  function paintTravel() {
+    const box = qs('#travelMenu', root);
+    if (!box) return;
+    const op = ui.selected && s.ops[ui.selected];
+    const loc = op && (s.mission.playLocations || []).find(l => l.id === op.location);
+    const exits = ((loc && loc.exits) || []).filter(e => e.to && e.to !== 'out' && e.to !== 'exit');
+    if (!op || s.phase !== 'movement' || op.transit || !exits.length) { box.innerHTML = ''; return; }
+    box.innerHTML = `<button class="btn-plain" type="button" data-bs-toggle="dropdown">Travel</button><ul class="dropdown-menu">${exits.map(e => {
+      const dest = (s.mission.playLocations || []).find(l => l.id === e.to);
+      return `<li><button type="button" class="dropdown-item" data-exit="${esc(e.id)}">${esc((dest && dest.name) || e.to)} · arrives T${s.turn + (e.turns || 1)}</button></li>`;
+    }).join('')}</ul>`;
+    box.querySelectorAll('[data-exit]').forEach(b => b.onclick = () => { R.travelOperative(s, op.id, b.dataset.exit); renderAll(); });
+  }
+
+  function paintTimers() {
+    let el = qs('#timerDock', root);
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'timerDock';
+      const side = qs('.sidebar', root);
+      if (side) side.prepend(el);
+    }
+    if (el) el.innerHTML = timersFor(s.mission, s).map(timerHtml).join('');
+  }
+
   function renderAll() {
+    if (s.turn > 1 && s.pulsedTurn !== s.turn) {
+      s.pulse = s.pulse || {};
+      for (const id of s.opOrder) {
+        const loc = s.ops[id].location;
+        if (loc && loc !== s.view) s.pulse[loc] = true;
+      }
+      s.pulsedTurn = s.turn;
+    }
+    paintLocations();
+    paintBanner();
+    paintTravel();
+    paintTimers();
     hideTips();                                        // the hovered element is about to be replaced
     view.renderHeader(root, s); view.renderPhase(root, s); view.renderPC(root, s); view.renderPO(root, s);
     view.renderOps(root, s, ui); view.renderTargets(root, s); view.renderRoutes(root, s); view.renderLog(root, s);

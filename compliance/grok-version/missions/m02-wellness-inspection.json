@@ -3,7 +3,7 @@
  "status": "PROPOSAL (Board-game-designer, mission-redesign-01, 6 Dec 2026)",
  "id": "m02-wellness-inspection",
  "name": "The Annual Wellness Inspection",
- "classification": "Internal – Policy Alignment Section",
+ "classification": "Internal \u2013 Policy Alignment Section",
  "district": "tenement",
  "campaign": {
   "order": 2,
@@ -19,7 +19,7 @@
   "minutesPerTurn": 20
  },
  "economy": {
-  "source": "economy-audit-01 §2 (proposal)",
+  "source": "economy-audit-01 \u00a72 (proposal)",
   "wagesFrom": "tuning.wages (unchanged)",
   "minBudget": 5,
   "suggested": "max(0, min(12, wallet - wages, 6 + loadout PC))",
@@ -76,7 +76,6 @@
  "flags": {
   "hygieneFiled": false,
   "speechGiven": false,
-  "poisonUsed": false,
   "speechPostponed": false,
   "notesRead": false,
   "thanked": false
@@ -92,7 +91,7 @@
     "walls": "perimeter",
     "tileset": "loom_floor",
     "image": "assets/maps/{mission}/loom_floor.jpg",
-    "note": "Loom rows (rows 1 and 3) block sight east-west; booth on a 2x2 raised tile NE.",
+    "note": "Loom rows (rows 1 and 3) block sight east-west. Booth 2x2 NE: prop at [6,0] (blocksMove) plus [7,0] blocked; the foreman stands on the open front edge [6,1]; [7,1] stays open.",
     "blocked": [
      [
       1,
@@ -125,6 +124,26 @@
      [
       4,
       3
+     ],
+     [
+      7,
+      0
+     ],
+     [
+      5,
+      1
+     ],
+     [
+      5,
+      3
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      5
      ]
     ]
    },
@@ -241,7 +260,24 @@
     "tileset": "canteen",
     "image": "assets/maps/{mission}/canteen.jpg",
     "note": "Two long tables (rows 2 and 4). Serving hatch on the north wall to the kitchen. Side door west to the locker room.",
-    "blocked": []
+    "blocked": [
+     [
+      3,
+      0
+     ],
+     [
+      5,
+      0
+     ],
+     [
+      6,
+      0
+     ],
+     [
+      8,
+      5
+     ]
+    ]
    },
    "alert": {
     "start": 0
@@ -471,7 +507,32 @@
     "tileset": "kitchen",
     "image": "assets/maps/{mission}/kitchen.jpg",
     "note": "Range along the north wall, cauldron centre, clipboard by the door.",
-    "blocked": []
+    "blocked": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      5,
+      0
+     ]
+    ]
    },
    "alert": {
     "start": 0
@@ -517,7 +578,8 @@
       5,
       3
      ],
-     "use": "Search: Requisition 7 (Leverage on Rusk: the stew is short-weight). Makes the hygiene report a step safer and ignores her Resolve."
+     "use": "Search: Requisition 7 (Leverage on Rusk: the stew is short-weight). Makes the hygiene report a step safer and ignores her Resolve.",
+     "blocksMove": true
     }
    ],
    "items": [
@@ -593,6 +655,10 @@
      [
       3,
       4
+     ],
+     [
+      0,
+      0
      ]
     ]
    },
@@ -711,11 +777,6 @@
   }
  },
  "script": [
-  {
-   "id": "poison_used",
-   "when": { "optionSucceeded": "e_poison" },
-   "setFlag": "poisonUsed"
-  },
   {
    "id": "bell",
    "turn": 2,

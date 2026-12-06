@@ -15,7 +15,18 @@ export function renderHeader(root, s) {
   const pc = s.mission.scales.pc, po = s.mission.scales.publicOrder;
   qs('#hPC', root).textContent = `${s.pc} / ${pc.max}`;
   qs('#hPO', root).textContent = po.levels.find(l => l.level === s.po).name;
-  qs('#hTime', root).textContent = `Day ${s.mission.clock.day} \u2013 ${fmtTime(s)}`;
+  qs('#hTime', root).textContent = fmtTime(s);
+  const mis = qs('#hMis', root);
+  if (mis) {
+    const camp = s.campaign;
+    const n = camp && camp.missions ? (camp.index || 0) + 1 : 1;
+    const of = camp && camp.missions ? camp.missions.length : 5;
+    mis.textContent = n + ' of ' + of;
+  }
+  const turn = qs('#hTurn', root);
+  if (turn) turn.textContent = s.turn + ' of ' + s.mission.turnLimit;
+  const inq = qs('#hInquiry', root);
+  if (inq) inq.classList.toggle('d-none', !(s.flags && s.flags.crisis));
 }
 
 export function renderPhase(root, s) {

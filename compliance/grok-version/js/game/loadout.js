@@ -4,6 +4,18 @@
  */
 import { TUNING } from '../data/tuning.js';
 import { canSlotOffRole, slottedPc } from './metrics.js';
+import { standardTrait } from './roster.js';
+
+/** Probationary: 2 open slots. Senior: +1. A recruit's Established rank is another slot. Halloway may take one instead of Unflappable. */
+export function extraSlotsFor(op = {}) {
+  const rank = op.rank || 0;
+  let n = TUNING.loadout.extraSlots;
+  if (rank >= 2) n += 1;
+  const named = !!standardTrait({ ...op, rank: 1 });
+  if (rank >= 1 && !op.hired && !named) n += 1;
+  if (op.hired === 'halloway' && op.establishedPick === 'slot') n += 1;
+  return n;
+}
 
 export function fixedCards(operative) {
   const defaults = TUNING.loadout.defaults[operative.role] || [];
@@ -13,8 +25,8 @@ export function fixedCards(operative) {
 
 export function validateLoadout(operative, extraIds = []) {
   const { defaults, signature } = fixedCards(operative);
-  const need = TUNING.loadout.extraSlots;
-  if (!signature) return { ok: false, reason: 'signature' };
+  const need = extraSlotsFor(operative);
+  if (!signature && operative.hired) return { ok: false, reason: 'signature' };
   if (extraIds.length !== need) return { ok: false, reason: 'slots' };
   if (new Set(extraIds).size !== extraIds.length) return { ok: false, reason: 'duplicate' };
   const banned = new Set([...defaults, signature]);

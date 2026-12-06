@@ -16,6 +16,7 @@ export function clearPanelPops() {
 }
 
 function pop(el, title, html, placement) {
+  if (!el || title == null) return;
   if (!el || !window.bootstrap) return;
   const p = new window.bootstrap.Popover(el, {
     trigger: 'hover focus', html: true, sanitize: false, container: 'body',
@@ -76,7 +77,13 @@ export function renderAlert(root, s) {
     cells.push(`<i class="b-${b.id === 'calm' ? 'calm' : b.id === 'suspicious' ? 'susp' : 'alarm'}${on}${cur}">${i}</i>`);
   }
   const stamp = band.id === 'calm' ? 'ok' : band.id === 'alarmed' ? 'bad' : '';
-  box.innerHTML = `<div class="top"><img class="alert-ico" src="${icon}" alt=""><span class="eyebrow">Alert · ${(s.mission.district && s.mission.district.name) || 'Site'}</span><b class="ms-auto num">${level} / ${TUNING.alert.max}</b><span class="stamp ${stamp}" id="alertStamp">${band.name}</span></div><div class="seg" role="img" aria-label="Alert ${level} of ${TUNING.alert.max}">${cells.join('')}</div><div class="bands"><span class="calm${band.id === 'calm' ? ' cur-band' : ''}">Calm</span><span class="susp${band.id === 'suspicious' ? ' cur-band' : ''}">Suspicious</span><span class="alarm${band.id === 'alarmed' ? ' cur-band' : ''}">Alarmed</span></div>`;
+  const here = s.view;
+  const foes = s.targetOrder.filter(id => {
+    const t = s.targets[id];
+    return t && t.behaviour && !t.removed && (!here || t.location === here);
+  }).length;
+  const place = (s.mission.playLocations || []).find(l => l.id === here);
+  box.innerHTML = `<div class="top"><img class="alert-ico" src="${icon}" alt=""><span class="eyebrow">Alert · ${esc((place && place.name) || 'Site')}</span><b class="ms-auto num">${level} / ${TUNING.alert.max}</b><span class="stamp ${stamp}" id="alertStamp">${band.name}</span></div><div class="seg" role="img" aria-label="Alert ${level} of ${TUNING.alert.max}">${cells.join('')}</div><div class="bands"><span class="calm${band.id === 'calm' ? ' cur-band' : ''}">Calm</span><span class="susp${band.id === 'suspicious' ? ' cur-band' : ''}">Suspicious</span><span class="alarm${band.id === 'alarmed' ? ' cur-band' : ''}">Alarmed</span></div><p class="sub">Opposition ${foes}</p>`;
   pop(box.querySelector('#alertStamp'), 'Site alert', alertHtml(level), 'left');
   const heat = root.querySelector('#heatCard');
   if (heat) {
@@ -88,7 +95,7 @@ export function renderAlert(root, s) {
   const dist = root.querySelector('#districtCard');
   if (dist) {
     const d = s.mission.district;
-    if (!d) { dist.classList.add('d-none'); return; }
+    if (!d || typeof d !== 'object') { dist.classList.add('d-none'); return; }
     dist.classList.remove('d-none');
     dist.innerHTML = `<button type="button" class="dist-btn" id="distBtn"><b>${esc(d.name)}</b><span>Unrest ${d.unrest}</span></button>`;
     pop(dist.querySelector('#distBtn'), d.name, `<dl class="pv-rows"><dt>Control</dt><dd>${esc(d.control || '—')}</dd><dt>Unrest</dt><dd>${d.unrest}</dd><dt>Public Order at start</dt><dd>${s.po}</dd></dl><p class="sub">Control stays in this note. It is not a second meter on the board.</p>`, 'left');

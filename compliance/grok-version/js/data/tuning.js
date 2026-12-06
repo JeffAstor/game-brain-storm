@@ -97,8 +97,8 @@ export const TUNING = {
     standaloneStart: 20,
     /** A squad is legal only when wallet − wages leaves at least this much. */
     minBudget: 5,
-    /** The stepper can go down to this. The suggested budget does not. */
-    stepperMin: 1,
+    /** Deploy stepper floor. Same number as minBudget. */
+    stepperMin: 5,
     /**
      * Interest is only this loan's +2 Heat. The Watched income charge is Levy, not Interest.
      * `heat` is the same number, kept so older callers still read it.
@@ -107,13 +107,15 @@ export const TUNING = {
     loan: { pc: 2, heat: 2, interestHeat: 2 },
     /** Directorate fee on debrief. A win also pays the route. A partial pays only this. */
     fee: { win: 6, partial: 2, failure: 0 },
+    /** Heat gained when a mission ends in failure. Counts toward the daily cap. */
+    failureHeat: 1,
     /**
      * Offered only when no legal squad can deploy even with the loan.
      * Wages 0, budget not refunded, no fee, route PC halved (Heat unchanged).
      */
     directed: { wages: 0, budget: 5, heat: 2, fee: 0, halvePayout: true, refundUnspent: false },
     /**
-     * suggested = max(0, min(budgetMax, wallet - wages, base + slotted card PC)).
+     * suggested = max(minBudget, min(budgetMax, wallet - wages, base + slotted card PC)).
      * `base` is the 6 in that formula.
      */
     suggest: { base: 6, budgetMax: 12 },

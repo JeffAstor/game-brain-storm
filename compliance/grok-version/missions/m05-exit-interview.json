@@ -108,7 +108,28 @@
     "tileset": "function_room",
     "image": "assets/maps/{mission}/function_room.jpg",
     "note": "Banner on the north wall, cake table centre, top table east. Door west to the bar, fire door south to the alley.",
-    "blocked": []
+    "blocked": [
+     [
+      1,
+      0
+     ],
+     [
+      6,
+      0
+     ],
+     [
+      8,
+      1
+     ],
+     [
+      8,
+      2
+     ],
+     [
+      8,
+      3
+     ]
+    ]
    },
    "alert": {
     "start": 1
@@ -340,6 +361,18 @@
      [
       4,
       1
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      5,
+      0
+     ],
+     [
+      4,
+      4
      ]
     ]
    },
@@ -450,7 +483,20 @@
     "tileset": "back_alley",
     "image": "assets/maps/{mission}/back_alley.jpg",
     "note": "Bins, a lamp, the club's back step. No guard; Alert here does not reach the function room.",
-    "blocked": []
+    "blocked": [
+     [
+      1,
+      0
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      0,
+      3
+     ]
+    ]
    },
    "alert": {
     "start": 0
@@ -477,9 +523,10 @@
       5,
       2
      ],
-     "use": "Arrives turn 6. Ivo reaching it ends the mission (failure, or partial if his copy was taken).",
+     "use": "Arrives turn 6. Ivo reaching it ends the mission (failure, or partial if his copy was taken). The cell is impassable while the taxi is present.",
      "interact": null,
-     "appearsTurn": 6
+     "appearsTurn": 6,
+     "blocksMove": true
     }
    ],
    "items": [],
@@ -522,11 +569,8 @@
     "walls": "perimeter",
     "tileset": "ash_row_archive",
     "image": "assets/boards/ash-row-archive.jpg",
-    "note": "Ash Row archive. Shared board art, cabinets north, Ivo's desk centre.",
-    "blocked": [],
-    "tiles": [
-     "assets/tiles/tile_floor_office.png"
-    ]
+    "note": "Cabinets north, Ivo's cleared desk centre, duty clerk at the door. Board art reuses the existing archive asset at assets/img/map-m00-office.jpg (keep that file; it is the ash_row_archive board, not a shippable assignment).",
+    "blocked": []
    },
    "alert": {
     "start": 0
@@ -561,7 +605,8 @@
       3,
       0
      ],
-     "use": "Search: Register 9-C."
+     "use": "Search: Register 9-C. From an adjacent cell.",
+     "blocksMove": true
     },
     {
      "id": "ivo_desk",
@@ -571,10 +616,11 @@
       3,
       2
      ],
-     "use": "Amend the Register here: 'transfer reclassified: deceased, administrative error'. Read the nameplate: Ivo's Resolve on file.",
+     "use": "Amend the Register here: 'transfer reclassified: deceased, administrative error'. Read the nameplate: Ivo's Resolve on file. Stand adjacent; the desk cell is impassable.",
      "reveals": [
       "ivo"
-     ]
+     ],
+     "blocksMove": true
     }
    ],
    "items": [
@@ -895,5 +941,14 @@
   "partial": "[NWB]",
   "failure": "[NWB] (the only outcome where a copy reaches the Committee Annex)",
   "chapterLine": "The Committee has reviewed the quarter. It finds that officers acted on their own initiative throughout. The Directorate commends that initiative."
- }
+ },
+ "timers": [
+  {
+   "id": "taxi",
+   "label": "Taxi",
+   "from": 1,
+   "to": 6,
+   "note": "At the door on the last of these turns."
+  }
+ ]
 }

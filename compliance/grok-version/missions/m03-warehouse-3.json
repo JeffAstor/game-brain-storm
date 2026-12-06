@@ -3,7 +3,7 @@
  "status": "PROPOSAL (Board-game-designer, mission-redesign-01, 6 Dec 2026)",
  "id": "m03-warehouse-3",
  "name": "Quarterly Reallocation of Optimism",
- "classification": "Internal – Policy Alignment Section",
+ "classification": "Internal \u2013 Policy Alignment Section",
  "district": "dockside",
  "campaign": {
   "order": 3,
@@ -80,7 +80,7 @@
   "minutesPerTurn": 30
  },
  "economy": {
-  "source": "economy-audit-01 §2 (proposal)",
+  "source": "economy-audit-01 \u00a72 (proposal)",
   "wagesFrom": "tuning.wages (unchanged)",
   "minBudget": 5,
   "suggested": "max(0, min(12, wallet - wages, 6 + loadout PC))",
@@ -147,8 +147,29 @@
     "walls": "perimeter",
     "tileset": "the_tally",
     "image": "assets/maps/{mission}/the_tally.jpg",
-    "note": "Café by the gate. Counter north, four tables.",
-    "blocked": []
+    "note": "Caf\u00e9 by the gate. Counter north, four tables.",
+    "blocked": [
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      5,
+      0
+     ]
+    ]
    },
    "alert": {
     "start": 0
@@ -306,6 +327,30 @@
      [
       3,
       2
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      6,
+      0
+     ],
+     [
+      3,
+      4
      ]
     ]
    },
@@ -342,7 +387,8 @@
       6,
       1
      ],
-     "use": "Search: Manifest D-40. Needed in hand for the amendment."
+     "use": "Search: Manifest D-40. Needed in hand for the amendment.",
+     "blocksMove": true
     },
     {
      "id": "reg_desk",
@@ -352,7 +398,8 @@
       5,
       3
      ],
-     "use": "Amend the Register here: Manifest D-40 + the inbound log (or the Crate 17 forms) in hand = route complete."
+     "use": "Amend the Register here: Manifest D-40 + the inbound log (or the Crate 17 forms) in hand = route complete.",
+     "blocksMove": true
     }
    ],
    "items": [
@@ -406,9 +453,21 @@
     "walls": "perimeter",
     "tileset": "warehouse3",
     "image": "assets/maps/{mission}/warehouse3.jpg",
-    "note": "Crate rows (rows 2 and 4) with an aisle (row 3); crane NE; foreman's office NW (2x2); yard gate SW; quay doors S.",
+    "note": "Crate rows (rows 2 and 4) with an aisle (row 3); crane NE (prop [6,0] plus [6,1],[7,1]; front-gate exit [7,0] open). Office pen NW cols 0-1, rows 0-1: corrugated edges W(2,0), door W(2,1), N(0,2) and N(1,2). The pen walls are low and do not block sight. Brannock stands at the east door cell [1,1].",
     "blocked": [
      [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
       1,
       2
      ],
@@ -439,7 +498,65 @@
      [
       4,
       4
+     ],
+     [
+      6,
+      1
+     ],
+     [
+      7,
+      1
+     ],
+     [
+      7,
+      4
+     ],
+     [
+      6,
+      5
+     ],
+     [
+      7,
+      6
      ]
+    ],
+    "edges": [
+     {
+      "c": 2,
+      "r": 0,
+      "side": "w",
+      "kind": "wall",
+      "piece": "corrugated-v",
+      "name": "Office pen",
+      "blocksSight": false
+     },
+     {
+      "c": 2,
+      "r": 1,
+      "side": "w",
+      "kind": "door",
+      "state": "open",
+      "piece": "door-v",
+      "name": "Office door"
+     },
+     {
+      "c": 0,
+      "r": 2,
+      "side": "n",
+      "kind": "wall",
+      "piece": "corrugated-h",
+      "name": "Office pen",
+      "blocksSight": false
+     },
+     {
+      "c": 1,
+      "r": 2,
+      "side": "n",
+      "kind": "wall",
+      "piece": "corrugated-h",
+      "name": "Office pen",
+      "blocksSight": false
+     }
     ]
    },
    "alert": {
@@ -464,7 +581,8 @@
       1
      ],
      "influence": 2,
-     "quietAt": 60
+     "quietAt": 60,
+     "note": "Office pen cols 0-1, rows 0-1. He stands at the east door cell. Cabinet [0,0], desk [1,0] and stove [0,1] are blocked."
     },
     {
      "id": "wh_guard",
@@ -526,7 +644,8 @@
       2
      ],
      "use": "Search (covert): Completed Forms, Block 7. Works in place of the inbound log at the Registry desk. Removes the turn-5 split.",
-     "setsFlag": "crate17Taken"
+     "setsFlag": "crate17Taken",
+     "blocksMove": true
     },
     {
      "id": "crane",
@@ -536,9 +655,10 @@
       6,
       0
      ],
-     "use": "Blocks sight. The turn-5 script lifts Crate 17 with it.",
+     "use": "Blocks movement and sight. Footprint also [6,1] and [7,1]; the front-gate exit at [7,0] stays open. The turn-5 script lifts Crate 17 with it.",
      "interact": null,
-     "blocksMove": true
+     "blocksMove": true,
+     "blocksSight": true
     }
    ],
    "items": [
@@ -561,7 +681,9 @@
       0,
       4
      ],
-     "turns": 1
+     "turns": 1,
+     "unlocks": "ta_to_wh",
+     "note": "The padlock is on the Tally side. From inside, the bar lifts; travelling this way sets the link unlocked."
     },
     {
      "id": "wh_to_quay",
@@ -601,7 +723,7 @@
     "walls": "perimeter",
     "tileset": "quay",
     "image": "assets/maps/{mission}/quay.jpg",
-    "note": "Quay edge along row 3 (impassable water beyond), bollards, a dark stretch at the east end (vision −1 there).",
+    "note": "Quay edge along row 3 (impassable water beyond), bollards, a dark stretch at the east end (vision \u22121 there).",
     "blocked": [
      [
       0,
@@ -634,6 +756,14 @@
      [
       7,
       3
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      7,
+      2
      ]
     ]
    },
@@ -676,7 +806,8 @@
      ],
      "use": "Blocks sight along the quay: approach Nyland unseen from the west.",
      "interact": null,
-     "blocksMove": true
+     "blocksMove": true,
+     "blocksSight": true
     }
    ],
    "items": [

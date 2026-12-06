@@ -4,9 +4,9 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import campaignDef from '../data/campaign.json' with { type: 'json' };
-import { checkNarrativeIds, resolveHook, hookById, officer, displayCode, officerLine } from '../js/game/narrative.js';
+import { checkNarrativeIds, resolveHook, hookById, officer, displayCode, officerLine, NARRATIVE } from '../js/game/narrative.js';
 import { operativeDeployed, operativeOnRoster } from '../js/game/conditions.js';
-import { auditFlags, carryDefaults, expireRecorded, conditionMet } from '../js/game/mission.js';
+import { auditFlags, carryDefaults, expireRecorded, conditionMet, asPlayable } from '../js/game/mission.js';
 import { rankReward, standardTrait } from '../js/game/roster.js';
 import { applyRefusalOverride } from '../js/game/metrics.js';
 import { TUNING } from '../js/data/tuning.js';
@@ -74,7 +74,7 @@ export function runNarrativeTests(t) {
     const errors = auditFlags(missions, catalog);
     assert.deepEqual(errors, [], errors.join('; '));
     const m02 = missions.find(m => m.id === 'm02-wellness-inspection');
-    assert.ok(m02.script.some(s => s.setFlag === 'poisonUsed'));
+    assert.equal(catalog.options.find(o => o.id === 'e_poison').ok.poison, true);
     assert.ok(m02.carry.writes.some(w => w.flag === 'm02.poisonUsed'));
     const m04 = missions.find(m => m.id === 'm04-lost-property');
     assert.equal(m04.flags['m04.prefiled'], false);
@@ -112,5 +112,23 @@ export function runNarrativeTests(t) {
     const names = missions.flatMap(m => m.locations.flatMap(l => [...(l.targets || []), ...(l.props || [])].map(x => x.fullName).filter(Boolean)));
     for (const name of ['Agata Kral', 'Albin Toth', 'Mirek Brannock', 'Judit Varga', 'Oskar Fehr']) assert.ok(names.includes(name), name);
     assert.equal(read('data/campaign.json').name, 'The Quarterly Return');
+  });
+
+  t('player-facing copy has no placeholder tags', () => {
+    const banned = /\[NWB\]|to be assigned|\bpending\b/i;
+    for (const id of IDS) {
+      const m = asPlayable(read('missions/' + id + '.json'));
+      const logs = (m.script || []).map(e => String(e.log || '')).join('\n');
+      assert.equal(banned.test(logs), false, id);
+    }
+    const lines = [];
+    for (const h of NARRATIVE.hooks || []) {
+      if (h.text) lines.push(h.text);
+      if (h.fallback) lines.push(h.fallback);
+      for (const v of h.variants || []) if (v.text) lines.push(v.text);
+      for (const p of h.pages || []) if (p.text) lines.push(p.text);
+    }
+    const hit = lines.find(s => banned.test(s));
+    assert.equal(hit, undefined, hit);
   });
 }

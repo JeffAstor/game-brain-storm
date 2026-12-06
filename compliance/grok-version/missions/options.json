@@ -1,1032 +1,1111 @@
 {
-  "schema": 1,
-  "_comment": "Shared Directive option catalogue. Missions pick from it with mission.options.available and may patch entries with mission.options.overrides. Option titles, risks and PC costs follow the design document where it states them; compliance numbers and failure effects are carried over from the interactive mock-up and are placeholders. 'plain' is the player-facing explanation shown on the squad selection screen. Phase 1.1: role 'any' = every role may use it. kinds may name prop interaction kinds (door, cabinet, desk, radio, notice, ...). covert = one risk step worse when a watching guard can see the operative. Outcome fields unlock, pickup, amend, setFlag, intelOn act on props/items (see SCHEMA.md).",
-  "options": [
-    {
-      "id": "t_present",
-      "role": "talker",
-      "title": "Present Directive",
-      "plain": "Hand the target the official directive and ask for acknowledgement.",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "site",
-        "clerk",
-        "group"
-      ],
-      "preview": "Acknowledgement is requested.",
-      "ok": {
-        "comp": [
-          10,
-          20
-        ],
-        "text": "Directive presented to {target}. Receipt acknowledged."
-      },
-      "bad": {
-        "comp": [
-          -5,
-          -5
-        ],
-        "text": "Directive returned by {target} for clarification. Second form requested."
-      }
-    },
-    {
-      "id": "t_stipend",
-      "role": "talker",
-      "title": "Offer Stipend",
-      "plain": "Offer money for a quicker result. Costs Political Capital.",
-      "risk": "moderate",
-      "pc": 1,
-      "kinds": [
-        "site",
-        "clerk",
-        "group"
-      ],
-      "preview": "Compliance rises quickly; the stipend is drawn from PC.",
-      "ok": {
-        "comp": [
-          20,
-          30
-        ],
-        "text": "Stipend accepted by {target}. Receipt filed in duplicate."
-      },
-      "bad": {
-        "po": -1,
-        "text": "Stipend query from {target} escalates. Written assurances requested."
-      }
-    },
-    {
-      "id": "t_voluntary",
-      "role": "talker",
-      "title": "Temporary Measures",
-      "plain": "Request acknowledgement under temporary measures. Cheap and gentle; may be refused politely.",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "clerk",
-        "group",
-        "guard"
-      ],
-      "preview": "Risk of a polite refusal.",
-      "ok": {
-        "comp": [
-          5,
-          15
-        ],
-        "poUp": 0.25,
-        "text": "Voluntary compliance recorded for {target}. Temporary measures acknowledged."
-      },
-      "bad": {
-        "comp": [
-          -5,
-          -5
-        ],
-        "text": "Voluntary compliance declined by {target}. Refusal noted in pencil."
-      }
-    },
-    {
-      "id": "t_cite",
-      "role": "talker",
-      "title": "Cite Guidance",
-      "plain": "Quote higher authority at them. Better with Paper standing next to you.",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "site",
-        "clerk",
-        "organiser",
-        "guard"
-      ],
-      "preview": "Stronger if Paper is adjacent.",
-      "ok": {
-        "comp": [
-          10,
-          20
-        ],
-        "paperBonus": 10,
-        "text": "Ministerial guidance cited to {target}. No objection minuted."
-      },
-      "bad": {
-        "comp": [
-          -5,
-          -5
-        ],
-        "text": "Guidance disputed by {target}. Reference number requested."
-      }
-    },
-    {
-      "id": "p_counter",
-      "role": "paper",
-      "title": "Countersign",
-      "plain": "Sign and stamp the paperwork. A Talker or Enforcer directive at the same target is harder to refuse this turn.",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "site",
-        "clerk",
-        "group",
-        "organiser"
-      ],
-      "preview": "Talker and Enforcer options here gain a countersigned copy.",
-      "ok": {
-        "comp": [
-          5,
-          10
-        ],
-        "paperwork": true,
-        "text": "Directive countersigned for {target}. Carbon copy retained."
-      },
-      "bad": {
-        "comp": [
-          -5,
-          -5
-        ],
-        "text": "Countersignature for {target} rejected. Stamp pad found dry."
-      }
-    },
-    {
-      "id": "p_dup",
-      "role": "paper",
-      "title": "Duplicate Forms",
-      "plain": "Make spare copies of forms on site. Housekeeping; no direct effect on people.",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "site"
-      ],
-      "preview": "Blank forms restocked.",
-      "ok": {
-        "text": "Forms duplicated at {target}. Blank stock restored."
-      },
-      "bad": {
-        "text": "Duplication at {target} spoiled. One form lost to ink."
-      }
-    },
-    {
-      "id": "p_log",
-      "role": "paper",
-      "title": "Departure Log",
-      "plain": "Put a signed departure record on file. Needs some compliance first; earns PC.",
-      "risk": "moderate",
-      "pc": 0,
-      "kinds": [
-        "site"
-      ],
-      "requires": {
-        "complianceAtLeast": 30
-      },
-      "preview": "Signed log on file; PC +2 on acceptance.",
-      "ok": {
-        "comp": [
-          5,
-          10
-        ],
-        "pc": 2,
-        "text": "Departure log for {target} filed and signed."
-      },
-      "bad": {
-        "pc": -1,
-        "text": "Departure log for {target} contradicts an earlier statement. Note appended."
-      }
-    },
-    {
-      "id": "p_alter",
-      "role": "paper",
-      "title": "Alter Paperwork",
-      "plain": "Quietly rewrite the paperwork in advance. Strong, risky, and costs PC.",
-      "risk": "high",
-      "pc": 1,
-      "kinds": [
-        "site"
-      ],
-      "preview": "Risk of witness contradiction.",
-      "ok": {
-        "comp": [
-          15,
-          25
-        ],
-        "intel": true,
-        "text": "Advance paperwork at {target} amended. Original withdrawn."
-      },
-      "bad": {
-        "pc": -1,
-        "po": -1,
-        "text": "Altered paperwork at {target} queried by a third party."
-      }
-    },
-    {
-      "id": "e_cite",
-      "role": "enforcer",
-      "title": "Cite Protocol 14-B",
-      "plain": "Recite a security protocol at the target. Intimidating; may raise tension.",
-      "risk": "moderate",
-      "pc": 0,
-      "kinds": [
-        "organiser",
-        "group"
-      ],
-      "preview": "Subject advised of procedural consequences.",
-      "ok": {
-        "comp": [
-          10,
-          15
-        ],
-        "text": "Protocol 14-B cited to {target}. Subject advised and attendance recorded."
-      },
-      "bad": {
-        "po": -1,
-        "text": "Protocol 14-B cited to {target}. Subject disputes jurisdiction."
-      }
-    },
-    {
-      "id": "e_custody",
-      "role": "enforcer",
-      "title": "Detain",
-      "plain": "Remove the subject into documented custody. Costly and risky.",
-      "use": "exhaust",
-      "recharge": 3,
-      "risk": "high",
-      "pc": 2,
-      "kinds": [
-        "organiser",
-        "smuggler"
-      ],
-      "preview": "Subject removed under documented custody.",
-      "ok": {
-        "remove": true,
-        "pc": 1,
-        "alert": 2,
-        "text": "{target} detained. Protective custody recorded."
-      },
-      "bad": {
-        "pc": -1,
-        "po": -1,
-        "text": "Custody paperwork for {target} is incomplete. A contradictory note is on file."
-      },
-      "flavour": "For your own protection. Theirs, mainly."
-    },
-    {
-      "id": "e_incident",
-      "role": "enforcer",
-      "title": "Retired: workplace incident",
-      "retired": true,
-      "plain": "Retired as a player card. Harm is Detain, Poison or Sanitation.",
-      "risk": "high",
-      "pc": 3,
-      "kinds": [
-        "organiser"
-      ],
-      "preview": "Token removed; entry added to the log.",
-      "ok": {
-        "remove": true,
-        "poChance": 0.5,
-        "po": -1,
-        "text": "Workplace incident documented. {target} no longer on site."
-      },
-      "bad": {
-        "pc": -1,
-        "po": -1,
-        "text": "Incident involving {target} observed by occupants. Report incomplete."
-      }
-    },
-    {
-      "id": "e_lethal",
-      "role": "enforcer",
-      "title": "Retired: lethal compliance authorisation",
-      "retired": true,
-      "plain": "Retired as a player card. Harm is Detain, Poison or Sanitation.",
-      "risk": "high",
-      "pc": 3,
-      "kinds": [
-        "organiser"
-      ],
-      "requires": {
-        "flag": "paperwork"
-      },
-      "preview": "Requires prior paperwork. Leaves evidence.",
-      "ok": {
-        "remove": true,
-        "pc": -2,
-        "po": -1,
-        "text": "Compliance authorisation exercised against {target}. Incident closed."
-      },
-      "bad": {
-        "pc": -1,
-        "po": -1,
-        "text": "Authorisation for {target} not honoured. Query raised."
-      }
-    },
-    {
-      "id": "e_presence",
-      "role": "enforcer",
-      "title": "Visible Presence",
-      "plain": "Stand nearby and look official. Adds an intimidation modifier to Talker options here.",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "site",
-        "clerk",
-        "group",
-        "organiser",
-        "guard"
-      ],
-      "presence": true,
-      "preview": "No direct action. Adds an intimidation modifier here.",
-      "ok": {
-        "comp": [
-          10,
-          10
-        ],
-        "text": "Visible presence maintained near {target}. Intimidation modifier applied."
-      },
-      "bad": {
-        "text": "Presence near {target} unremarked."
-      }
-    },
-    {
-      "id": "s_observe",
-      "role": "scout",
-      "title": "Observe Closely",
-      "plain": "Watch from a distance (no adjacency needed). Next turn, options here are one risk step safer.",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "site",
-        "clerk",
-        "group",
-        "organiser",
-        "guard"
-      ],
-      "range": true,
-      "preview": "Next turn: risk improves one step here.",
-      "ok": {
-        "intel": true,
-        "reveal": 2,
-        "revealResolve": true,
-        "text": "Positions around {target} observed and noted. Resolve is now known."
-      },
-      "bad": {
-        "text": "Observation of {target} obstructed. Nothing of use recorded."
-      }
-    },
-    {
-      "id": "s_entry",
-      "role": "scout",
-      "title": "Quiet Entry",
-      "plain": "Pick a simple lock and look inside. Uses a lockpick.",
-      "risk": "moderate",
-      "pc": 0,
-      "kinds": [
-        "site"
-      ],
-      "uses": "lockpicks",
-      "preview": "Uses one lockpick. Opens options for others.",
-      "ok": {
-        "intel": true,
-        "reveal": 2,
-        "text": "Quiet entry at {target}. Lock bypassed, premises noted."
-      },
-      "bad": {
-        "text": "Lock at {target} resisted. Contradictory note filed."
-      }
-    },
-    {
-      "id": "s_copy",
-      "role": "scout",
-      "title": "Copy Document",
-      "plain": "Photograph a document. Puts paperwork on file for options that need it.",
-      "risk": "moderate",
-      "pc": 0,
-      "kinds": [
-        "site",
-        "clerk"
-      ],
-      "preview": "A copy may satisfy a paperwork requirement.",
-      "ok": {
-        "paperwork": true,
-        "intel": true,
-        "text": "Document held by {target} copied. Original returned unnoticed."
-      },
-      "bad": {
-        "text": "Copy of {target}'s document illegible. Film spoiled."
-      }
-    },
-    {
-      "id": "s_radio",
-      "role": "scout",
-      "title": "Radio Report",
-      "plain": "Radio in a status report from a distance. Clears fog around the target.",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "site",
-        "clerk",
-        "group",
-        "organiser",
-        "guard"
-      ],
-      "range": true,
-      "preview": "Reduces fog on one zone.",
-      "ok": {
-        "reveal": 3,
-        "text": "Status report on {target} transmitted. Zone cleared of fog."
-      },
-      "bad": {
-        "text": "Radio report on {target} garbled. Repeat requested."
-      }
-    },
-    {
-      "id": "t_key",
-      "role": "talker",
-      "title": "Ask for the Key",
-      "plain": "Once the clerk is on side (50%+), ask her to unlock the archive for you.",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "clerk"
-      ],
-      "requires": {
-        "complianceAtLeast": 50,
-        "keyFor": true
-      },
-      "preview": "The clerk unlocks the door she holds the key for.",
-      "ok": {
-        "unlock": true,
-        "text": "{target} unlocks the archive. A receipt for the key is requested and provided."
-      },
-      "bad": {
-        "comp": [
-          -5,
-          -5
-        ],
-        "text": "{target} declines to release the key without a form. The form does not exist."
-      }
-    },
-    {
-      "id": "p_amend",
-      "role": "paper",
-      "title": "Amend the Register",
-      "plain": "At a desk, rewrite the carried register to show the notice was acknowledged, then stamp it. Covert.",
-      "risk": "moderate",
-      "pc": 1,
-      "kinds": [
-        "desk"
-      ],
-      "covert": true,
-      "requires": {
-        "carrying": "register",
-        "notFlag": "registerFiled"
-      },
-      "preview": "The record now says the notice was acknowledged.",
-      "ok": {
-        "amend": "register",
-        "setFlag": "registerFiled",
-        "text": "Register amended at {target} and stamped. Acknowledgement now on file."
-      },
-      "bad": {
-        "pc": -1,
-        "text": "Amendment at {target} smudged. A correction slip is required and noted."
-      }
-    },
-    {
-      "id": "e_force",
-      "role": "enforcer",
-      "title": "Force the Door",
-      "plain": "Put a shoulder to a locked door. Reliable, but loud: Public Order may drop.",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "door"
-      ],
-      "requires": {
-        "state": "locked"
-      },
-      "preview": "Door opened; the street notices.",
-      "ok": {
-        "unlock": true,
-        "po": -1,
-        "poChance": 0.5,
-        "text": "{target} forced. Damage recorded as pre-existing."
-      },
-      "bad": {
-        "po": -1,
-        "text": "{target} holds. The noise is recorded by several windows."
-      }
-    },
-    {
-      "id": "e_transmit",
-      "role": "enforcer",
-      "title": "Administration Order",
-      "plain": "From the office radio, place the Records Office under Directorate administration. Costly and loud.",
-      "risk": "moderate",
-      "pc": 2,
-      "kinds": [
-        "radio"
-      ],
-      "preview": "The office is taken over. Public Order drops.",
-      "ok": {
-        "setFlag": "adminOrder",
-        "po": -1,
-        "text": "Administration Order transmitted from {target}. The office is now under Directorate administration."
-      },
-      "bad": {
-        "pc": -1,
-        "text": "Transmission from {target} not acknowledged. Call sign queried."
-      }
-    },
-    {
-      "id": "s_pick",
-      "role": "scout",
-      "title": "Pick the Lock",
-      "plain": "Quietly open a locked door. Uses a lockpick. Low risk, but one step riskier if a guard can see you.",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "door"
-      ],
-      "uses": "lockpicks",
-      "covert": true,
-      "requires": {
-        "state": "locked"
-      },
-      "preview": "Door unlocked without a sound.",
-      "ok": {
-        "unlock": true,
-        "text": "{target} unlocked quietly. Lockpick retained for inventory."
-      },
-      "bad": {
-        "text": "Lock on {target} resists. Pick bent."
-      }
-    },
-    {
-      "id": "x_search",
-      "role": "any",
-      "title": "Search the Cabinet",
-      "plain": "Go through the drawers and take the document inside. Anyone can do it. Covert.",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "cabinet",
-        "storage"
-      ],
-      "covert": true,
-      "requires": {
-        "holds": true
-      },
-      "preview": "Take the document; you carry it from now on.",
-      "ok": {
-        "pickup": true,
-        "text": "{target} searched. Filing order disturbed and restored."
-      },
-      "bad": {
-        "text": "Drawer of {target} jams. Search abandoned for now."
-      }
-    },
-    {
-      "id": "x_read",
-      "role": "any",
-      "title": "Read the Roster",
-      "plain": "Read the posted roster. Tells you when the guard walks past, so covert work is not spotted.",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "notice"
-      ],
-      "preview": "Observation on file for the people on the roster.",
-      "ok": {
-        "intelOn": true,
-        "text": "Duty roster at {target} copied into a notebook. Patrol times noted."
-      },
-      "bad": {
-        "text": "Roster at {target} out of date. Previous month."
-      }
-    },
-    {
-      "id": "x_observe",
-      "basic": true,
-      "role": "any",
-      "title": "Observe",
-      "plain": "Look at someone in sight. You learn their tags. You do not learn Resolve.",
-      "risk": "low",
-      "pc": 0,
-      "los": true,
-      "vsResolve": false,
-      "kinds": [
-        "clerk",
-        "organiser",
-        "guard",
-        "group"
-      ],
-      "preview": "Tags revealed. Resolve stays a range.",
-      "ok": {
-        "revealTags": true,
-        "reveal": 1,
-        "text": "Tags on {target} noted. Resolve is still unknown."
-      },
-      "bad": {
-        "text": "The look at {target} tells you nothing."
-      }
-    },
-    {
-      "id": "x_talk",
-      "basic": true,
-      "role": "any",
-      "title": "Talk",
-      "plain": "A weak shared argument. Compliance cannot be pushed above 50% this way.",
-      "risk": "moderate",
-      "pc": 0,
-      "talkCap": true,
-      "vsResolve": true,
-      "kinds": [
-        "clerk",
-        "organiser",
-        "guard",
-        "group"
-      ],
-      "preview": "Capped at 50% compliance.",
-      "ok": {
-        "comp": [
-          4,
-          8
-        ],
-        "text": "{target} listens, up to a point."
-      },
-      "bad": {
-        "comp": [
-          -3,
-          -3
-        ],
-        "text": "{target} talks back."
-      }
-    },
-    {
-      "id": "x_assist",
-      "basic": true,
-      "assist": true,
-      "role": "any",
-      "title": "Assist",
-      "plain": "Stand in and make the next directive against this person one step safer.",
-      "risk": "low",
-      "pc": 0,
-      "vsResolve": false,
-      "kinds": [
-        "clerk",
-        "organiser",
-        "guard",
-        "group"
-      ],
-      "preview": "One step safer here this turn.",
-      "ok": {
-        "text": "Assisting at {target}."
-      },
-      "bad": {
-        "text": "The assist at {target} is waved off."
-      }
-    },
-    {
-      "id": "x_ledger",
-      "role": "any",
-      "title": "Take the ration ledger",
-      "plain": "The supervisor is at lunch. Take the ledger from the desk. Scout or Paper turns it into Leverage.",
-      "risk": "moderate",
-      "pc": 0,
-      "covert": true,
-      "kinds": [
-        "desk"
-      ],
-      "requires": {
-        "holds": true,
-        "flag": "officeClear"
-      },
-      "preview": "Leverage, if a Scout or Paper takes it.",
-      "ok": {
-        "pickup": true,
-        "text": "{target} opened. The ration ledger comes away in hand."
-      },
-      "bad": {
-        "text": "The drawer of {target} sticks."
-      }
-    },
-    {
-      "id": "p_file",
-      "role": "paper",
-      "title": "Read the personnel file",
-      "plain": "A filing cabinet holds the staff file. Reading it reveals Resolve.",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "cabinet"
-      ],
-      "requires": {
-        "dossier": true
-      },
-      "preview": "Resolve and tags, from the file.",
-      "ok": {
-        "revealDossier": true,
-        "text": "Personnel file in {target} copied. Resolve is now known."
-      },
-      "bad": {
-        "text": "The file in {target} is for the wrong month."
-      }
-    },
-    {
-      "id": "p_sign",
-      "role": "paper",
-      "title": "Countersign Register 9-C",
-      "plain": "Draskovic countersigns the register. He cannot sign if he is Hurt.",
-      "risk": "moderate",
-      "pc": 0,
-      "kinds": [
-        "clerk"
-      ],
-      "requires": {
-        "carrying": "register",
-        "canSign": true,
-        "target": "draskovic"
-      },
-      "preview": "Documentation route.",
-      "ok": {
-        "setFlag": "registerCountersigned",
-        "text": "{target} countersigns Register 9-C."
-      },
-      "bad": {
-        "text": "{target} will not sign."
-      }
-    },
-    {
-      "id": "e_declare",
-      "role": "enforcer",
-      "title": "Order the declaration",
-      "plain": "Spend Leverage. Draskovic orders the tenants to sign Form 14-B. Failure is a stairwell scuffle.",
-      "risk": "high",
-      "pc": 1,
-      "vsResolve": true,
-      "kinds": [
-        "clerk"
-      ],
-      "requires": {
-        "leverage": true,
-        "target": "draskovic"
-      },
-      "preview": "Pressure route. Leverage applies on its own.",
-      "ok": {
-        "setFlag": "declarationOrdered",
-        "comp": [
-          10,
-          20
-        ],
-        "text": "{target} orders the declaration."
-      },
-      "bad": {
-        "hurtOperative": true,
-        "po": -1,
-        "alert": 1,
-        "text": "Refused. A scuffle in the stairwell. The operative is Hurt."
-      }
-    },
-    {
-      "id": "t_reassure",
-      "role": "talker",
-      "title": "Reassure the Queue",
-      "plain": "Calm a group. Raises Public Order more than it raises compliance.",
-      "use": "reusable",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "group",
-        "organiser"
-      ],
-      "preview": "The queue settles.",
-      "ok": {
-        "comp": [
-          4,
-          8
-        ],
-        "po": 1,
-        "text": "{target} is reassured. The queue settles."
-      },
-      "bad": {
-        "text": "{target} is not reassured."
-      }
-    },
-    {
-      "id": "p_hygiene",
-      "role": "paper",
-      "title": "File the hygiene report",
-      "plain": "The cook signs a hygiene-violation report.",
-      "use": "reusable",
-      "risk": "moderate",
-      "pc": 0,
-      "kinds": [
-        "clerk"
-      ],
-      "requires": {
-        "canSign": true,
-        "target": "cook"
-      },
-      "preview": "Documentation route at the mill.",
-      "ok": {
-        "setFlag": "hygieneFiled",
-        "text": "{target} signs the hygiene-violation report."
-      },
-      "bad": {
-        "text": "{target} will not sign the hygiene report."
-      }
-    },
-    {
-      "id": "e_poison",
-      "role": "enforcer",
-      "title": "Administer Restorative Tonic",
-      "plain": "A covert dose in the soup. The effect is delayed.",
-      "use": "single",
-      "covert": true,
-      "risk": "high",
-      "pc": 0,
-      "kinds": [
-        "organiser",
-        "clerk"
-      ],
-      "requires": {
-        "prop": "cauldron"
-      },
-      "preview": "Hospitalised next turn. Not a clean removal.",
-      "ok": {
-        "poison": true,
-        "text": "The tonic is in the soup. Nothing shows yet."
-      },
-      "bad": {
-        "alert": 1,
-        "text": "The ladle is noticed. The tonic is not served."
-      }
-    },
-    {
-      "id": "e_sanitation",
-      "role": "enforcer",
-      "title": "Sanitation",
-      "plain": "Removal with no trace. The file will not say where they went.",
-      "use": "single",
-      "risk": "high",
-      "pc": 1,
-      "kinds": [
-        "organiser",
-        "clerk"
-      ],
-      "preview": "Disappeared. Heat follows.",
-      "ok": {
-        "remove": true,
-        "disappeared": true,
-        "heat": 3,
-        "text": "{target} is listed as Disappeared."
-      },
-      "bad": {
-        "alert": 2,
-        "text": "The sanitation order for {target} is questioned."
-      }
-    },
-    {
-      "id": "carbon_copy",
-      "role": "talker",
-      "title": "Carbon Copy",
-      "signature": true,
-      "reaction": true,
-      "oncePerMission": true,
-      "use": "exhaust",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [],
-      "plain": "Play after a successful Talker card. A second NPC in the same room who shares a Tag receives the same effect, rolled one step better. If this roll fails, Alert +1.",
-      "preview": "One for the file, one for the friend.",
-      "ok": {
-        "text": "Carbon Copy."
-      },
-      "bad": {
-        "alert": 1,
-        "text": "Carbon Copy fails."
-      }
-    },
-    {
-      "id": "home_visit",
-      "role": "enforcer",
-      "title": "Home Visit",
-      "signature": true,
-      "oncePerMission": true,
-      "use": "exhaust",
-      "scope": "world",
-      "risk": "moderate",
-      "pc": 0,
-      "kinds": [
-        "organiser",
-        "clerk"
-      ],
-      "plain": "Name an NPC in this district. They start the next mission at −1 Resolve. On success, Heat +1. On failure, Heat +2.",
-      "preview": "Cordial. Unannounced.",
-      "ok": {
-        "setFlag": "homeVisit",
-        "heat": 1,
-        "text": "Home Visit noted for {target}. Heat +1."
-      },
-      "bad": {
-        "heat": 2,
-        "text": "Home Visit on {target} is noticed. Heat +2."
-      }
-    },
-    {
-      "id": "back_channels",
-      "role": "scout",
-      "title": "Back Channels",
-      "signature": true,
-      "oncePerMission": true,
-      "use": "exhaust",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [
-        "door"
-      ],
-      "plain": "Pass one locked door. On the world map this ignores a checkpoint for a day.",
-      "preview": "A side door, already agreed.",
-      "ok": {
-        "unlock": true,
-        "text": "{target} opens. No one asks."
-      },
-      "bad": {
-        "text": "The side door to {target} stays shut."
-      }
-    },
-    {
-      "id": "x_affidavit",
-      "role": "talker",
-      "title": "Memory Affidavit",
-      "plain": "Ivo signs away what he remembers. He must already be halfway there.",
-      "risk": "moderate",
-      "pc": 1,
-      "kinds": ["organiser"],
-      "requires": { "complianceAtLeast": 40 },
-      "preview": "Persuasion route at the club.",
-      "ok": { "setFlag": "affidavit", "comp": [10, 20], "text": "{target} signs. The names stay off the minutes." },
-      "bad": { "text": "{target} folds the paper and keeps it." }
-    },
-    {
-      "id": "x_dossier",
-      "role": "any",
-      "title": "File the Dossier",
-      "plain": "The claim and Register 9-C go on the file. The dossier was never received.",
-      "risk": "moderate",
-      "pc": 0,
-      "covert": true,
-      "kinds": ["clerk"],
-      "preview": "Documentation route.",
-      "ok": { "setFlag": "dossierFiled", "text": "The dossier is filed. Lost Property has no record of it." },
-      "bad": { "alert": 1, "text": "The clerk will not initial the claim." }
-    },
-    {
-      "id": "x_contraband",
-      "role": "any",
-      "title": "Take the Ledger",
-      "plain": "The smuggler is holding a contraband ledger. It is leverage over the dock foreman.",
-      "risk": "moderate",
-      "pc": 0,
-      "covert": true,
-      "kinds": ["smuggler"],
-      "preview": "Leverage on the foreman.",
-      "ok": {
-        "leverageOn": "foreman",
-        "leverage": 1,
-        "leverageName": "Contraband ledger",
-        "setFlag": "ledgerSecured",
-        "text": "Contraband ledger taken from {target}. The foreman will know it is on file."
-      },
-      "bad": {
-        "alert": 1,
-        "text": "{target} keeps the ledger."
-      }
-    },
-    {
-      "id": "p_forge",
-      "role": "paper",
-      "title": "Forge Permit",
-      "plain": "Write a permit the file does not contain.",
-      "risk": "high",
-      "pc": 1,
-      "covert": true,
-      "kinds": ["desk", "clerk"],
-      "preview": "A permit that was not issued.",
-      "ok": { "text": "A permit is now on file." },
-      "bad": { "alert": 1, "text": "The forgery is noticed." }
-    },
-    {
-      "id": "as_minuted",
-      "role": "paper",
-      "title": "As Minuted",
-      "signature": true,
-      "oncePerMission": true,
-      "use": "exhaust",
-      "risk": "low",
-      "pc": 0,
-      "kinds": [],
-      "plain": "What was just said is now on the record for the rest of the mission, in every location.",
-      "preview": "Recorded.",
-      "ok": { "setFlag": "recorded", "text": "As minuted." },
-      "bad": { "text": "The minute is not accepted." }
-    }
-  ]
+ "schema": 1,
+ "_comment": "Shared Directive option catalogue. Missions pick from it with mission.options.available and may patch entries with mission.options.overrides. Option titles, risks and PC costs follow the design document where it states them; compliance numbers and failure effects are carried over from the interactive mock-up and are placeholders. 'plain' is the player-facing explanation shown on the squad selection screen. Phase 1.1: role 'any' = every role may use it. kinds may name prop interaction kinds (door, cabinet, desk, radio, notice, ...). covert = one risk step worse when a watching guard can see the operative. Outcome fields unlock, pickup, amend, setFlag, intelOn act on props/items (see SCHEMA.md).",
+ "options": [
+  {
+   "id": "t_present",
+   "role": "talker",
+   "title": "Present Directive",
+   "plain": "Hand the target the official directive and ask for acknowledgement.",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "site",
+    "clerk",
+    "group"
+   ],
+   "preview": "Acknowledgement is requested.",
+   "ok": {
+    "comp": [
+     10,
+     20
+    ],
+    "text": "Directive presented to {target}. Receipt acknowledged."
+   },
+   "bad": {
+    "comp": [
+     -5,
+     -5
+    ],
+    "text": "Directive returned by {target} for clarification. Second form requested."
+   },
+   "class": "talker"
+  },
+  {
+   "id": "t_stipend",
+   "role": "talker",
+   "title": "Offer Stipend",
+   "plain": "Offer money for a quicker result. Costs Political Capital.",
+   "risk": "moderate",
+   "pc": 1,
+   "kinds": [
+    "site",
+    "clerk",
+    "group"
+   ],
+   "preview": "Compliance rises quickly; the stipend is drawn from PC.",
+   "ok": {
+    "comp": [
+     20,
+     30
+    ],
+    "text": "Stipend accepted by {target}. Receipt filed in duplicate."
+   },
+   "bad": {
+    "po": -1,
+    "text": "Stipend query from {target} escalates. Written assurances requested."
+   },
+   "class": "talker"
+  },
+  {
+   "id": "t_voluntary",
+   "role": "talker",
+   "title": "Temporary Measures",
+   "plain": "Request acknowledgement under temporary measures. Cheap and gentle; may be refused politely.",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "clerk",
+    "group",
+    "guard"
+   ],
+   "preview": "Risk of a polite refusal.",
+   "ok": {
+    "comp": [
+     5,
+     15
+    ],
+    "poUp": 0.25,
+    "text": "Voluntary compliance recorded for {target}. Temporary measures acknowledged."
+   },
+   "bad": {
+    "comp": [
+     -5,
+     -5
+    ],
+    "text": "Voluntary compliance declined by {target}. Refusal noted in pencil."
+   },
+   "class": "talker"
+  },
+  {
+   "id": "t_cite",
+   "role": "talker",
+   "title": "Cite Guidance",
+   "plain": "Quote higher authority at them. Better with Paper standing next to you.",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "site",
+    "clerk",
+    "organiser",
+    "guard"
+   ],
+   "preview": "Stronger if Paper is adjacent.",
+   "ok": {
+    "comp": [
+     10,
+     20
+    ],
+    "paperBonus": 10,
+    "text": "Ministerial guidance cited to {target}. No objection minuted."
+   },
+   "bad": {
+    "comp": [
+     -5,
+     -5
+    ],
+    "text": "Guidance disputed by {target}. Reference number requested."
+   },
+   "class": "talker"
+  },
+  {
+   "id": "p_counter",
+   "role": "paper",
+   "title": "Countersign",
+   "plain": "Sign and stamp the paperwork. A Talker or Enforcer directive at the same target is harder to refuse this turn.",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "site",
+    "clerk",
+    "group",
+    "organiser"
+   ],
+   "preview": "Talker and Enforcer options here gain a countersigned copy.",
+   "ok": {
+    "comp": [
+     5,
+     10
+    ],
+    "paperwork": true,
+    "text": "Directive countersigned for {target}. Carbon copy retained."
+   },
+   "bad": {
+    "comp": [
+     -5,
+     -5
+    ],
+    "text": "Countersignature for {target} rejected. Stamp pad found dry."
+   },
+   "class": "paper"
+  },
+  {
+   "id": "p_dup",
+   "role": "paper",
+   "title": "Duplicate Forms",
+   "plain": "Make spare copies of forms on site. Housekeeping; no direct effect on people.",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "site"
+   ],
+   "preview": "Blank forms restocked.",
+   "ok": {
+    "text": "Forms duplicated at {target}. Blank stock restored."
+   },
+   "bad": {
+    "text": "Duplication at {target} spoiled. One form lost to ink."
+   },
+   "class": "paper"
+  },
+  {
+   "id": "p_log",
+   "role": "paper",
+   "title": "Departure Log",
+   "plain": "Put a signed departure record on file. Needs some compliance first; earns PC.",
+   "risk": "moderate",
+   "pc": 0,
+   "kinds": [
+    "site"
+   ],
+   "requires": {
+    "complianceAtLeast": 30
+   },
+   "preview": "Signed log on file; PC +2 on acceptance.",
+   "ok": {
+    "comp": [
+     5,
+     10
+    ],
+    "pc": 2,
+    "text": "Departure log for {target} filed and signed."
+   },
+   "bad": {
+    "pc": -1,
+    "text": "Departure log for {target} contradicts an earlier statement. Note appended."
+   },
+   "class": "paper"
+  },
+  {
+   "id": "p_alter",
+   "role": "paper",
+   "title": "Alter Paperwork",
+   "plain": "Quietly rewrite the paperwork in advance. Strong, risky, and costs PC.",
+   "risk": "high",
+   "pc": 1,
+   "kinds": [
+    "site"
+   ],
+   "preview": "Risk of witness contradiction.",
+   "ok": {
+    "comp": [
+     15,
+     25
+    ],
+    "intel": true,
+    "text": "Advance paperwork at {target} amended. Original withdrawn."
+   },
+   "bad": {
+    "pc": -1,
+    "po": -1,
+    "text": "Altered paperwork at {target} queried by a third party."
+   },
+   "class": "paper"
+  },
+  {
+   "id": "e_cite",
+   "role": "enforcer",
+   "title": "Cite Protocol 14-B",
+   "plain": "Recite a security protocol at the target. Intimidating; may raise tension.",
+   "risk": "moderate",
+   "pc": 0,
+   "kinds": [
+    "organiser",
+    "group"
+   ],
+   "preview": "Subject advised of procedural consequences.",
+   "ok": {
+    "comp": [
+     10,
+     15
+    ],
+    "text": "Protocol 14-B cited to {target}. Subject advised and attendance recorded."
+   },
+   "bad": {
+    "po": -1,
+    "text": "Protocol 14-B cited to {target}. Subject disputes jurisdiction."
+   },
+   "class": "enforcer"
+  },
+  {
+   "id": "e_custody",
+   "role": "enforcer",
+   "title": "Detain",
+   "plain": "Remove the subject into documented custody. Costly and risky.",
+   "use": "exhaust",
+   "recharge": 3,
+   "risk": "high",
+   "pc": 2,
+   "kinds": [
+    "organiser",
+    "smuggler"
+   ],
+   "preview": "Subject removed under documented custody.",
+   "ok": {
+    "remove": true,
+    "pc": 1,
+    "alert": 2,
+    "text": "{target} detained. Protective custody recorded."
+   },
+   "bad": {
+    "pc": -1,
+    "po": -1,
+    "text": "Custody paperwork for {target} is incomplete. A contradictory note is on file."
+   },
+   "flavour": "For your own protection. Theirs, mainly.",
+   "class": "enforcer"
+  },
+  {
+   "id": "e_incident",
+   "role": "enforcer",
+   "title": "Retired: workplace incident",
+   "retired": true,
+   "plain": "Retired as a player card. Harm is Detain, Poison or Sanitation.",
+   "risk": "high",
+   "pc": 3,
+   "kinds": [
+    "organiser"
+   ],
+   "preview": "Token removed; entry added to the log.",
+   "ok": {
+    "remove": true,
+    "poChance": 0.5,
+    "po": -1,
+    "text": "Workplace incident documented. {target} no longer on site."
+   },
+   "bad": {
+    "pc": -1,
+    "po": -1,
+    "text": "Incident involving {target} observed by occupants. Report incomplete."
+   },
+   "class": "enforcer"
+  },
+  {
+   "id": "e_lethal",
+   "role": "enforcer",
+   "title": "Retired: lethal compliance authorisation",
+   "retired": true,
+   "plain": "Retired as a player card. Harm is Detain, Poison or Sanitation.",
+   "risk": "high",
+   "pc": 3,
+   "kinds": [
+    "organiser"
+   ],
+   "requires": {
+    "flag": "paperwork"
+   },
+   "preview": "Requires prior paperwork. Leaves evidence.",
+   "ok": {
+    "remove": true,
+    "pc": -2,
+    "po": -1,
+    "text": "Compliance authorisation exercised against {target}. Incident closed."
+   },
+   "bad": {
+    "pc": -1,
+    "po": -1,
+    "text": "Authorisation for {target} not honoured. Query raised."
+   },
+   "class": "enforcer"
+  },
+  {
+   "id": "e_presence",
+   "role": "enforcer",
+   "title": "Visible Presence",
+   "plain": "Stand nearby and look official. Adds an intimidation modifier to Talker options here.",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "site",
+    "clerk",
+    "group",
+    "organiser",
+    "guard"
+   ],
+   "presence": true,
+   "preview": "No direct action. Adds an intimidation modifier here.",
+   "ok": {
+    "comp": [
+     10,
+     10
+    ],
+    "text": "Visible presence maintained near {target}. Intimidation modifier applied."
+   },
+   "bad": {
+    "text": "Presence near {target} unremarked."
+   },
+   "class": "enforcer"
+  },
+  {
+   "id": "s_observe",
+   "role": "scout",
+   "title": "Observe Closely",
+   "plain": "Watch from a distance (no adjacency needed). Next turn, options here are one risk step safer.",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "site",
+    "clerk",
+    "group",
+    "organiser",
+    "guard"
+   ],
+   "range": true,
+   "preview": "Next turn: risk improves one step here.",
+   "ok": {
+    "intel": true,
+    "reveal": 2,
+    "revealResolve": true,
+    "text": "Positions around {target} observed and noted. Resolve is now known."
+   },
+   "bad": {
+    "text": "Observation of {target} obstructed. Nothing of use recorded."
+   },
+   "class": "scout"
+  },
+  {
+   "id": "s_entry",
+   "role": "scout",
+   "title": "Quiet Entry",
+   "plain": "Pick a simple lock and look inside. Uses a lockpick.",
+   "risk": "moderate",
+   "pc": 0,
+   "kinds": [
+    "site"
+   ],
+   "uses": "lockpicks",
+   "preview": "Uses one lockpick. Opens options for others.",
+   "ok": {
+    "intel": true,
+    "reveal": 2,
+    "text": "Quiet entry at {target}. Lock bypassed, premises noted."
+   },
+   "bad": {
+    "text": "Lock at {target} resisted. Contradictory note filed."
+   },
+   "class": "scout"
+  },
+  {
+   "id": "s_copy",
+   "role": "scout",
+   "title": "Copy Document",
+   "plain": "Photograph a document. Puts paperwork on file for options that need it.",
+   "risk": "moderate",
+   "pc": 0,
+   "kinds": [
+    "site",
+    "clerk"
+   ],
+   "preview": "A copy may satisfy a paperwork requirement.",
+   "ok": {
+    "paperwork": true,
+    "intel": true,
+    "text": "Document held by {target} copied. Original returned unnoticed."
+   },
+   "bad": {
+    "text": "Copy of {target}'s document illegible. Film spoiled."
+   },
+   "class": "scout"
+  },
+  {
+   "id": "s_radio",
+   "role": "scout",
+   "title": "Radio Report",
+   "plain": "Radio in a status report from a distance. Clears fog around the target.",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "site",
+    "clerk",
+    "group",
+    "organiser",
+    "guard"
+   ],
+   "range": true,
+   "preview": "Reduces fog on one zone.",
+   "ok": {
+    "reveal": 3,
+    "text": "Status report on {target} transmitted. Zone cleared of fog."
+   },
+   "bad": {
+    "text": "Radio report on {target} garbled. Repeat requested."
+   },
+   "class": "scout"
+  },
+  {
+   "id": "t_key",
+   "role": "talker",
+   "title": "Ask for the Key",
+   "plain": "Once the clerk is on side (50%+), ask her to unlock the archive for you.",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "clerk"
+   ],
+   "requires": {
+    "complianceAtLeast": 50,
+    "keyFor": true
+   },
+   "preview": "The clerk unlocks the door she holds the key for.",
+   "ok": {
+    "unlock": true,
+    "text": "{target} unlocks the archive. A receipt for the key is requested and provided."
+   },
+   "bad": {
+    "comp": [
+     -5,
+     -5
+    ],
+    "text": "{target} declines to release the key without a form. The form does not exist."
+   },
+   "class": "talker"
+  },
+  {
+   "id": "p_amend",
+   "role": "paper",
+   "title": "Amend the Register",
+   "plain": "At a desk, rewrite the carried register to show the notice was acknowledged, then stamp it. Covert.",
+   "risk": "moderate",
+   "pc": 1,
+   "kinds": [
+    "desk"
+   ],
+   "covert": true,
+   "requires": {
+    "carrying": "register",
+    "notFlag": "registerFiled"
+   },
+   "preview": "The record now says the notice was acknowledged.",
+   "ok": {
+    "amend": "register",
+    "setFlag": "registerFiled",
+    "text": "Register amended at {target} and stamped. Acknowledgement now on file."
+   },
+   "bad": {
+    "pc": -1,
+    "text": "Amendment at {target} smudged. A correction slip is required and noted."
+   },
+   "class": "paper"
+  },
+  {
+   "id": "e_force",
+   "role": "enforcer",
+   "title": "Force the Door",
+   "plain": "Put a shoulder to a locked door. Reliable, but loud: Public Order may drop.",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "door"
+   ],
+   "requires": {
+    "state": "locked"
+   },
+   "preview": "Door opened; the street notices.",
+   "ok": {
+    "unlock": true,
+    "po": -1,
+    "poChance": 0.5,
+    "text": "{target} forced. Damage recorded as pre-existing."
+   },
+   "bad": {
+    "po": -1,
+    "text": "{target} holds. The noise is recorded by several windows."
+   },
+   "class": "enforcer"
+  },
+  {
+   "id": "e_transmit",
+   "role": "enforcer",
+   "title": "Administration Order",
+   "plain": "From the office radio, place the Records Office under Directorate administration. Costly and loud.",
+   "risk": "moderate",
+   "pc": 2,
+   "kinds": [
+    "radio"
+   ],
+   "preview": "The office is taken over. Public Order drops.",
+   "ok": {
+    "setFlag": "adminOrder",
+    "po": -1,
+    "text": "Administration Order transmitted from {target}. The office is now under Directorate administration."
+   },
+   "bad": {
+    "pc": -1,
+    "text": "Transmission from {target} not acknowledged. Call sign queried."
+   },
+   "class": "enforcer"
+  },
+  {
+   "id": "s_pick",
+   "role": "scout",
+   "title": "Pick the Lock",
+   "plain": "Quietly open a locked door. Uses a lockpick. Low risk, but one step riskier if a guard can see you.",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "door"
+   ],
+   "uses": "lockpicks",
+   "covert": true,
+   "requires": {
+    "state": "locked"
+   },
+   "preview": "Door unlocked without a sound.",
+   "ok": {
+    "unlock": true,
+    "text": "{target} unlocked quietly. Lockpick retained for inventory."
+   },
+   "bad": {
+    "text": "Lock on {target} resists. Pick bent."
+   },
+   "class": "scout"
+  },
+  {
+   "id": "x_search",
+   "role": "any",
+   "title": "Search the Cabinet",
+   "plain": "Go through the drawers and take the document inside. Anyone can do it. Covert.",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "cabinet",
+    "storage"
+   ],
+   "covert": true,
+   "requires": {
+    "holds": true
+   },
+   "preview": "Take the document; you carry it from now on.",
+   "ok": {
+    "pickup": true,
+    "text": "{target} searched. Filing order disturbed and restored."
+   },
+   "bad": {
+    "text": "Drawer of {target} jams. Search abandoned for now."
+   },
+   "class": "any"
+  },
+  {
+   "id": "x_read",
+   "role": "any",
+   "title": "Read the Roster",
+   "plain": "Read the posted roster. Tells you when the guard walks past, so covert work is not spotted.",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "notice"
+   ],
+   "preview": "Observation on file for the people on the roster.",
+   "ok": {
+    "intelOn": true,
+    "text": "Duty roster at {target} copied into a notebook. Patrol times noted."
+   },
+   "bad": {
+    "text": "Roster at {target} out of date. Previous month."
+   },
+   "class": "any"
+  },
+  {
+   "id": "x_observe",
+   "basic": true,
+   "role": "any",
+   "title": "Observe",
+   "plain": "Look at someone in sight. You learn their tags. You do not learn Resolve.",
+   "risk": "low",
+   "pc": 0,
+   "los": true,
+   "vsResolve": false,
+   "kinds": [
+    "clerk",
+    "organiser",
+    "guard",
+    "group"
+   ],
+   "preview": "Tags revealed. Resolve stays a range.",
+   "ok": {
+    "revealTags": true,
+    "reveal": 1,
+    "text": "Tags on {target} noted. Resolve is still unknown."
+   },
+   "bad": {
+    "text": "The look at {target} tells you nothing."
+   },
+   "class": "any"
+  },
+  {
+   "id": "x_talk",
+   "basic": true,
+   "role": "any",
+   "title": "Talk",
+   "plain": "A weak shared argument. Compliance cannot be pushed above 50% this way.",
+   "risk": "moderate",
+   "pc": 0,
+   "talkCap": true,
+   "vsResolve": true,
+   "kinds": [
+    "clerk",
+    "organiser",
+    "guard",
+    "group"
+   ],
+   "preview": "Capped at 50% compliance.",
+   "ok": {
+    "comp": [
+     4,
+     8
+    ],
+    "text": "{target} listens, up to a point."
+   },
+   "bad": {
+    "comp": [
+     -3,
+     -3
+    ],
+    "text": "{target} talks back."
+   },
+   "class": "any"
+  },
+  {
+   "id": "x_assist",
+   "basic": true,
+   "assist": true,
+   "role": "any",
+   "title": "Assist",
+   "plain": "Stand in and make the next directive against this person one step safer.",
+   "risk": "low",
+   "pc": 0,
+   "vsResolve": false,
+   "kinds": [
+    "clerk",
+    "organiser",
+    "guard",
+    "group"
+   ],
+   "preview": "One step safer here this turn.",
+   "ok": {
+    "text": "Assisting at {target}."
+   },
+   "bad": {
+    "text": "The assist at {target} is waved off."
+   },
+   "class": "any"
+  },
+  {
+   "id": "x_ledger",
+   "role": "any",
+   "title": "Take the ration ledger",
+   "plain": "The supervisor is at lunch. Take the ledger from the desk. Scout or Paper turns it into Leverage.",
+   "risk": "moderate",
+   "pc": 0,
+   "covert": true,
+   "kinds": [
+    "desk"
+   ],
+   "requires": {
+    "holds": true,
+    "flag": "officeClear"
+   },
+   "preview": "Leverage, if a Scout or Paper takes it.",
+   "ok": {
+    "pickup": true,
+    "text": "{target} opened. The ration ledger comes away in hand."
+   },
+   "bad": {
+    "text": "The drawer of {target} sticks."
+   },
+   "class": "any"
+  },
+  {
+   "id": "p_file",
+   "role": "paper",
+   "title": "Read the personnel file",
+   "plain": "A filing cabinet holds the staff file. Reading it reveals Resolve.",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "cabinet"
+   ],
+   "requires": {
+    "dossier": true
+   },
+   "preview": "Resolve and tags, from the file.",
+   "ok": {
+    "revealDossier": true,
+    "text": "Personnel file in {target} copied. Resolve is now known."
+   },
+   "bad": {
+    "text": "The file in {target} is for the wrong month."
+   },
+   "class": "paper"
+  },
+  {
+   "id": "p_sign",
+   "role": "paper",
+   "title": "Countersign Register 9-C",
+   "plain": "Draskovic countersigns the register. He cannot sign if he is Hurt.",
+   "risk": "moderate",
+   "pc": 0,
+   "kinds": [
+    "clerk"
+   ],
+   "requires": {
+    "carrying": "register",
+    "canSign": true,
+    "target": "draskovic"
+   },
+   "preview": "Documentation route.",
+   "ok": {
+    "setFlag": "registerCountersigned",
+    "text": "{target} countersigns Register 9-C."
+   },
+   "bad": {
+    "text": "{target} will not sign."
+   },
+   "class": "paper"
+  },
+  {
+   "id": "e_declare",
+   "role": "enforcer",
+   "title": "Order the declaration",
+   "plain": "Spend Leverage. Draskovic orders the tenants to sign Form 14-B. Failure is a stairwell scuffle.",
+   "risk": "high",
+   "pc": 1,
+   "vsResolve": true,
+   "kinds": [
+    "clerk"
+   ],
+   "requires": {
+    "leverage": true,
+    "target": "draskovic"
+   },
+   "preview": "Pressure route. Leverage applies on its own.",
+   "ok": {
+    "setFlag": "declarationOrdered",
+    "comp": [
+     10,
+     20
+    ],
+    "text": "{target} orders the declaration."
+   },
+   "bad": {
+    "hurtOperative": true,
+    "po": -1,
+    "alert": 1,
+    "text": "Refused. A scuffle in the stairwell. The operative is Hurt."
+   },
+   "class": "enforcer"
+  },
+  {
+   "id": "t_reassure",
+   "role": "talker",
+   "title": "Reassure the Queue",
+   "plain": "Calm a group. Raises Public Order more than it raises compliance.",
+   "use": "reusable",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "group",
+    "organiser"
+   ],
+   "preview": "The queue settles.",
+   "ok": {
+    "comp": [
+     4,
+     8
+    ],
+    "po": 1,
+    "text": "{target} is reassured. The queue settles."
+   },
+   "bad": {
+    "text": "{target} is not reassured."
+   },
+   "class": "talker"
+  },
+  {
+   "id": "p_hygiene",
+   "role": "paper",
+   "title": "File the hygiene report",
+   "plain": "The cook signs a hygiene-violation report.",
+   "use": "reusable",
+   "risk": "moderate",
+   "pc": 0,
+   "kinds": [
+    "clerk"
+   ],
+   "requires": {
+    "canSign": true,
+    "target": "cook"
+   },
+   "preview": "Documentation route at the mill.",
+   "ok": {
+    "setFlag": "hygieneFiled",
+    "text": "{target} signs the hygiene-violation report."
+   },
+   "bad": {
+    "text": "{target} will not sign the hygiene report."
+   },
+   "class": "paper"
+  },
+  {
+   "id": "e_poison",
+   "role": "enforcer",
+   "title": "Administer Restorative Tonic",
+   "plain": "A covert dose in the soup. The effect is delayed.",
+   "use": "single",
+   "covert": true,
+   "risk": "high",
+   "pc": 0,
+   "kinds": [
+    "organiser",
+    "clerk"
+   ],
+   "requires": {
+    "prop": "cauldron"
+   },
+   "preview": "Hospitalised next turn. Not a clean removal.",
+   "ok": {
+    "poison": true,
+    "text": "The tonic is in the soup. Nothing shows yet."
+   },
+   "bad": {
+    "alert": 1,
+    "text": "The ladle is noticed. The tonic is not served."
+   },
+   "class": "enforcer"
+  },
+  {
+   "id": "e_sanitation",
+   "role": "enforcer",
+   "title": "Sanitation",
+   "plain": "Removal with no trace. The file will not say where they went.",
+   "use": "single",
+   "risk": "high",
+   "pc": 1,
+   "kinds": [
+    "organiser",
+    "clerk"
+   ],
+   "preview": "Disappeared. Heat follows.",
+   "ok": {
+    "remove": true,
+    "disappeared": true,
+    "heat": 3,
+    "text": "{target} is listed as Disappeared."
+   },
+   "bad": {
+    "alert": 2,
+    "text": "The sanitation order for {target} is questioned."
+   },
+   "class": "enforcer"
+  },
+  {
+   "id": "carbon_copy",
+   "role": "talker",
+   "title": "Carbon Copy",
+   "signature": true,
+   "reaction": true,
+   "oncePerMission": true,
+   "use": "exhaust",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [],
+   "plain": "Play after a successful Talker card. A second NPC in the same room who shares a Tag receives the same effect, rolled one step better. If this roll fails, Alert +1.",
+   "preview": "One for the file, one for the friend.",
+   "ok": {
+    "text": "Carbon Copy."
+   },
+   "bad": {
+    "alert": 1,
+    "text": "Carbon Copy fails."
+   },
+   "class": "talker"
+  },
+  {
+   "id": "home_visit",
+   "role": "enforcer",
+   "title": "Home Visit",
+   "signature": true,
+   "oncePerMission": true,
+   "use": "exhaust",
+   "scope": "world",
+   "risk": "moderate",
+   "pc": 0,
+   "kinds": [
+    "organiser",
+    "clerk"
+   ],
+   "plain": "Name an NPC in this district. They start the next mission at \u22121 Resolve. On success, Heat +1. On failure, Heat +2.",
+   "preview": "Cordial. Unannounced.",
+   "ok": {
+    "setFlag": "homeVisit",
+    "heat": 1,
+    "text": "Home Visit noted for {target}. Heat +1."
+   },
+   "bad": {
+    "heat": 2,
+    "text": "Home Visit on {target} is noticed. Heat +2."
+   },
+   "class": "enforcer"
+  },
+  {
+   "id": "back_channels",
+   "role": "scout",
+   "title": "Back Channels",
+   "signature": true,
+   "oncePerMission": true,
+   "use": "exhaust",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [
+    "door"
+   ],
+   "plain": "Pass one locked door. On the world map this ignores a checkpoint for a day.",
+   "preview": "A side door, already agreed.",
+   "ok": {
+    "unlock": true,
+    "text": "{target} opens. No one asks."
+   },
+   "bad": {
+    "text": "The side door to {target} stays shut."
+   },
+   "class": "scout"
+  },
+  {
+   "id": "x_affidavit",
+   "role": "talker",
+   "title": "Memory Affidavit",
+   "plain": "Ivo signs away what he remembers. He must already be halfway there.",
+   "risk": "moderate",
+   "pc": 1,
+   "kinds": [
+    "organiser"
+   ],
+   "requires": {
+    "complianceAtLeast": 40
+   },
+   "preview": "Persuasion route at the club.",
+   "ok": {
+    "setFlag": "affidavit",
+    "comp": [
+     10,
+     20
+    ],
+    "text": "{target} signs. The names stay off the minutes."
+   },
+   "bad": {
+    "text": "{target} folds the paper and keeps it."
+   },
+   "class": "talker"
+  },
+  {
+   "id": "x_dossier",
+   "role": "any",
+   "title": "File the Dossier",
+   "plain": "The claim and Register 9-C go on the file. The dossier was never received.",
+   "risk": "moderate",
+   "pc": 0,
+   "covert": true,
+   "kinds": [
+    "clerk"
+   ],
+   "preview": "Documentation route.",
+   "ok": {
+    "setFlag": "dossierFiled",
+    "text": "The dossier is filed. Lost Property has no record of it."
+   },
+   "bad": {
+    "alert": 1,
+    "text": "The clerk will not initial the claim."
+   },
+   "class": "any"
+  },
+  {
+   "id": "x_contraband",
+   "role": "any",
+   "title": "Take the Ledger",
+   "plain": "The smuggler is holding a contraband ledger. It is leverage over the dock foreman.",
+   "risk": "moderate",
+   "pc": 0,
+   "covert": true,
+   "kinds": [
+    "smuggler"
+   ],
+   "preview": "Leverage on the foreman.",
+   "ok": {
+    "leverageOn": "foreman",
+    "leverage": 1,
+    "leverageName": "Contraband ledger",
+    "setFlag": "ledgerSecured",
+    "text": "Contraband ledger taken from {target}. The foreman will know it is on file."
+   },
+   "bad": {
+    "alert": 1,
+    "text": "{target} keeps the ledger."
+   },
+   "class": "any"
+  },
+  {
+   "id": "p_forge",
+   "role": "paper",
+   "title": "Forge Permit",
+   "plain": "Write a permit the file does not contain.",
+   "risk": "high",
+   "pc": 1,
+   "covert": true,
+   "kinds": [
+    "desk",
+    "clerk"
+   ],
+   "preview": "A permit that was not issued.",
+   "ok": {
+    "text": "A permit is now on file."
+   },
+   "bad": {
+    "alert": 1,
+    "text": "The forgery is noticed."
+   },
+   "class": "paper"
+  },
+  {
+   "id": "as_minuted",
+   "role": "paper",
+   "title": "As Minuted",
+   "signature": true,
+   "oncePerMission": true,
+   "use": "exhaust",
+   "risk": "low",
+   "pc": 0,
+   "kinds": [],
+   "plain": "What was just said is now on the record for the rest of the mission, in every location.",
+   "preview": "Recorded.",
+   "ok": {
+    "setFlag": "recorded",
+    "text": "As minuted."
+   },
+   "bad": {
+    "text": "The minute is not accepted."
+   },
+   "class": "paper"
+  }
+ ]
 }

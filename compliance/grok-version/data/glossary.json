@@ -2,7 +2,7 @@
   "_comment": "All tooltip / popover text in one place. Keys are referenced from the UI with data-tip=\"key\". 'title' is the bold first line, 'text' the explanation. Entries with \"long\": true open as a popover instead of a tooltip. Edit freely; no code changes needed.",
   "pc": {
     "title": "Political Capital (PC)",
-    "text": "Your standing with the Directorate. Some directives cost PC when you file them; some successes pay it back. At 0 the Regional Security Office assumes the file, and the assignment fails."
+    "text": "Your standing with the Directorate. Spending the mission budget down to 0 is allowed. Only a penalty that takes PC to 0 or below loses the assignment."
   },
   "pc.cost": {
     "title": "PC cost",

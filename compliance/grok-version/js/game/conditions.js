@@ -7,7 +7,7 @@ export function operativeDeployed(state, id) {
 
 /** True when this operative is on the campaign staff, deployed or not. */
 export function operativeOnRoster(state, id) {
-  return (state.roster || []).includes(id);
+  return (state.roster || []).some(r => r === id || (r && (r.id === id || r.code === id)));
 }
 
 function flagName(key) {
@@ -23,6 +23,27 @@ function flagName(key) {
  * state.compliance[id], state.quiet[id], state.removed[id], state.left[id],
  * state.operativeOn[propId], state.pc, state.penalties, state.turn
  */
+
+function edits(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = 0; i <= a.length; i++) dp[i][0] = i;
+  for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+  }
+  return dp[a.length][b.length];
+}
+
+/** A one-character slip off a real predicate is a typo, not a flag. */
+function nearestPredicate(key, names) {
+  if (key.includes('.') || key.length < 6) return null;
+  let best = null;
+  for (const name of names) {
+    if (Math.abs(name.length - key.length) > 1) continue;
+    if (edits(key.toLowerCase(), name.toLowerCase()) === 1) best = name;
+  }
+  return best;
+}
 
 export function whenMet(state, when) {
   if (!when) return true;
@@ -42,15 +63,26 @@ export function whenMet(state, when) {
   if (when.targetRemoved) checks.push(!!(state.removed && state.removed[when.targetRemoved]));
   if (when.targetQuiet) checks.push(!!(state.quiet && state.quiet[when.targetQuiet]));
   if (when.operativeOnProp) checks.push(!!(state.operativeOn && state.operativeOn[when.operativeOnProp]));
-  if (when.optionSucceeded) checks.push(!!(state.succeeded && state.succeeded[when.optionSucceeded]));
+  if (when.optionSucceeded) {
+    const hit = state.succeeded && state.succeeded[when.optionSucceeded];
+    const targetOk = !when.target || (hit && hit.target === when.target) || state.target === when.target;
+    const propOk = !when.prop || (hit && hit.prop === when.prop);
+    checks.push(!!hit && targetOk && propOk);
+  }
   if (when.route) checks.push(state.route === when.route);
-  if (when.outcome) checks.push(state.outcome === when.outcome);
+  if (when.outcome) {
+    const word = v => (v === 'success' ? 'win' : v);
+    checks.push(word(state.outcome) === word(when.outcome));
+  }
   if (when.poisonUsed) checks.push(!!(state.poisonUsed || (state.flags && state.flags.poisonUsed)));
   if (when.deployed) checks.push(operativeDeployed(state, when.deployed));
+  if (when.rosterIncludes) checks.push(operativeOnRoster(state, when.rosterIncludes));
+  if (when.onRoster) checks.push(operativeOnRoster(state, when.onRoster));
   if (when.propRead) checks.push(!!state.propRead);
   if (when.mission) checks.push(state.mission === when.mission);
-  if (typeof when.target === 'string') checks.push(String(when.target).split('|').includes(state.target));
-  const known = new Set(['anyOf', 'allOf', 'observed', 'failedActionAt', 'flag', 'itemPicked', 'copied', 'copiedBy', 'item', 'targetAt', 'targetRemoved', 'targetQuiet', 'operativeOnProp', 'optionSucceeded', 'route', 'outcome', 'poisonUsed', 'deployed', 'propRead', 'mission', 'target']);
+  if (typeof when.target === 'string' && !when.optionSucceeded) checks.push(String(when.target).split('|').includes(state.target));
+  const known = new Set(['anyOf', 'allOf', 'observed', 'failedActionAt', 'flag', 'itemPicked', 'copied', 'copiedBy', 'item', 'targetAt', 'targetRemoved', 'targetQuiet', 'operativeOnProp', 'optionSucceeded', 'route', 'outcome', 'poisonUsed', 'deployed', 'rosterIncludes', 'onRoster', 'propRead', 'mission', 'target', 'prop', 'value', 'type', 'text']);
+  const engineFlags = new Set(['refusalOverrideUsed', 'overrideUsed', 'poisonUsed', 'crisisLost', 'sanitationUsed', 'recorded', 'paperwork']);
   for (const [k, v] of Object.entries(when)) {
     if (known.has(k)) continue;
     if (v === 'on roster') { checks.push(operativeOnRoster(state, k)); continue; }
@@ -58,7 +90,12 @@ export function whenMet(state, when) {
     if (notDep) { checks.push(v === true ? !operativeDeployed(state, notDep[1]) : false); continue; }
     const refuses = k.match(/^(.*) refuses$/);
     if (refuses) { checks.push(v === true ? (state.refused || []).includes(refuses[1]) : false); continue; }
-    const got = state.flags && state.flags[flagName(k)];
+    const name = flagName(k);
+    const declared = (state.flags && (Object.prototype.hasOwnProperty.call(state.flags, k) || Object.prototype.hasOwnProperty.call(state.flags, name))) || k.includes('.') || name !== k || engineFlags.has(k) || /^[A-Za-z0-9_.]+$/.test(k);
+    if (!declared) throw new Error('Unknown when key: ' + k);
+    const near = nearestPredicate(k, known);
+    if (near && !(state.flags && Object.prototype.hasOwnProperty.call(state.flags, k)) && !k.includes('.')) throw new Error('Unknown when key: ' + k + ' (did you mean ' + near + ')');
+    const got = state.flags && state.flags[name];
     checks.push(typeof v === 'boolean' ? !!got === v : got === v);
   }
   return checks.length > 0 && checks.every(Boolean);
@@ -125,16 +162,22 @@ export function startFrom(npc, flags) {
   const base = (npc.compliance && npc.compliance.start != null) ? npc.compliance.start : (npc.compliance | 0);
   let compliance = base;
   let note = null;
+  let leverage = npc.leverage || 0;
+  let influence = npc.influence || 0;
+  let behaviour = npc.behaviour || null;
   for (const [flag, spec] of Object.entries(npc.startFrom || {})) {
     if (!flags[flag]) continue;
     const branch = spec.true || spec;
     if (branch.compliance != null) compliance = branch.compliance;
     if (branch.complianceStart != null) compliance = branch.complianceStart;
     if (branch.complianceDelta) compliance += branch.complianceDelta;
+    if (branch.leverage) leverage = branch.leverage;
+    if (branch.influence != null) influence = branch.influence;
+    if (branch.behaviour) behaviour = branch.behaviour;
     note = branch.note || note;
     break;
   }
-  return { compliance, note };
+  return { compliance, note, leverage, influence, behaviour };
 }
 
 /** Where an NPC is at the start of `turn`, after earlier schedule steps. */

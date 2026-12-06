@@ -4,21 +4,26 @@
  */
 import { TUNING } from '../data/tuning.js';
 import { logLine } from './state.js';
-import { targetsFor, allActiveOps, resolveAll, checkOutcome, computeVision, initFog, runOppositionActors, noteSightings, applyScript, applyAlertStep, tickCards, changeAlert, changePC } from './rules.js';
+import { targetsFor, allActiveOps, resolveAll, checkOutcome, computeVision, initFog, runOppositionActors, noteSightings, applyScript, applyAlertStep, tickCards, changeAlert, changePC, tickTransit, liveSnap } from './rules.js';
+import { conditionMet } from './mission.js';
 import { drawLocationEvent, applyPendingEvent } from './events.js';
 
 function tickCrisis(s) {
-  if (!s.mission.crisis || (s.heat || 0) < TUNING.heat.max || s.outcome) return;
-  const safe = s.flags.dossierFiled || (s.targets.stationmaster && s.targets.stationmaster.compliance >= 70) || (s.targets.journalist && s.targets.journalist.removed);
+  const c = s.mission.crisis;
+  if (!c || s.outcome) return;
+  if ((s.heat || 0) < (c.atHeat != null ? c.atHeat : TUNING.heat.max)) return;
+  const safe = c.success ? conditionMet(liveSnap(s), c.success) : false;
   if (!s.flags.crisis) {
     s.flags.crisis = true;
-    s.flags.crisisLeft = TUNING.events.crisisTurns;
-    logLine(s, `The Committee of Inquiry is in session. The file must be off the desk within ${TUNING.events.crisisTurns} turns.`, 'bad');
+    s.flags.crisisLeft = c.turns || TUNING.events.crisisTurns;
+    logLine(s, `The Committee of Inquiry is in session. The file must be off the desk within ${s.flags.crisisLeft} turns.`, 'bad');
     return;
   }
   s.flags.crisisLeft -= 1;
   if (s.flags.crisisLeft <= 0 && !safe) {
-    s.outcome = { result: 'lose', reason: 'The Committee has the file.' };
+    s.outcome = { result: 'lose', reason: 'The Committee has the file.', partial: c.counts === 'partial' };
+    s.flags.crisisLost = true;
+    if (s.campaign) s.campaign.lostInquiries = (s.campaign.lostInquiries || 0) + 1;
     logLine(s, s.outcome.reason, 'bad');
   }
 }
@@ -83,6 +88,7 @@ export function runOpposition(s) {
 }
 
 export function nextTurn(s) {
+  tickTransit(s);
   s.turn++;
   for (const id of s.opOrder) { const o = s.ops[id]; o.mp = o.maxMp; o.dir = null; o.targets = []; }
   s.phase = 'movement';

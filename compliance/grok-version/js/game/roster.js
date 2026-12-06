@@ -118,15 +118,18 @@ export class Roster {
    */
   deployable(mission) {
     const size = (mission.squad && mission.squad.size) || TUNING.rosterRules.squadSize;
-    const free = this.nonRefusers(mission);
+    const view = this.missionView(mission);
+    const marked = this.available().map(op => ({ ...op, refused: refusalFor(op, view, this).refused }));
+    const free = marked.filter(op => !op.refused);
     const lent = [];
     for (let i = free.length; i < size; i++) {
       const op = blankOperative({ id: 'LENT' + (lent.length + 1), name: 'Probationary', role: 'paper', standard: true });
       op.lent = true;
       op.wage = TUNING.rosterRules.recruitWage;
+      op.refused = false;
       lent.push(op);
     }
-    return { ok: free.length + lent.length >= size, lent: lent[0] || null, pool: free.concat(lent) };
+    return { ok: free.length + lent.length >= size, lent: lent[0] || null, pool: marked.concat(lent) };
   }
 
   /** Established after 3 successes or partials, Senior after 5. Deployed missions only. */

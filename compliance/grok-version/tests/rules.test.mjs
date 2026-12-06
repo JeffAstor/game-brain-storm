@@ -9,13 +9,15 @@ import { describeOption, roleOptions, effectsOf, missionKinds } from '../js/game
 import { simulate, playOnce, playCampaign } from '../tools/simulate.mjs';
 import { TUNING } from '../js/data/tuning.js';
 import { heatEffects, heatBand, heatLabel, applyHeatGain, reduceHeat, wageFor, suggestedBudget, deployBudget, debriefWallet, canSlotOffRole, cardFrameFor, tileOverhangs, cardWindow, refusalFor, applyRefusalOverride, chapterEnding, worldMp, protestRider, assessDeploy, knownCardsPc, classifyOutcome } from '../js/game/metrics.js';
-import { validateLoadout } from '../js/game/loadout.js';
-import { edgeBetween, edgeBlocksMove } from '../js/game/board.js';
+import { validateLoadout, extraSlotsFor } from '../js/game/loadout.js';
+import { edgeBetween, edgeBlocksMove, edgeBlocksSight } from '../js/game/board.js';
+import { propBlocksMove, propBlocksSight } from '../js/game/state.js';
 import { eventsSpareTheLastRoute } from '../js/game/events.js';
-import { createCampaign, createLadder, bindForced, dailyIncome, closeDay, travel, attendSite, lieLow, sickLeave, applyMissionResult, isDirected, patrolDistrict, currentSite, tally } from '../js/game/campaign.js';
+import { createCampaign, createLadder, bindForced, dailyIncome, closeDay, travel, attendSite, lieLow, sickLeave, applyMissionResult, isDirected, patrolDistrict, currentSite, tally, drawPetition, settlePetition } from '../js/game/campaign.js';
 import { asPlayable } from '../js/game/mission.js';
 import { runRedesignTests } from './redesign.test.mjs';
 import { runNarrativeTests } from './narrative.test.mjs';
+import { runLiveTests } from './live.test.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = f => JSON.parse(readFileSync(new URL(f, root)));
@@ -604,8 +606,8 @@ t('wages, the suggested budget and penalty PC gone for good', () => {
   assert.equal(wageFor({ hired: 'kessler', rank: 1 }), 6);
   assert.equal(wageFor({ hired: 'kessler', rank: 3 }), 6);
   assert.equal(suggestedBudget({ wallet: 20, wages: 4, cardsPc: 0 }), 6);
-  assert.equal(suggestedBudget({ wallet: 11, wages: 8, cardsPc: 3 }), 3);
-  assert.equal(suggestedBudget({ wallet: 10, wages: 12, cardsPc: 0 }), 0);
+  assert.equal(suggestedBudget({ wallet: 11, wages: 8, cardsPc: 3 }), 5);
+  assert.equal(suggestedBudget({ wallet: 10, wages: 12, cardsPc: 0 }), 5);
   const dep = deployBudget({ wallet: 20, operatives: [{}, {}], budget: null });
   assert.equal(dep.wages, 4);
   assert.equal(dep.budget, 6);
@@ -811,23 +813,55 @@ t('world map income, Levy, directed day and campaign carry-over', () => {
   lieLow(createCampaign());
 });
 
-t('m04 edge walls block movement and a closed door can be walked through', () => {
+t('m04 edge walls block movement and a closed door blocks until it is open', () => {
   const m04 = SQ.buildMission(read('tests/fixtures/m04-edges.json'), ['HAL', 'KES']);
   const s = fresh(1, m04);
   const wall = edgeBetween(s.mission.map, 3, 2, 4, 2);
   assert.equal(wall.kind, 'wall');
   assert.equal(edgeBlocksMove(wall), true);
+  assert.equal(edgeBlocksSight(wall), true);
   at(s, 'HAL', 3, 2);
   const around = R.reachable(s, s.ops.HAL);
   assert.notEqual(around.dist['4,2'], 1);
   const door = edgeBetween(s.mission.map, 0, 3, 0, 2);
   assert.equal(door.kind, 'door');
-  assert.equal(edgeBlocksMove(door), false);
+  assert.equal(door.state === 'open' ? false : edgeBlocksMove(door), true);
   at(s, 'HAL', 0, 3);
   s.ops.HAL.mp = 4;
+  assert.equal(R.moveOperative(s, 'HAL', 0, 2), false);
+  door.state = 'open';
+  assert.equal(edgeBlocksMove(door), false);
+  assert.equal(edgeBlocksSight(door), false);
   assert.equal(R.moveOperative(s, 'HAL', 0, 2), true);
-  assert.equal(door.state, 'open');
   assert.equal(eventsSpareTheLastRoute(m04.locationDeck), true);
+});
+
+t('glazed walls block movement and not sight; a prop flag is per prop', () => {
+  const glass = { c: 5, r: 3, side: 'n', kind: 'wall', blocksSight: false, name: 'Glazed partition' };
+  assert.equal(edgeBlocksMove(glass), true);
+  assert.equal(edgeBlocksSight(glass), false);
+  const taxi = { blocksMove: true, appearsTurn: 6 };
+  assert.equal(propBlocksMove(taxi, 5), false);
+  assert.equal(propBlocksMove(taxi, 6), true);
+  assert.equal(propBlocksSight({ blocksMove: true, blocksSight: true }, 1), true);
+  assert.equal(propBlocksSight({ blocksMove: true, blocksSight: false }, 1), false);
+  assert.equal(extraSlotsFor({ role: 'paper', rank: 0 }), 2);
+  assert.equal(extraSlotsFor({ id: 'SAR', role: 'paper', rank: 1 }), 2);
+  assert.equal(extraSlotsFor({ id: 'SAR', role: 'paper', rank: 2 }), 3);
+  assert.equal(extraSlotsFor({ role: 'paper', rank: 1 }), 3);
+  assert.equal(extraSlotsFor({ hired: 'halloway', rank: 1, establishedPick: 'slot' }), 3);
+  const camp = createCampaign();
+  camp.dayStartHeat = 0;
+  camp.heatGainedToday = 0;
+  camp.districts.civic.unrest = 3;
+  drawPetition(camp);
+  assert.equal(camp.petition.pending, true);
+  assert.equal(settlePetition(camp, true), 0);
+  camp.petition = null;
+  camp.districts.civic.unrest = 5;
+  drawPetition(camp);
+  assert.equal(camp.petition.major, true);
+  assert.ok(camp.heat >= 1);
 });
 
 t('Old Debts can refuse Kessler, and the m03–m05 save carries consequences', () => {
@@ -888,5 +922,6 @@ t('chapter tally uses the quota and the Heat band separately', () => {
 
 runRedesignTests(t);
 runNarrativeTests(t);
+runLiveTests(t);
 
 console.log(`\n${n} tests passed`);

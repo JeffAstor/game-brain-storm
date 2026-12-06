@@ -4,6 +4,10 @@ import { esc, qs } from '../ui/dom.js';
 import { tipAttr } from '../ui/tooltips.js';
 import { heatEffects, heatLabel } from '../game/metrics.js';
 import * as C from '../game/campaign.js';
+import { Roster } from '../game/roster.js';
+
+const ROLE_ICON = { talker: 'assets/tokens/op-talker.png', paper: 'assets/tokens/op-paper.png', enforcer: 'assets/tokens/op-enforcer.png', scout: 'assets/tokens/op-scout.png' };
+const faceOf = o => ICONS[o.id] || ROLE_ICON[o.role] || ROLE_ICON.paper;
 
 const POS = {
   dockside: { plate: [3.6, 88], pills: [20, 90], stack: [16.4, 34], sel: [2, 3.3, 41, 93] },
@@ -24,8 +28,29 @@ function pips(n) {
   return `<span class="upips">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
 }
 
+function syncPrep(ctx) {
+  const camp = ctx.campaign;
+  const id = (camp.missions || [])[camp.index || 0];
+  const m = (ctx.missions || []).find(x => x.id === id);
+  const days = (m && m.campaign && m.campaign.prepDays) || 0;
+  if (camp.prepFor !== id) {
+    camp.prepFor = id;
+    camp.prepLeft = days;
+    if (id === 'm03-warehouse-3') camp.where = 'dockside';
+  }
+}
+
 export function mount(root, ctx) {
-  if (!ctx.campaign || ctx.campaign.kind !== 'chapter') ctx.campaign = C.createCampaign();
+  if (!ctx.campaign) ctx.campaign = C.createCampaign();
+  if (ctx.campaign.kind === 'ladder') {
+    C.presentLadder(ctx.campaign);
+    if (!ctx.campaign.roster) ctx.campaign.roster = new Roster();
+    syncPrep(ctx);
+    if ((ctx.campaign.prepLeft || 0) > 0 && !ctx.campaign.prepPair) {
+      const pick = ctx.campaign.roster && ctx.campaign.roster.choice['m03-warehouse-3'];
+      ctx.campaign.prepPair = ['HAL', pick || 'SOL'];
+    }
+  } else if (ctx.campaign.kind !== 'chapter') ctx.campaign = C.createCampaign();
   C.bindForced(ctx.campaign, ctx.missions);
   const camp = ctx.campaign;
   let selected = camp.where;
@@ -52,7 +77,8 @@ export function mount(root, ctx) {
       <aside class="w-side">
         <section class="panel"><div class="panel-h"><span>Campaign</span><span class="r">${esc(camp.name)}</span></div>
           <div class="days" id="wDays"></div>
-          <p class="goal"><b>Goal:</b> by day 5, one more district at Cooperative, with Heat below 7.</p>
+          <p class="goal" id="wGoal"><b>Goal:</b> two districts at Cooperative or Compliant.</p>
+          <p id="wPrep"></p>
           <p id="wEnd"></p>
         </section>
         <section class="panel" id="wDist"></section>
@@ -63,6 +89,7 @@ export function mount(root, ctx) {
     <footer class="macro">
       <div class="who" id="wWho"></div>
       <button class="mb" type="button" id="actTravel" title="Pick a district. Takes the squad with you.">Travel</button>
+      <button class="mb" type="button" id="actStaff">Staff Office</button>
       <button class="mb primary" type="button" id="actAttend"${tipAttr('attend.site')}>Attend Site</button>
       <button class="mb" type="button" id="actLie" title="Heat −1 per operative, to a maximum of −2.">Lie Low</button>
       <div class="dropup">
@@ -109,8 +136,28 @@ export function mount(root, ctx) {
       <div class="mt-1"${tipAttr('po')}>Public Order at start <b>${po} / 5</b></div>
       <div class="mt-1"${tipAttr('allocation')}>Control <b>${esc(here.control)}</b></div>
       ${C.isDirected(camp) ? `<p class="mt-2"${tipAttr('directed.assignment')}>Directed today: Warehouse 3, Dockside.</p>` : ''}`;
-    qs('#wOps', root).innerHTML = camp.squad.map(o => `<div class="d-flex align-items-center gap-2 mb-1"><img src="${ICONS[o.id]}" alt="" style="width:28px;height:28px;border-radius:50%"><div><b>${o.id}</b> ${esc(o.name)}<div class="t-muted">${esc(o.role)}</div></div><span class="chip">${esc(o.condition)}</span></div>`).join('');
-    qs('#wWho', root).innerHTML = `<div class="d-flex">${camp.squad.map(o => `<img src="${ICONS[o.id]}" alt="">`).join('')}</div><div><b>Squad · ${camp.squad.map(o => o.id).join(', ')}</b><small>at ${esc(camp.districts[camp.where].name)}</small></div>`;
+    if (camp.roster) {
+      const prev = Object.fromEntries((camp.squad || []).map(o => [o.id, o]));
+      const ids = (camp.prepLeft > 0 && camp.prepPair) ? camp.prepPair : null;
+      const source = camp.roster.available().filter(o => !ids || ids.includes(o.id));
+      camp.squad = source.map(o => ({
+        id: o.id, hired: o.hired, name: o.name, role: o.role, condition: o.condition || 'fit',
+        acted: prev[o.id] ? !!prev[o.id].acted : false, exhausted: (prev[o.id] && prev[o.id].exhausted) || {},
+      }));
+    }
+    qs('#wOps', root).innerHTML = camp.squad.map(o => `<div class="d-flex align-items-center gap-2 mb-1"><img src="${faceOf(o)}" alt="" style="width:28px;height:28px;border-radius:50%"><div><b>${o.id}</b> ${esc(o.name)}<div class="t-muted">${esc(o.role)}</div></div><span class="chip">${esc(o.condition)}</span></div>`).join('');
+    const prep = qs('#wPrep', root);
+    if (prep && camp.kind === 'ladder' && camp.prepLeft > 0 && camp.roster) {
+      const opts = camp.roster.staff.map(o => `<option value="${esc(o.id)}">${esc(o.code || o.id)}</option>`).join('');
+      prep.innerHTML = `Mission in ${camp.prepLeft} day${camp.prepLeft === 1 ? '' : 's'}. Pick the two who work the prep. Deploy is a separate choice.<div class="d-flex gap-2 mt-1"><select id="prepA">${opts}</select><select id="prepB">${opts}</select></div>`;
+      const a = qs('#prepA', root), b = qs('#prepB', root);
+      if (camp.prepPair[0]) a.value = camp.prepPair[0];
+      if (camp.prepPair[1]) b.value = camp.prepPair[1];
+      const save = () => { camp.prepPair = [a.value, b.value]; render(); };
+      a.onchange = save; b.onchange = save;
+    } else if (prep) prep.textContent = '';
+    const who = camp.prepLeft > 0 ? 'Prep' : 'Squad';
+    qs('#wWho', root).innerHTML = `<div class="d-flex">${camp.squad.map(o => `<img src="${faceOf(o)}" alt="">`).join('')}</div><div><b>${who} · ${camp.squad.map(o => o.id).join(', ')}</b><small>at ${esc(camp.districts[camp.where].name)}</small></div>`;
     qs('#wLog', root).innerHTML = camp.log.slice(-8).map(t => `<li>${esc(t)}</li>`).join('');
     qs('#wEnd', root).textContent = camp.done && camp.ending ? camp.ending.line : '';
     const stack = POS[camp.where];
@@ -120,13 +167,13 @@ export function mount(root, ctx) {
       return `${sel}<button type="button" class="w-plate${d.id === selected ? ' on' : ''}" data-d="${d.id}" style="left:${p.plate[0]}%;top:${p.plate[1]}%">${esc(d.name)}</button>
         <span class="w-pills" style="left:${p.pills[0]}%;top:${p.pills[1]}%"><span class="w-pill">${pips(d.unrest)}</span><span class="w-pill" ${tipAttr('allocation').trim()}>${esc(d.control)}</span></span>`;
     }).join('');
-    const faces = camp.squad.map((o, i) => `<img src="${ICONS[o.id]}" alt="" style="left:${i * 18}%;top:${(2 - i) * 8}%">`).join('');
+    const faces = camp.squad.map((o, i) => `<img src="${faceOf(o)}" alt="" style="left:${i * 18}%;top:${(2 - i) * 8}%">`).join('');
     qs('#wOverlay', root).innerHTML = overlay + `<button type="button" class="w-stack" id="wStack" style="left:${stack.stack[0]}%;top:${stack.stack[1]}%" title="Squad. One macro action each per day.">${faces}<span class="ct">${camp.squad.length}</span></button>`;
     qs('#wOverlay', root).querySelectorAll('[data-d]').forEach(b => b.onclick = () => { selected = b.dataset.d; render(); });
     const locked = camp.done;
     qs('#actTravel', root).disabled = locked || selected === camp.where;
     const site = C.currentSite(camp);
-    qs('#actAttend', root).disabled = locked || !site;
+    qs('#actAttend', root).disabled = locked || (camp.kind === 'ladder' ? (camp.prepLeft || 0) > 0 : !site);
     qs('#actAttend', root).textContent = site ? 'Attend Site' : 'Attend Site';
     qs('#actAttend', root).title = site ? `Deploys the squad to ${site.name}. Wages are paid.` : 'No site here.';
     qs('#actClose', root).disabled = locked;
@@ -137,10 +184,18 @@ export function mount(root, ctx) {
     const res = fn(camp);
     if (res && res.ok === false && res.reason === 'directed') qs('#wEnd', root).textContent = 'Directed today: Warehouse 3, Dockside.';
     render();
+    return res;
   }
 
   qs('#actTravel', root).onclick = () => run(c => C.travel(c, selected));
+  qs('#actStaff', root).onclick = () => ctx.go('staff');
   qs('#actAttend', root).onclick = () => {
+    if (camp.kind === 'ladder') {
+      if ((camp.prepLeft || 0) > 0) return;
+      const id = (camp.missions || [])[camp.index || 0];
+      ctx.go('missionMap', { missionId: id });
+      return;
+    }
     const res = C.attendSite(camp);
     if (!res.ok) { render(); return; }
     camp.deployment = res;
@@ -148,16 +203,31 @@ export function mount(root, ctx) {
   };
   qs('#actLie', root).onclick = () => run(C.lieLow);
   qs('#actSick', root).onclick = () => run(C.sickLeave);
-  qs('#actMeet', root).onclick = () => run(C.meetContact);
+  qs('#actMeet', root).onclick = () => { const res = run(C.meetContact); if (res && res.ok) camp.macros = (camp.macros || []).concat('meetContact'); };
   qs('#actRumour', root).onclick = () => run(C.gatherRumours);
   qs('#actPatrol', root).onclick = () => run(C.patrolDistrict);
   qs('#actCultivate', root).onclick = () => run(C.cultivateContact);
   qs('#actStatement', root).onclick = () => run(C.officialStatement);
   qs('#actSurveil', root).onclick = () => run(C.surveilSite);
-  qs('#actPrefile', root).onclick = () => run(C.prefile);
+  qs('#actPrefile', root).onclick = () => { const res = run(C.prefile); if (res && res.ok) camp.macros = (camp.macros || []).concat('prefile'); };
   qs('#actAudit', root).onclick = () => run(C.auditTrail);
   qs('#actReq', root).onclick = () => run(C.requisition);
   qs('#actTap', root).onclick = () => run(C.tapLine);
-  qs('#actClose', root).onclick = () => run(C.closeDay);
+  qs('#actClose', root).onclick = () => {
+    if (camp.kind === 'ladder') {
+      if ((camp.prepLeft || 0) > 0) camp.prepLeft -= 1;
+      if (camp.heat < 8 && !(camp.heatGainedToday > 0)) camp.heat = Math.max(0, camp.heat - 1);
+      camp.day = (camp.day || 1) + 1;
+      camp.heatGainedToday = 0;
+      camp.dayStartHeat = camp.heat;
+      camp.missionToday = false;
+      camp.log = camp.log || [];
+      camp.log.push('Close of day.');
+      if (camp.roster) camp.macros = camp.macros || [];
+      render();
+      return;
+    }
+    run(C.closeDay);
+  };
   render();
 }

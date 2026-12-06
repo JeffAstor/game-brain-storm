@@ -113,6 +113,7 @@ export function fireScripts(mission, state) {
     if (ev.turn != null && ev.turn !== state.turn) continue;
     if (ev.when && !whenMet(state, ev.when)) continue;
     if (ev.unless && whenMet(state, ev.unless)) continue;
+    if (ev.unlessOperativeAt && whenMet(state, { operativeOnProp: ev.unlessOperativeAt })) continue;
     state.fired = state.fired || {};
     state.fired[ev.id] = true;
     if (ev.setFlag) state.flags[ev.setFlag] = true;
@@ -126,6 +127,20 @@ export function fireScripts(mission, state) {
     }
     if (ev.leverageCarry) state.leverageCarry = ev.leverageCarry;
     if (ev.heat) state.heatDelta = (state.heatDelta || 0) + ev.heat;
+    if (ev.alert && ev.alert.location) {
+      state.alert = state.alert || {};
+      state.alert[ev.alert.location] = (state.alert[ev.alert.location] || 0) + (ev.alert.delta || 1);
+    }
+    if (ev.allLocations) state.allLocations = ev.allLocations;
+    if (ev.behaviourOff && state.behaviour) state.behaviour[ev.behaviourOff] = null;
+    if (ev.influence) state.influence = Object.assign(state.influence || {}, ev.influence);
+    if (ev.propOff) state.propOff = (state.propOff || []).concat(ev.propOff);
+    if (ev.showProp) state.showProp = (state.showProp || []).concat(ev.showProp);
+    if (ev.publicOrder) state.po = (state.po || 0) + ev.publicOrder;
+    if (ev.vision) state.vision = ev.vision;
+    if (ev.siteCompliance) state.siteCompliance = ev.siteCompliance;
+    state.log = state.log || [];
+    state.compliance = state.compliance || {};
     state.log.push(ev.id);
   }
 }
@@ -200,18 +215,37 @@ export function applyCarry(mission, state) {
       written.push(row.flag);
     }
     if (row.heat) state.heatDelta = (state.heatDelta || 0) + row.heat;
+    if (row.seedProtest) state.flags['protest.' + row.seedProtest] = true;
+    if (row.consequence) state.flags.consequences = (state.flags.consequences || []).concat(row.consequence);
+    if (row.campaignFlag) state.flags[row.campaignFlag] = row.value != null ? row.value : true;
+    if (row.bucket) state.flags['heat.' + row.bucket] = true;
   }
   return { ...judged, written, heatDelta: state.heatDelta || 0 };
 }
 
 /** The start location, laid out as the board the current engine already plays. */
+function stripNwb(v) {
+  if (typeof v === 'string') return v.replace(/\[NWB\]\s*/g, '');
+  if (Array.isArray(v)) return v.map(stripNwb);
+  if (v && typeof v === 'object') {
+    const o = {};
+    for (const [k, val] of Object.entries(v)) o[k] = stripNwb(val);
+    return o;
+  }
+  return v;
+}
+
 export function asPlayable(mission) {
   if (!isRedesign(mission)) return mission;
+  mission = stripNwb(structuredClone(mission));
+  if (JSON.stringify(mission).includes('[NWB]')) throw new Error('Unresolved [NWB] in ' + mission.id);
   const startId = mission.squad.startLocation || mission.locations[0].id;
   const loc = mission.locations.find(l => l.id === startId) || mission.locations[0];
   const roster = rosterAt(mission.id, 'SOL');
   const pool = roster.deployable(mission).pool.map(op => ({
     id: op.id, role: op.role, label: op.name, hired: op.hired || undefined, code: op.code, lines: op.lines,
+    rank: op.rank || 0, condition: op.condition || 'fit', wage: op.wage, refused: !!op.refused, lent: !!op.lent,
+    location: loc.id,
     mp: 4, vision: 4, color: COLOR[op.role] || '#888',
   }));
   const blocked = new Set((loc.board.blocked || []).map(([c, r]) => c + ',' + r));
@@ -221,11 +255,21 @@ export function asPlayable(mission) {
     for (let c = 0; c < loc.board.cols; c++) line += blocked.has(c + ',' + r) ? '#' : '.';
     layout.push(line);
   }
-  const targets = [...(loc.targets || []), ...(loc.guards || [])].map(t => ({
-    ...t,
-    compliance: (t.compliance && t.compliance.start != null) ? t.compliance : { start: t.compliance | 0 },
-    kind: t.kind || 'guard',
-  }));
+  const targets = [];
+  const props = [];
+  const items = [];
+  for (const L of mission.locations) {
+    for (const t of [...(L.targets || []), ...(L.guards || [])]) {
+      if (!t.cell) continue;
+      targets.push({
+        ...t, location: L.id,
+        compliance: (t.compliance && t.compliance.start != null) ? t.compliance : { start: t.compliance | 0 },
+        kind: t.kind || 'guard',
+      });
+    }
+    for (const p of L.props || []) if (p.cell) props.push({ ...p, location: L.id });
+    for (const it of L.items || []) items.push({ ...it, location: L.id });
+  }
   const names = ['Secure', 'Stable', 'Tense', 'Disturbed', 'Critical', 'Collapse'];
   return {
     ...mission,
@@ -237,20 +281,24 @@ export function asPlayable(mission) {
       text: [loc.purpose || ''],
       routes: [],
     },
-    clock: { start: (mission.clock && mission.clock.start) || '09:00', minutesPerPhase: 10 },
+    clock: {
+      start: (mission.clock && mission.clock.start) || '09:00',
+      minutesPerPhase: (mission.clock && (mission.clock.minutesPerTurn || mission.clock.minutesPerPhase)) || 10,
+    },
     scales: {
-      pc: { name: 'PC', label: 'PC', start: TUNING.wallet.minBudget, max: TUNING.wallet.missionPcMax },
-      publicOrder: { label: 'Public Order', collapseLevel: 0, levels: names.map((name, level) => ({ level, name })), fromUnrest: true },
-      compliance: { label: 'Compliance' },
+      pc: { name: 'PC', label: 'PC', start: TUNING.wallet.minBudget, min: 0, max: TUNING.wallet.missionPcMax },
+      publicOrder: { label: 'Public Order', start: 4, collapseLevel: 0, levels: names.map((name, level) => ({ level, name })), fromUnrest: true },
+      compliance: { label: 'Compliance', max: 100 },
     },
     map: {
       size: { cols: loc.board.cols, rows: loc.board.rows },
       layout,
       legend: { '.': { id: 'floor' }, '#': { id: 'wall', blocksMove: true, blocksSight: true } },
+      edges: (loc.board.edges || []).map(e => ({ ...e })),
     },
     targets,
-    props: (loc.props || []).map(p => ({ ...p, prop: p.prop })),
-    items: loc.items || [],
+    props,
+    items,
     rules: mission.rules || {
       movementPoints: 4,
       allowOffRole: true,
@@ -290,13 +338,18 @@ export function auditFlags(missions, catalog, engineWrites = ['prefiled', 'refus
       if (typeof node.setFlag === 'string') writes.add(node.setFlag);
       if (typeof node.setsFlag === 'string') writes.add(node.setsFlag);
       if (node.consequence) writes.add('consequences');
+      if (typeof node.seedProtest === 'string') writes.add('protest.' + node.seedProtest);
       if (node.startFrom) Object.keys(node.startFrom).forEach(k => reads.add(k));
       if (node.type === 'flag' && node.flag) reads.add(node.flag);
       if (node.when) readWhen(node.when, reads);
       if (node.unless) readWhen(node.unless, reads);
       for (const [k, v] of Object.entries(node)) {
         if (k === 'writes' && Array.isArray(v)) {
-          v.forEach(w => { if (w && w.flag) writes.add(w.flag); if (w && w.when) readWhen(w.when, reads); });
+          v.forEach(w => {
+            if (w && w.flag) writes.add(w.flag);
+            if (w && w.when) readWhen(w.when, reads);
+            if (w && typeof w.seedProtest === 'string') writes.add('protest.' + w.seedProtest);
+          });
         } else if (k !== 'flags') walk(v);
       }
     };
@@ -306,6 +359,7 @@ export function auditFlags(missions, catalog, engineWrites = ['prefiled', 'refus
     if (!cards.has(card.id)) continue;
     const flag = card.ok && card.ok.setFlag;
     if (flag) writes.add(flag);
+    if (card.ok && card.ok.poison) writes.add('poisonUsed');
   }
   for (const name of writes) declares.add(name);
   const errors = [];

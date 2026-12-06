@@ -21,12 +21,12 @@ The proposal JSON is kept. Where a name differs from an earlier note, this is th
 Decisions on the proposal's format questions:
 
 1. One file per mission. Locations sit inside it.
-2. Travel between locations takes the whole turn.
+2. Travel is per operative. It spends that operative's whole turn, and they are in transit for `exits[].turns`. The rest of the squad stays put.
 3. `when` is a condition. One evaluator, `js/game/conditions.js`.
 4. The roster lives in `data/campaign.json`.
 5. `startFrom` is a flat flag lookup.
 6. New props are in `data/props.json`. `p_forge` and `as_minuted` are in `missions/options.json`.
-7. Each location has its own Alert. Only guards at the current location act in Opposition.
+7. Each location keeps `alert.start`. Opposition acts on every board an operative occupies. An empty board does not act, apart from NPC schedules and `allLocations` scripts. The screen shows one board, with a switcher for the boards that hold operatives. The clock is `clock.minutesPerTurn`. Do not write `minutesPerPhase`.
 
 Numbers that the proposal repeats (wallet 20, cap 30, fees, loan, recruit fee 2, cap 7, ranks at 3 and 5, Heat 7 / 8) live in `js/data/tuning.js`. The campaign file lists who joins and when. m00 is not on the ladder. Its dossier line is the narrative hook T2.
 
@@ -201,10 +201,10 @@ An exit:
 |---|---|
 | `id` | Referenced by script and by the other side, if you need to. |
 | `edge` or `prop` | An edge door (`{ c, r, side }`) or a prop id on this board. |
-| `to` | Destination location id. |
-| `entry` | Cell the squad steps onto. |
-| `minutes` | Added to the clock. `0` is a door in the same building. |
-| `mp` | Movement points spent to arrive. `0` if the exit itself was the step. |
+| `to` | Destination location id, or `out` / `exit` to leave the mission. |
+| `toCell` | Cell that operative steps onto. |
+| `cell` | The cell on this board the operative must be on. |
+| `turns` | Turns that operative is in transit. The move spends their turn. |
 
 `side` is `n`, `e`, `s`, or `w`. East is stored as the west edge of the cell to the east. South is stored as the north edge of the cell to the south. A rim (no cell beyond it) is still a legal exit.
 

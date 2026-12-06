@@ -57,6 +57,25 @@ export function createCampaign() {
  * A campaign definition lists its missions and whether the wallet carries.
  * The ladder is one wallet across m01–m05. The chapter is the world map.
  */
+/** Districts and a roster so the world map can show a ladder, not only the old chapter. */
+export function presentLadder(camp) {
+  if (!camp || camp.kind !== 'ladder' || camp.districts) return camp;
+  camp.name = 'The Quarterly Return';
+  camp.days = (camp.missions && camp.missions.length) || 5;
+  camp.where = 'tenement';
+  camp.prepLeft = 0;
+  camp.prepFor = null;
+  camp.macros = camp.macros || [];
+  camp.flags = camp.flags || {};
+  camp.log = camp.log && camp.log.length ? camp.log : ['Circular 41 announced.'];
+  camp.districts = {
+    dockside: { id: 'dockside', name: 'Dockside', unrest: 3, control: 'Neutral' },
+    tenement: { id: 'tenement', name: 'Tenement Row', unrest: 2, control: 'Hostile' },
+    civic: { id: 'civic', name: 'Civic Centre', unrest: 0, control: 'Cooperative' },
+  };
+  return camp;
+}
+
 export function createLadder(def) {
   const heat = def.startHeat ?? 0;
   return {
@@ -222,6 +241,34 @@ export function surveilSite(camp) {
   return { ok: true };
 }
 
+/** Petition is drawn before m05 when Civic Centre Unrest is 3 or more. Major (Unrest 5) pays Heat at once. */
+export function drawPetition(camp) {
+  if (!camp || camp.petition) return camp && camp.petition;
+  const civic = camp.districts && camp.districts.civic;
+  if (!civic || civic.unrest < 3) return null;
+  const major = civic.unrest >= 5;
+  camp.petition = { id: 'petition', major, pending: !major };
+  if (major) {
+    const g = applyHeatGain(camp.heat, 1, { dayStartHeat: camp.dayStartHeat, gainedToday: camp.heatGainedToday || 0 });
+    camp.heat = g.heat;
+    camp.heatGainedToday = g.gainedToday;
+    note(camp, 'Petition to the Ministry, Major. Heat +1.');
+  } else note(camp, 'Petition to the Ministry is drawn. Heat waits on the debrief.');
+  return camp.petition;
+}
+
+/** The minor petition's Heat lands at the m05 debrief, unless a Paper-class card succeeded. */
+export function settlePetition(camp, paperSucceeded) {
+  if (!camp || !camp.petition || !camp.petition.pending) return 0;
+  camp.petition.pending = false;
+  if (paperSucceeded) { note(camp, 'A Paper-class card answers the petition.'); return 0; }
+  const g = applyHeatGain(camp.heat, 1, { dayStartHeat: camp.dayStartHeat, gainedToday: camp.heatGainedToday || 0 });
+  camp.heat = g.heat;
+  camp.heatGainedToday = g.gainedToday;
+  note(camp, 'Petition to the Ministry. Heat +1.');
+  return g.gained;
+}
+
 export function meetContact(camp) {
   const op = spend(camp);
   if (!op) return { ok: false, reason: 'used' };
@@ -242,7 +289,7 @@ export function gatherRumours(camp) {
 export function prefile(camp) {
   const op = spend(camp, 'paper');
   if (!op) return { ok: false, reason: 'role' };
-  camp.flags.prefiled = true;
+  camp.flags['prep.prefiled'] = true;
   note(camp, 'Paperwork pre-filed. The next assignment starts with a document in hand.');
   return { ok: true };
 }

@@ -3,7 +3,7 @@
  "status": "PROPOSAL (Board-game-designer, mission-redesign-01, 6 Dec 2026)",
  "id": "m04-lost-property",
  "name": "Lost Property",
- "classification": "Internal – Policy Alignment Section",
+ "classification": "Internal \u2013 Policy Alignment Section",
  "district": "dockside",
  "campaign": {
   "order": 4,
@@ -35,7 +35,7 @@
   "minutesPerTurn": 15
  },
  "economy": {
-  "source": "economy-audit-01 §2 (proposal)",
+  "source": "economy-audit-01 \u00a72 (proposal)",
   "wagesFrom": "tuning.wages (unchanged)",
   "minBudget": 5,
   "suggested": "max(0, min(12, wallet - wages, 6 + loadout PC))",
@@ -115,7 +115,16 @@
     "tileset": "concourse",
     "image": "assets/maps/{mission}/concourse.jpg",
     "note": "Departures board north wall; ticket barrier on the east edge (to Platform 2); Lost Property hatch south; street exit west.",
-    "blocked": []
+    "blocked": [
+     [
+      8,
+      0
+     ],
+     [
+      5,
+      0
+     ]
+    ]
    },
    "alert": {
     "start": 2
@@ -192,7 +201,8 @@
      "use": "Read: puts Haldane on file and shows her train's turn (6, or 7 after a Delayed Train).",
      "reveals": [
       "haldane"
-     ]
+     ],
+     "blocksMove": true
     },
     {
      "id": "tannoy_c",
@@ -286,6 +296,22 @@
      [
       5,
       1
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      2,
+      4
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      0,
+      4
      ]
     ]
    },
@@ -339,7 +365,9 @@
       3,
       4
      ],
-     "use": "Holds the brown briefcase. Released to whoever presents a claim ticket at the hatch (or Search, covert, behind the clerk's back)."
+     "use": "Holds the brown briefcase. Released to whoever presents a claim ticket at the hatch (or Search, covert, behind the clerk's back). Search from an adjacent cell, not from inside the shelves.",
+     "blocksMove": true,
+     "blocksSight": true
     },
     {
      "id": "hatch",
@@ -443,6 +471,14 @@
      [
       7,
       3
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      7,
+      2
      ]
     ]
    },
@@ -517,7 +553,20 @@
     "tileset": "stationmaster_office",
     "image": "assets/maps/{mission}/stationmaster_office.jpg",
     "note": "Desk centre; the only correct clock on the west wall; claims book on the desk.",
-    "blocked": []
+    "blocked": [
+     [
+      2,
+      2
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      3,
+      0
+     ]
+    ]
    },
    "alert": {
     "start": 0
@@ -553,7 +602,8 @@
       3,
       2
      ],
-     "use": "Amend the Register here, carrying the dossier and the claim ticket: the dossier is entered as 'claimed by owner'."
+     "use": "Amend the Register here, carrying the dossier and the claim ticket: the dossier is entered as 'claimed by owner'. Stand adjacent; the desk cell is impassable.",
+     "blocksMove": true
     },
     {
      "id": "right_clock",

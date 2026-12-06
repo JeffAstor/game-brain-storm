@@ -7,6 +7,7 @@ import { key } from './board.js';
 import { TUNING } from '../data/tuning.js';
 import { publicOrderStart } from './metrics.js';
 import { asPlayable } from './mission.js';
+import { startFrom } from './conditions.js';
 
 const normResolve = v => {
   const x = String(v || 'm').toLowerCase();
@@ -37,16 +38,22 @@ export function createState(mission, catalog, seed, propDefs = {}) {
   // Option catalogue: only the ids the mission lists, with optional per-mission overrides merged on top.
   const options = {};
   const byId = Object.fromEntries(catalog.options.map(o => [o.id, o]));
-  for (const id of mission.options.available) {
+  const available = (mission.options.available || []).slice();
+  for (const op of (mission.squad && mission.squad.pool) || mission.operatives || []) {
+    const hired = op.hired && TUNING.roster[op.hired];
+    if (hired && hired.signature && byId[hired.signature] && !available.includes(hired.signature)) available.push(hired.signature);
+  }
+  for (const id of available) {
     if (!byId[id]) throw new Error('Mission lists unknown option id: ' + id);
     const opt = Object.assign({}, byId[id], (mission.options.overrides || {})[id] || {});
     if (!opt.offRole && TUNING.offRole.cards[id]) opt.offRole = TUNING.offRole.cards[id];
     options[id] = opt;
   }
 
-  const poStart = mission.scales.publicOrder.fromUnrest && mission.district
-    ? publicOrderStart(mission.district.unrest)
-    : mission.scales.publicOrder.start;
+  const unrest = mission.district && typeof mission.district === 'object' ? mission.district.unrest : null;
+  const poStart = mission.scales.publicOrder.fromUnrest && unrest != null
+    ? publicOrderStart(unrest)
+    : (mission.scales.publicOrder.start ?? 4);
 
   const s = {
     mission, options, seed,
@@ -57,7 +64,9 @@ export function createState(mission, catalog, seed, propDefs = {}) {
     pc: mission.scales.pc.start,
     po: poStart,
     alert: (mission.alert && mission.alert.start) || 0,
-    heat: mission.heatStart ?? mission.heat ?? 0,
+    heat: Math.max(mission.heatStart ?? mission.heat ?? 0, (mission.campaign && mission.campaign.heatStart && mission.campaign.heatStart.atLeast) || 0),
+    view: mission.location || null,
+    alertByLoc: Object.fromEntries((mission.playLocations || mission.locations || []).filter(l => l.board).map(l => [l.id, (l.alert && l.alert.start) || 0])),
     dayStartHeat: mission.heatStart ?? mission.heat ?? 0,
     heatGainedToday: 0,
     spotted: false,
@@ -87,7 +96,7 @@ export function createState(mission, catalog, seed, propDefs = {}) {
   for (const o of mission.operatives) {
     s.ops[o.id] = {
       id: o.id, label: o.label, role: o.role, color: o.color,
-      c: o.start[0], r: o.start[1], mp: o.mp, maxMp: o.mp, vision: o.vision,
+      c: o.start[0], r: o.start[1], location: o.location || mission.location || null, transit: 0, transitTo: null, mp: o.mp, maxMp: o.mp, vision: o.vision,
       dir: null,                  // locked directive for this turn
       targets: [],                // valid targets computed when the Directive phase starts
       carry: [],                  // item ids this operative carries
@@ -103,7 +112,7 @@ export function createState(mission, catalog, seed, propDefs = {}) {
   for (const t of mission.targets) {
     s.targets[t.id] = {
       id: t.id, kind: t.kind, name: t.name, tag: t.tag || t.kind.slice(0, 3).toUpperCase(),
-      c: t.cell[0], r: t.cell[1], known: !!t.known,
+      c: t.cell[0], r: t.cell[1], location: t.location || null, known: !!t.known,
       compliance: t.compliance.start, removed: false, agitated: false,
       portrait: t.portrait || null,
       filePortrait: t.filePortrait || null,
@@ -118,7 +127,8 @@ export function createState(mission, catalog, seed, propDefs = {}) {
       leverage: t.leverage || 0,
       leverageName: t.leverageName || null,
       influence: t.influence || 0,
-      fileNo: t.fileNo || null
+      fileNo: t.fileNo || null,
+      startFrom: t.startFrom || null
     };
     s.targetOrder.push(t.id);
   }
@@ -126,10 +136,11 @@ export function createState(mission, catalog, seed, propDefs = {}) {
     const def = propDefs[p.prop];
     if (!def) throw new Error('Mission places unknown prop: ' + p.prop);
     s.props[p.id] = {
-      id: p.id, prop: p.prop, name: p.name || def.name, c: p.cell[0], r: p.cell[1],
-      interact: p.interact !== undefined ? p.interact : def.interact,       // directive target kind, or null
+      id: p.id, prop: p.prop, name: p.name || def.name, c: p.cell[0], r: p.cell[1], location: p.location || null,
+      interact: p.interact !== undefined ? p.interact : def.interact,
       blocksMove: p.blocksMove !== undefined ? p.blocksMove : def.blocksMove,
       blocksSight: p.blocksSight !== undefined ? p.blocksSight : def.blocksSight,
+      appearsTurn: p.appearsTurn != null ? p.appearsTurn : null,
       state: p.state || def.defaultState || null,                            // doors: locked | closed | open
       holds: [],
       reveals: p.reveals || [],                                              // notice boards: whose movements they reveal
@@ -146,7 +157,21 @@ export function createState(mission, catalog, seed, propDefs = {}) {
     };
     if (s.props[it.in]) s.props[it.in].holds.push(it.id);
   }
+  applyStart(s);
   return s;
+}
+
+/** Carry flags such as a photograph change how an NPC starts. */
+export function applyStart(s) {
+  for (const id of s.targetOrder) {
+    const t = s.targets[id];
+    if (!t.startFrom) continue;
+    const from = startFrom(t, s.flags);
+    t.compliance = from.compliance;
+    if (from.leverage) t.leverage = typeof from.leverage === 'number' ? from.leverage : 1;
+    if (from.influence) t.influence = from.influence;
+    if (from.behaviour) t.behaviour = from.behaviour;
+  }
 }
 
 export const fmtTime = s => String(Math.floor(s.minutes / 60) % 24).padStart(2, '0') + ':' + String(s.minutes % 60).padStart(2, '0');
@@ -156,14 +181,24 @@ export function logLine(s, text, kind = '') {
   s.log.unshift({ t: fmtTime(s), text, kind });
 }
 
-export const opAt = (s, c, r) => s.opOrder.map(i => s.ops[i]).find(o => o.c === c && o.r === r) || null;
-export const targetAt = (s, c, r) => s.targetOrder.map(i => s.targets[i]).find(t => !t.removed && t.c === c && t.r === r) || null;
-export const propAt = (s, c, r) => s.propOrder.map(i => s.props[i]).find(p => p.c === c && p.r === r) || null;
+const onBoard = (ent, loc) => loc == null || !ent.location || ent.location === loc;
+export const opAt = (s, c, r, loc = null) => s.opOrder.map(i => s.ops[i]).find(o => !o.transit && o.c === c && o.r === r && onBoard(o, loc)) || null;
+export const targetAt = (s, c, r, loc = null) => s.targetOrder.map(i => s.targets[i]).find(t => !t.removed && t.c === c && t.r === r && onBoard(t, loc)) || null;
+export const propAt = (s, c, r, loc = null) => s.propOrder.map(i => s.props[i]).find(p => p.c === c && p.r === r && onBoard(p, loc)) || null;
 /** A prop stops movement when it is solid furniture, or a door that is still locked. Closed doors open as you walk through. */
-export const propBlocksMove = p => !!p && (p.state ? p.state === 'locked' : !!p.blocksMove);
-/** A prop stops sight when it is tall, or a door that is not open. */
-export const propBlocksSight = p => !!p && (p.state ? p.state !== 'open' : !!p.blocksSight);
-export const isOccupied = (s, c, r, self) => { const o = opAt(s, c, r); return (o && o !== self) || !!targetAt(s, c, r) || propBlocksMove(propAt(s, c, r)); };
+export const propBlocksMove = (p, turn) => propIsPresent(p, turn) && (p.state ? p.state === 'locked' : !!p.blocksMove);
+/** A prop stops sight when it is tall, or a door that is not open. `blocksSight: false` is honoured. */
+export const propBlocksSight = (p, turn) => {
+  if (!propIsPresent(p, turn)) return false;
+  if (p.blocksSight === false) return false;
+  return p.state ? p.state !== 'open' : !!p.blocksSight;
+};
+export const propIsPresent = (p, turn) => !!p && (p.appearsTurn == null || turn == null || turn >= p.appearsTurn);
+export const isOccupied = (s, c, r, self) => {
+  const loc = self && self.location;
+  const o = opAt(s, c, r, loc);
+  return (o && o !== self) || !!targetAt(s, c, r, loc) || propBlocksMove(propAt(s, c, r, loc), s.turn);
+};
 /** A target or a prop by id (directives can be filed at either). */
 export const entityById = (s, id) => s.targets[id] || s.props[id] || null;
 export const opByRole = (s, role) => s.opOrder.map(i => s.ops[i]).find(o => o.role === role) || null;

@@ -7,6 +7,9 @@ import { key, inBounds, cellDef, enterCost, isAdjacent, manhattan, hasLineOfSigh
 import { isOccupied, opByRole, nextRandom, randInt, logLine, propAt, propBlocksSight, entityById, opAt, targetAt, propBlocksMove } from './state.js';
 import { TUNING } from '../data/tuning.js';
 import { alertBand, applyHeatGain, canSlotOffRole, shiftLadder, chanceOf } from './metrics.js';
+import { classify, fireScripts } from './mission.js';
+import { npcPlace } from './conditions.js';
+import { standardTrait } from './roster.js';
 
 const RISK_ORDER = TUNING.risk.legacyOrder;
 const RESOLVE_ORDER = ['low', 'medium', 'high'];
@@ -69,7 +72,7 @@ export function moveOperative(s, opId, c, r) {
 }
 
 /** Sight blocker for hasLineOfSight: closed doors and tall props. */
-export const sightBlocker = s => (c, r) => propBlocksSight(propAt(s, c, r));
+export const sightBlocker = s => (c, r) => propBlocksSight(propAt(s, c, r, s.view), s.turn);
 
 /* ----------------------------------------------------------------------- fog */
 
@@ -209,6 +212,14 @@ export function assessRisk(s, op, opt, ent, { crossRole = false } = {}) {
   const ignore = lev && TUNING.leverage.ignoreResolve;
   const band = alertBand(s.alert || 0);
   const offSteps = crossRole && opt.offRole ? (opt.offRole.riskSteps || 0) : 0;
+  const trait = (op.rank || 0) >= 1 ? standardTrait(op) : null;
+  let traitSteps = 0;
+  if (trait && trait.effect && trait.effect.type === 'riskStepBetter') {
+    const fx = trait.effect;
+    const once = fx.perMission && s.traitUsed && s.traitUsed[op.id];
+    if (!once && fx.cardClass && opt.class === fx.cardClass && ent && ent.kind === fx.targetKind) traitSteps -= fx.steps || 1;
+    if (!once && fx.option && opt.id === fx.option) traitSteps -= fx.steps || 1;
+  }
   const hidden = cares && !ent.resolveRevealed;
 
   function rungFor(resolveDelta) {
@@ -219,7 +230,7 @@ export function assessRisk(s, op, opt, ent, { crossRole = false } = {}) {
     else if (watched) steps += 1;
     if (cares && !ignore) steps += resolveDelta;
     if (lev) steps += TUNING.leverage.riskSteps;
-    steps += offSteps;
+    steps += offSteps + traitSteps;
     return shiftLadder(opt.risk, steps);
   }
 
@@ -307,6 +318,20 @@ export function requirementsMet(s, op, ent, req) {
   if (req.target && !(ent && ent.id === req.target)) return false;
   if (req.leverage && !(ent && ent.leverage > 0)) return false;
   if (req.dossier && !(ent && ent.dossier && ent.dossier.length)) return false;
+  if (req.beforeTurn != null && !(s.turn < req.beforeTurn)) return false;
+  if (req.carryingAny && !itemsAtHand(s, op).some(i => req.carryingAny.includes(i))) return false;
+  if (req.carryingAlso && !itemsAtHand(s, op).includes(req.carryingAlso)) return false;
+  if (req.targetAt && !(ent && (ent.location === req.targetAt || (ent.cell && false)))) return false;
+  if (req.adjacentProp) {
+    const prop = Object.values(s.props).find(p => p.prop === req.adjacentProp || p.id === req.adjacentProp);
+    if (!prop || !isAdjacent(op, prop)) return false;
+  }
+  if (req.adjacentPropInteract) {
+    const prop = Object.values(s.props).find(p => p.interact === req.adjacentPropInteract && isAdjacent(op, p));
+    if (!prop) return false;
+  }
+  const known = new Set(['flag', 'notFlag', 'complianceAtLeast', 'state', 'holds', 'keyFor', 'carrying', 'targetRemoved', 'canSign', 'target', 'leverage', 'dossier', 'beforeTurn', 'carryingAny', 'carryingAlso', 'targetAt', 'anyLocation', 'adjacentProp', 'adjacentPropInteract']);
+  for (const k of Object.keys(req)) if (!known.has(k)) throw new Error('Unknown requires key: ' + k);
   return true;
 }
 
@@ -464,7 +489,14 @@ function resolveOne(s, op) {
   const risk = assessed.rung;
   const chance = assessed.chance;
   const ok = nextRandom(s) < chance;
+  if (ok && opt.class === 'paper') s.flags.paperClassSucceeded = true;
+  const trait = (op.rank || 0) >= 1 ? standardTrait(op) : null;
+  if (trait && trait.effect && trait.effect.option === opt.id) {
+    s.traitUsed = s.traitUsed || {};
+    s.traitUsed[op.id] = true;
+  }
   const res = ok ? opt.ok : opt.bad;
+  if (ok && res.poison) { s.poisonUsed = true; s.flags.poisonUsed = true; }
   let text = res.text.replace('{target}', t.name);
   const fx = { unlocked: null, picked: null, flag: null, filed: null };
   if (res.comp && !isProp) {
@@ -519,7 +551,16 @@ function resolveOne(s, op) {
     if (gain.gained) logLine(s, `Heat +${gain.gained}.`, 'bad');
   }
   if (ok && res.disappeared && !isProp) t.tags = [...(t.tags || []), 'Disappeared'];
-  if (res.hurtOperative) { op.condition = 'hurt'; logLine(s, `${op.id} is Hurt.`, 'bad'); }
+  if (res.hurtOperative) {
+    const shield = (op.rank || 0) >= 1 ? standardTrait(op) : (op.pickedTrait || null);
+    const ignore = (shield && shield.effect && shield.effect.type === 'ignoreCondition') || (op.pickedTrait && op.pickedTrait.effect && op.pickedTrait.effect.type === 'ignoreCondition');
+    const spec = (shield && shield.effect && shield.effect.type === 'ignoreCondition') ? shield : op.pickedTrait;
+    if (ignore && spec && !(s.traitUsed && s.traitUsed[op.id])) {
+      s.traitUsed = s.traitUsed || {};
+      s.traitUsed[op.id] = true;
+      logLine(s, `${op.id} ${spec.name || 'Unflappable'}: the first Hurt is ignored.`);
+    } else { op.condition = 'hurt'; logLine(s, `${op.id} is Hurt.`, 'bad'); }
+  }
   if (res.condition && !isProp) {
     t.condition = res.condition;
     logLine(s, `${t.name} is ${res.condition}.`, 'bad');
@@ -612,8 +653,10 @@ export function resolveAll(s) {
  */
 export function runOppositionActors(s) {
   const ev = [];
+  const occupied = new Set(s.opOrder.map(i => s.ops[i]).filter(o => !o.transit).map(o => o.location).filter(Boolean));
   for (const id of s.targetOrder) {
     const t = s.targets[id], b = t.behaviour;
+    if (t.location && occupied.size && !occupied.has(t.location)) continue;
     if (!b || t.removed) continue;
     if (isQuiet(t)) { if (b.undermine || b.agitate) { ev.push({ npc: id, kind: 'quiet', text: `${t.name} stays quiet.` }); logLine(s, `${t.name} stays quiet.`, 'good'); } }
     else {
@@ -649,7 +692,7 @@ export function runOppositionActors(s) {
     }
     if (b.patrol && b.patrol.length) {                                       // patrols even when quiet: guards walk their beat
       const nextStep = (t.patrolStep + 1) % b.patrol.length, [c, r] = b.patrol[nextStep];
-      const free = !opAt(s, c, r) && !(targetAt(s, c, r) && targetAt(s, c, r) !== t) && !propBlocksMove(propAt(s, c, r));
+      const free = !opAt(s, c, r, t.location) && !(targetAt(s, c, r, t.location) && targetAt(s, c, r, t.location) !== t) && !propBlocksMove(propAt(s, c, r, t.location));
       if (free) { t.c = c; t.r = r; t.patrolStep = nextStep; ev.push({ npc: id, kind: 'patrol', text: `${t.name} moves on.` }); }
       else ev.push({ npc: id, kind: 'patrol', text: `${t.name} waits; the way is blocked.` });
     }
@@ -688,14 +731,116 @@ export function conditionMet(s, w) {
  * and, for losses, after the Opposition phase. Win is tested first; the top-level `win` list is any-of.
  * Returns {result, reason, route?, routeName?} or null.
  */
+export function liveSnap(s) {
+  const compliance = {}, atExit = {}, left = {}, sites = {}, where = {};
+  for (const id of s.targetOrder) {
+    const t = s.targets[id];
+    compliance[id] = t.compliance;
+    where[id] = t.location;
+    if (t.removed) left[id] = true;
+    if (t.kind !== 'guard' && t.location) { sites[t.location] = sites[t.location] || []; sites[t.location].push(id); }
+  }
+  for (const id of s.opOrder) {
+    const o = s.ops[id];
+    const loc = (s.mission.playLocations || s.mission.locations || []).find(l => l.id === o.location);
+    const door = ((loc && loc.exits) || []).find(e => (e.to === 'out' || e.to === 'exit') && e.cell && e.cell[0] === o.c && e.cell[1] === o.r);
+    if (door) atExit[id] = door.id || true;
+  }
+  const held = {};
+  for (const it of Object.values(s.items)) {
+    if (!(it.holder && it.holder.op)) continue;
+    held[it.id] = true;
+    if (atExit[it.holder.op]) atExit[it.id] = atExit[it.holder.op];
+  }
+  return {
+    compliance, atExit, left, sites, where, flags: s.flags, deployed: s.opOrder.slice(),
+    roster: (s.campaign && s.campaign.roster && s.campaign.roster.staff) || s.opOrder.map(id => ({ id })),
+    penalties: s.stats.pcPenalties | 0, pc: s.pc, po: s.po, turn: s.turn, turnLimit: s.mission.turnLimit,
+    itemPicked: held, carried: held, poisonUsed: !!(s.poisonUsed || s.flags.poisonUsed),
+  };
+}
+
+/** Show a different location. The pieces stay where they are. */
+export function switchView(s, locId) {
+  const loc = (s.mission.playLocations || []).find(l => l.id === locId);
+  if (!loc || !loc.board) return false;
+  const blocked = new Set((loc.board.blocked || []).map(([c, r]) => c + ',' + r));
+  const layout = [];
+  for (let r = 0; r < loc.board.rows; r++) {
+    let line = '';
+    for (let c = 0; c < loc.board.cols; c++) line += blocked.has(c + ',' + r) ? '#' : '.';
+    layout.push(line);
+  }
+  s.view = locId;
+  s.mission.map = {
+    size: { cols: loc.board.cols, rows: loc.board.rows }, layout, legend: s.mission.map.legend,
+    edges: (loc.board.edges || []).map(e => ({ ...e })),
+  };
+  s.alert = s.alertByLoc[locId] ?? s.alert;
+  return true;
+}
+
+/** Moving to another board spends that operative's turn. They arrive after the link's turns. */
+export function travelOperative(s, opId, exitId) {
+  const op = s.ops[opId];
+  if (!op || op.transit) return false;
+  const loc = (s.mission.playLocations || []).find(l => l.id === op.location);
+  const ex = loc && (loc.exits || []).find(e => e.id === exitId);
+  if (!ex || ex.to === 'out' || ex.to === 'exit') return false;
+  if (ex.state === 'locked') return false;
+  if (ex.closesAfterTurn && s.turn > ex.closesAfterTurn) return false;
+  op.transit = ex.turns || 1;
+  op.transitTo = ex.to;
+  op.transitCell = ex.toCell || [0, 0];
+  op.mp = 0;
+  op.dir = { pass: true, travel: true };
+  if (ex.unlocks) {
+    for (const board of s.mission.playLocations || []) {
+      for (const other of board.exits || []) {
+        if (other.id === ex.unlocks) { other.state = 'unlocked'; other.locked = false; }
+      }
+    }
+    s.flags['link.' + ex.unlocks] = true;
+  }
+  logLine(s, `${op.name} is in transit.`);
+  return true;
+}
+
+export function tickTransit(s) {
+  for (const id of s.opOrder) {
+    const op = s.ops[id];
+    if (!op.transit) continue;
+    op.transit -= 1;
+    if (op.transit > 0) continue;
+    op.location = op.transitTo;
+    op.c = op.transitCell[0];
+    op.r = op.transitCell[1];
+    op.transitTo = null;
+    logLine(s, `${op.name} arrives.`);
+  }
+}
+
 export function checkOutcome(s, { loseOnly = false } = {}) {
+  if (s.mission.locations && s.mission.locations[0] && s.mission.locations[0].board) {
+    const judged = classify(s.mission, liveSnap(s));
+    if (!loseOnly && judged.outcome === 'win') return { result: 'win', reason: judged.route ? ('Route: ' + judged.route) : 'The route is complete.', route: judged.route };
+    for (const l of s.mission.lose || []) {
+      if (l.type === 'pcAtMost' && s.pc <= l.value && (l.cause !== 'penalty' || (s.stats.pcPenalties | 0) > 0)) return { result: 'lose', reason: l.text };
+      if (l.type === 'publicOrderAtMost' && s.po <= l.value) return { result: 'lose', reason: l.text };
+    }
+    if (!loseOnly && s.turn >= s.mission.turnLimit) {
+      if (judged.outcome === 'partial') return { result: 'lose', reason: 'The turn limit. A partial stands.', partial: true };
+      return { result: 'lose', reason: 'Time has run out.' };
+    }
+    return null;
+  }
   const m = s.mission;
   if (!loseOnly) for (const w of m.win) {
     const hit = conditionMet(s, w);
     if (hit) return { result: 'win', reason: hit.text || w.text, route: hit.route || w.route || null, routeName: hit.name || w.name || null };
   }
   for (const l of m.lose) {
-    if (l.type === 'pcAtMost' && s.pc <= l.value) return { result: 'lose', reason: l.text };
+    if (l.type === 'pcAtMost' && s.pc <= l.value && (l.cause !== 'penalty' || (s.stats.pcPenalties | 0) > 0)) return { result: 'lose', reason: l.text };
     if (l.type === 'publicOrderAtMost' && s.po <= l.value) return { result: 'lose', reason: l.text };
     if (!loseOnly && l.type === 'turnsExhausted' && s.turn >= m.turnLimit) return { result: 'lose', reason: l.text };
   }
@@ -704,6 +849,21 @@ export function checkOutcome(s, { loseOnly = false } = {}) {
 
 /** Scripted mission beats (notice, lunch, the tenants' meeting). Runs once per event id. */
 export function applyScript(s) {
+  if (s.mission.locations && s.mission.locations[0] && s.mission.locations[0].board) {
+    const snap = liveSnap(s);
+    snap.alert = { ...(s.alertByLoc || {}) };
+    fireScripts(s.mission, snap);
+    Object.assign(s.flags, snap.flags);
+    if (snap.alert) Object.assign(s.alertByLoc, snap.alert);
+    for (const id of s.targetOrder) {
+      if (snap.compliance[id] != null) s.targets[id].compliance = snap.compliance[id];
+      const place = npcPlace(s.mission, id, s.turn);
+      if (!place) continue;
+      if (place.left) { s.targets[id].removed = true; s.flags[id + 'Left'] = true; }
+      else if (place.cell) { s.targets[id].c = place.cell[0]; s.targets[id].r = place.cell[1]; s.targets[id].location = place.location; }
+    }
+    return [];
+  }
   for (const e of s.mission.script || []) {
     if (e.turn !== s.turn || s.scriptDone[e.id]) continue;
     s.scriptDone[e.id] = true;

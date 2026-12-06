@@ -74,13 +74,18 @@ export function edgeBetween(map, c0, r0, c1, r1) {
 
 export function edgeBlocksMove(edge) {
   if (!edge) return false;
+  if (edge.blocksMove === false) return false;
+  if (edge.kind === 'post') return false;
   if (edge.kind === 'wall' || edge.kind === 'window') return true;
-  if (edge.kind === 'door') return edge.state === 'locked';
-  return false;
+  if (edge.kind === 'door') return edge.state !== 'open';
+  return !!edge.blocksMove;
 }
 
 export function edgeBlocksSight(edge) {
   if (!edge) return false;
+  if (edge.blocksSight === false) return false;
+  if (edge.blocksSight === true) return true;
+  if (edge.kind === 'post') return false;
   if (edge.kind === 'wall' || edge.kind === 'window') return true;
   if (edge.kind === 'door') return edge.state !== 'open';
   return false;

@@ -113,7 +113,9 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
   }
   // Props: sprites from data/props.json, under the fog. Interactable ones carry a tooltip and state classes.
   for (const id of s.propOrder) {
-    const p = s.props[id], def = propDefs[p.prop] || {};
+    const p = s.props[id];
+    if (p.location && s.view && p.location !== s.view) continue;
+    const def = propDefs[p.prop] || {};
     const src = p.sprite || def.sprite || '';
     const n = el('div', `prop prop-${p.prop}${def.layer === 'wall' ? ' prop-wall' : ''}${p.interact ? ' prop-int' : ''}${p.overhang ? ' prop-overhang' : ''}`,
       `<img src="${esc(src)}" alt=""><i class="prop-lock" aria-hidden="true"></i><i class="prop-doc" aria-hidden="true"></i>`);
@@ -123,15 +125,20 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
     propsEl.appendChild(n);
   }
   for (const id of s.targetOrder) {
-    // Target token: compliance ring (conic gradient driven by --p) + portrait (or tag) + % badge.
-    const t = s.targets[id], face = t.portrait ? `<img src="${esc(t.portrait)}" alt="">` : t.tag;
+    const t = s.targets[id];
+    if (t.location && s.view && t.location !== s.view) continue;
+    if (t.removed) continue;
+    const face = t.portrait ? `<img src="${esc(t.portrait)}" alt="">` : t.tag;
     const n = el('div', `npc npc-${t.kind}${t.portrait ? ' has-img' : ''}`,
       `<span class="npc-ring"></span><span class="npc-core">${face}</span><b class="npc-pct"></b><i class="npc-rq">?</i><i class="ag">!</i><i class="npc-eye" aria-hidden="true"></i><span class="npc-cap">${esc(t.tag)}</span>`);
     n.dataset.id = id; n.dataset.tip = 'npc'; n.dataset.tipPlace = 'top';
     npcEl.appendChild(n);
   }
   for (const id of s.opOrder) {
-    const o = s.ops[id], role = m.roles[o.role];
+    const o = s.ops[id];
+    if (o.location && s.view && o.location !== s.view) continue;
+    if (o.transit) continue;
+    const role = m.roles[o.role];
     const face = role.portrait ? `<img src="${esc(role.portrait)}" alt="">` : id;
     const t = el('button', 'optok' + (role.portrait ? ' has-img' : ''), `<span class="ring">${face}</span><span class="cap">${id}</span><span class="lk"></span><i class="tok-doc" aria-hidden="true"></i>`);
     t.type = 'button'; t.dataset.id = id; t.style.setProperty('--c', o.color);

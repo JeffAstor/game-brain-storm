@@ -68,7 +68,7 @@ function fill(text, state) {
   if (!text) return text;
   return text.replace(/\{([a-z0-9.]+)\}/gi, (all, key) => {
     const v = state.flags && state.flags[key];
-    if (v == null || v === '' || v === false) return '';
+    if (v == null || v === '' || v === false || v === 'none' || v === 'to be assigned') return '';
     return displayCode(v) === v ? String(v) : displayCode(v);
   });
 }

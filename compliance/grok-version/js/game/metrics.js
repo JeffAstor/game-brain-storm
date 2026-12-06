@@ -43,6 +43,9 @@ export function worldMp(op, base = 2) {
 
 /** Halloway refuses detention orders. Fennick refuses sanitation. Override is once per campaign. */
 export function refusalFor(operative, mission = {}, campaign = {}) {
+  const sq = mission.squad || {};
+  mission = { ...mission, detentionOrdered: !!(mission.detentionOrdered || sq.detentionOrdered), sanitation: !!(mission.sanitation || sq.sanitation) };
+  if (campaign.overrideUsed || campaign.refusalOverrideUsed) return { refused: false };
   for (const r of mission.refusals || []) {
     const match = (r.hired && operative.hired === r.hired) || (r.id && operative.id === r.id) || (r.role && operative.role === r.role);
     if (!match) continue;
@@ -128,7 +131,7 @@ export function wagesFor(operatives) {
 export function suggestedBudget({ wallet, wages, cardsPc = 0 }) {
   const s = TUNING.wallet.suggest;
   const left = wallet - wages;
-  return Math.max(0, Math.min(s.budgetMax, left, s.base + cardsPc));
+  return Math.max(TUNING.wallet.minBudget, Math.min(s.budgetMax, left, s.base + (cardsPc | 0)));
 }
 
 export function offRoleSpec(card) {
@@ -266,8 +269,9 @@ export function deployBudget({ wallet, heat = 0, dayStartHeat = heat, gainedToda
  * Positive payout Heat counts toward the daily cap. Negative payout Heat uses reduceHeat.
  */
 export function debriefWallet({ wallet, missionPc = 0, penalties = 0, route = null, won = false, outcome = null, directed = false, heat = 0, dayStartHeat = 0, gainedToday = 0, fee = null }) {
-  const kind = outcome || (won ? 'win' : 'failure');
+  const kind = outcome === 'success' ? 'win' : (outcome || (won ? 'win' : 'failure'));
   const table = fee || TUNING.wallet.fee;
+  const feeFor = (k) => (table[k] ?? (k === 'win' ? table.success : table[k === 'success' ? 'win' : k])) | 0;
   let w = wallet | 0;
   const refundedPenalties = TUNING.wallet.pcPenaltiesGoneForGood ? 0 : Math.max(0, penalties | 0);
   const unspent = directed ? 0 : Math.max(0, missionPc | 0);
@@ -289,12 +293,20 @@ export function debriefWallet({ wallet, missionPc = 0, penalties = 0, route = nu
       h = reduceHeat(h, -payout.heat).heat;
     }
   }
-  const feePaid = directed ? 0 : (table[kind] | 0);
+  let failureHeat = 0;
+  if (kind === 'failure' && !directed) {
+    const before = h;
+    const g = applyHeatGain(h, TUNING.wallet.failureHeat || 1, { dayStartHeat, gainedToday: gToday });
+    h = g.heat;
+    gToday = g.gainedToday;
+    failureHeat = h - before;
+  }
+  const feePaid = directed ? 0 : feeFor(kind);
   w += feePaid;
   w = Math.max(0, Math.min(TUNING.wallet.cap, w));
   return {
     wallet: w, refunded: unspent + refundedPenalties, refundedPenalties, unspent,
-    payout, fee: feePaid, outcome: kind, heat: h, gainedToday: gToday,
+    payout, fee: feePaid, failureHeat, outcome: kind, heat: h, gainedToday: gToday,
     penalties: penalties | 0, route: route || null, directed: !!directed,
   };
 }
