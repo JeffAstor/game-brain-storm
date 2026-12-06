@@ -241,8 +241,10 @@
     {
       "id": "e_custody",
       "role": "enforcer",
-      "title": "Authorise protective custody of agitator",
-      "plain": "Remove an agitator into documented custody. Costly and risky.",
+      "title": "Detain",
+      "plain": "For your own protection. Theirs, mainly.",
+      "use": "exhaust",
+      "recharge": 3,
       "risk": "high",
       "pc": 2,
       "kinds": [
@@ -252,19 +254,21 @@
       "ok": {
         "remove": true,
         "pc": 1,
-        "text": "{target} taken into documented protective custody."
+        "alert": 2,
+        "text": "{target} detained. Protective custody recorded."
       },
       "bad": {
         "pc": -1,
         "po": -1,
-        "text": "Custody paperwork for {target} incomplete. Contradictory witness note."
+        "text": "Custody paperwork for {target} is incomplete. A contradictory note is on file."
       }
     },
     {
       "id": "e_incident",
       "role": "enforcer",
-      "title": "Stage documented workplace incident",
-      "plain": "Arrange an \"accident\" that removes an agitator. Very risky; may cost Public Order.",
+      "title": "Retired: workplace incident",
+      "retired": true,
+      "plain": "Retired as a player card. Harm is Detain, Poison or Sanitation.",
       "risk": "high",
       "pc": 3,
       "kinds": [
@@ -286,8 +290,9 @@
     {
       "id": "e_lethal",
       "role": "enforcer",
-      "title": "Request lethal compliance authorisation",
-      "plain": "The worst option on the form. Requires prior paperwork and leaves evidence.",
+      "title": "Retired: lethal compliance authorisation",
+      "retired": true,
+      "plain": "Retired as a player card. Harm is Detain, Poison or Sanitation.",
       "risk": "high",
       "pc": 3,
       "kinds": [
@@ -692,6 +697,108 @@
       "preview": "Pressure route. Leverage applies on its own.",
       "ok": { "setFlag": "declarationOrdered", "comp": [10, 20], "text": "{target} orders the declaration." },
       "bad": { "hurtOperative": true, "po": -1, "alert": 1, "text": "Refused. A scuffle in the stairwell. The operative is Hurt." }
+    },
+    {
+      "id": "t_reassure",
+      "role": "talker",
+      "title": "Reassure the Queue",
+      "plain": "Calm a group. Raises Public Order more than it raises compliance.",
+      "use": "reusable",
+      "risk": "low",
+      "pc": 0,
+      "kinds": ["group", "organiser"],
+      "preview": "The queue settles.",
+      "ok": { "comp": [4, 8], "po": 1, "text": "{target} is reassured. The queue settles." },
+      "bad": { "text": "{target} is not reassured." }
+    },
+    {
+      "id": "p_hygiene",
+      "role": "paper",
+      "title": "File the hygiene report",
+      "plain": "The cook signs a hygiene-violation report.",
+      "use": "reusable",
+      "risk": "moderate",
+      "pc": 0,
+      "kinds": ["clerk"],
+      "requires": { "canSign": true, "target": "cook" },
+      "preview": "Documentation route at the mill.",
+      "ok": { "setFlag": "hygieneFiled", "text": "{target} signs the hygiene-violation report." },
+      "bad": { "text": "{target} will not sign the hygiene report." }
+    },
+    {
+      "id": "e_poison",
+      "role": "enforcer",
+      "title": "Administer Restorative Tonic",
+      "plain": "A covert dose in the soup. The effect is delayed.",
+      "use": "single",
+      "covert": true,
+      "risk": "high",
+      "pc": 0,
+      "kinds": ["organiser", "clerk"],
+      "requires": { "prop": "cauldron" },
+      "preview": "Hospitalised next turn. Not a clean removal.",
+      "ok": { "poison": true, "text": "The tonic is in the soup. Nothing shows yet." },
+      "bad": { "alert": 1, "text": "The ladle is noticed. The tonic is not served." }
+    },
+    {
+      "id": "e_sanitation",
+      "role": "enforcer",
+      "title": "Sanitation",
+      "plain": "Removal with no trace. The file will not say where they went.",
+      "use": "single",
+      "risk": "high",
+      "pc": 1,
+      "kinds": ["organiser", "clerk"],
+      "preview": "Disappeared. Heat follows.",
+      "ok": { "remove": true, "disappeared": true, "heat": 3, "text": "{target} is listed as Disappeared." },
+      "bad": { "alert": 2, "text": "The sanitation order for {target} is questioned." }
+    },
+    {
+      "id": "carbon_copy",
+      "role": "talker",
+      "title": "Carbon Copy",
+      "signature": true,
+      "reaction": true,
+      "oncePerMission": true,
+      "use": "exhaust",
+      "risk": "low",
+      "pc": 0,
+      "kinds": [],
+      "plain": "Play after a successful Talker card. A second NPC in the same room who shares a Tag receives the same effect, rolled one step better. If this roll fails, Alert +1.",
+      "preview": "One for the file, one for the friend.",
+      "ok": { "text": "Carbon Copy." },
+      "bad": { "alert": 1, "text": "Carbon Copy fails." }
+    },
+    {
+      "id": "home_visit",
+      "role": "enforcer",
+      "title": "Home Visit",
+      "signature": true,
+      "oncePerMission": true,
+      "use": "exhaust",
+      "scope": "world",
+      "risk": "moderate",
+      "pc": 0,
+      "kinds": ["organiser", "clerk"],
+      "plain": "Name an NPC in this district. They start the next mission at −1 Resolve. On success, Heat +1. On failure, Heat +2.",
+      "preview": "Cordial. Unannounced.",
+      "ok": { "setFlag": "homeVisit", "heat": 1, "text": "Home Visit noted for {target}. Heat +1." },
+      "bad": { "heat": 2, "text": "Home Visit on {target} is noticed. Heat +2." }
+    },
+    {
+      "id": "back_channels",
+      "role": "scout",
+      "title": "Back Channels",
+      "signature": true,
+      "oncePerMission": true,
+      "use": "exhaust",
+      "risk": "low",
+      "pc": 0,
+      "kinds": ["door"],
+      "plain": "Pass one locked door. On the world map this ignores a checkpoint for a day.",
+      "preview": "A side door, already agreed.",
+      "ok": { "unlock": true, "text": "{target} opens. No one asks." },
+      "bad": { "text": "The side door to {target} stays shut." }
     }
   ]
 }

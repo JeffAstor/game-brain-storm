@@ -16,21 +16,11 @@ export function heatBand(heat) {
   return TUNING.heat.bands.find(b => h >= b.min && h <= b.max) || TUNING.heat.bands[0];
 }
 
-/** Effects that actually apply. Heat 7 is warning-only even though it sits in Watched. */
+/** Effects for a Heat value. Display name is Referred where the rules name is Scrutinised. Heat 7 is Watched. */
 export function heatEffects(heat) {
   const band = heatBand(heat);
-  const warnOnly = heat === TUNING.heat.warningOnlyAt;
-  if (warnOnly) {
-    return {
-      heat, band: band.id, name: band.name, warningOnly: true,
-      warning: TUNING.heat.warningOnlyText,
-      alertAtStart: 0, dailyPc: 0,
-      passiveDecay: band.passiveDecay !== false,
-      lieLowOnly: false, inquiry: false,
-    };
-  }
   return {
-    heat, band: band.id, name: band.name, warningOnly: false,
+    heat, band: band.id, name: band.name, display: band.display || band.name, warningOnly: false,
     warning: band.warning || null,
     alertAtStart: band.alertAtStart || 0,
     dailyPc: band.dailyPc || 0,
@@ -38,6 +28,43 @@ export function heatEffects(heat) {
     lieLowOnly: !!band.lieLowOnly,
     inquiry: !!band.inquiry,
   };
+}
+
+export function heatLabel(heat) {
+  return heatEffects(heat).display;
+}
+
+export function worldMp(op, base = 2) {
+  const trait = (op && op.trait) || (op && op.hired && TUNING.roster[op.hired] && TUNING.roster[op.hired].trait);
+  return base + (trait === 'sensibleShoes' ? 1 : 0);
+}
+
+/** Halloway refuses detention orders. Fennick refuses sanitation. Override is once per campaign. */
+export function refusalFor(operative, mission, campaign = {}) {
+  const who = operative.hired && TUNING.roster[operative.hired];
+  if (!who || !who.refusal) return { refused: false };
+  const hit = (who.refusal === 'detention' && mission.detentionOrdered) || (who.refusal === 'sanitation' && mission.sanitation);
+  if (!hit) return { refused: false };
+  return { refused: true, line: who.refusalLine, flavour: who.refusalFlavour, hired: operative.hired };
+}
+
+export function applyRefusalOverride(campaign) {
+  if (campaign.refusalOverrideUsed) return { ok: false, reason: 'used' };
+  return { ok: true, pc: TUNING.refusals.overridePc, campaign: { ...campaign, refusalOverrideUsed: true } };
+}
+
+export function chapterEnding({ quotaMet, heat, lostInquiries = 0 }) {
+  const lines = TUNING.chapters.lines;
+  if (!quotaMet && (heat >= 8 || lostInquiries >= 2)) return { id: 'retired', line: lines.retired };
+  if (quotaMet && heat <= 7) return { id: 'commended', line: lines.commended };
+  return { id: 'reassigned', line: lines.reassigned };
+}
+
+export function protestRider(cardId, unrest) {
+  const card = TUNING.protests.cards[cardId];
+  if (!card) return null;
+  const major = unrest >= TUNING.protests.unrestMajor;
+  return { district: card.district, major, text: major ? card.major : card.minor };
 }
 
 /**

@@ -61,6 +61,10 @@ export function createState(mission, catalog, seed, propDefs = {}) {
     exposureHeat: false,
     scriptDone: {},
     smoothUsed: false,
+    spareCopyUsed: false,
+    exhausted: {},
+    carbonOffer: null,
+    poisonUsed: false,
     ops: {}, opOrder: [],
     targets: {}, targetOrder: [],
     intel: {},                    // targetId -> true (a Scout observation is on file)

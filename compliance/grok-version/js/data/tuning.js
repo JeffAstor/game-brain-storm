@@ -3,9 +3,8 @@
  * Rules read this file. Nothing here is hard-coded again in the rules.
  * Jeff has not confirmed the Board-game-designer pass; treat the values as config.
  *
- * Heat: bands are data. Heat 7 sits inside Watched but is warning-only
- * (no Watched mechanical effects at exactly 7). Scrutinised is 8–9.
- * Inquiry fires at 10. A day that starts below 8 cannot reach 10.
+ * Heat display: Quiet, Watched (4–7), Referred (rules name Scrutinised, 8–9), Inquiry (10).
+ * Heat 7 is Watched, not a separate warning. A day that starts below 8 cannot reach 10.
  */
 export const TUNING = {
   publicOrder: {
@@ -20,12 +19,6 @@ export const TUNING = {
     max: 10,
     /** U1.4 daily gain cap. Still config. */
     dailyGainCap: 3,
-    /**
-     * Heat 7 is warning-only. It is inside the Watched range in `bands`,
-     * but applied effects at this exact value are suppressed.
-     */
-    warningOnlyAt: 7,
-    warningOnlyText: 'Heat 7. This is a warning only.',
     /** If the day starts below `ifStartBelow`, Heat cannot pass `cannotExceed`. */
     guard: { ifStartBelow: 8, cannotExceed: 9 },
     decayPerQuietDay: 1,
@@ -37,14 +30,14 @@ export const TUNING = {
       overreach: { requisition: 1, patrol: 1, poisonDiscovered: 3 },
     },
     bands: [
-      { id: 'quiet', min: 0, max: 3, name: 'Quiet', alertAtStart: 0, dailyPc: 0, passiveDecay: true },
-      { id: 'watched', min: 4, max: 7, name: 'Watched', alertAtStart: 1, dailyPc: -1, passiveDecay: true },
+      { id: 'quiet', min: 0, max: 3, name: 'Quiet', display: 'Quiet', alertAtStart: 0, dailyPc: 0, passiveDecay: true },
+      { id: 'watched', min: 4, max: 7, name: 'Watched', display: 'Watched', alertAtStart: 1, dailyPc: -1, passiveDecay: true },
       {
-        id: 'scrutinised', min: 8, max: 9, name: 'Scrutinised',
+        id: 'scrutinised', min: 8, max: 9, name: 'Scrutinised', display: 'Referred',
         alertAtStart: 2, dailyPc: -2, passiveDecay: false, lieLowOnly: true,
         warning: 'The Committee is convening',
       },
-      { id: 'inquiry', min: 10, max: 10, name: 'Inquiry', alertAtStart: 2, dailyPc: -2, passiveDecay: false, inquiry: true },
+      { id: 'inquiry', min: 10, max: 10, name: 'Inquiry', display: 'Inquiry', alertAtStart: 2, dailyPc: -2, passiveDecay: false, inquiry: true },
     ],
   },
 
@@ -104,37 +97,100 @@ export const TUNING = {
 
   wages: {
     standard: 2,
-    hired: { halloway: 4, kessler: 5, fennick: 5 },
+    hired: { halloway: 4, kessler: 5, fennick: 5, solt: 4, voss: 4 },
     rankUp: 1,
     hiredCap: 6,
   },
 
-  /** Named hires. m02 gameplay waits. Dorian Halloway is final. */
+  /** Named hires. Codes HAL, KES, FEN. Irena Solt is the first Paper hire. */
   roster: {
     halloway: {
-      id: 'H',
-      name: 'Dorian Halloway', role: 'talker', title: 'Fixer', sex: 'male',
+      id: 'HAL', code: 'HAL',
+      name: 'Dorian Halloway', role: 'talker', title: 'Liaison Officer', sex: 'male',
       hired: 'halloway', wageKey: 'halloway',
-      trait: 'smooth',
-      traitName: 'Smooth',
+      trait: 'smooth', traitName: 'Smooth',
       traitText: 'The first failed Talker card each mission does not raise Alert.',
       signature: 'carbon_copy',
+      refusal: 'detention',
+      refusalLine: 'Will not deploy where detention has been ordered.',
+      refusalFlavour: 'A custody order is not a conversation.',
       token: 'assets/tokens/op-halloway.png',
       art: 'assets/cards/card_art_sig_halloway.png',
     },
     kessler: {
-      name: 'Inspector Bram Kessler', role: 'enforcer', title: 'Inspector',
-      wageKey: 'kessler', signature: 'sig_kessler',
-      cardText: 'Placeholder. Card text is pending.',
-      art: 'assets/cards/card_art_sig_kessler.png',
+      id: 'KES', code: 'KES',
+      name: 'Matthias Kessler', role: 'enforcer', title: 'Senior Visiting Officer', sex: 'male',
+      hired: 'kessler', wageKey: 'kessler',
+      trait: 'longStanding', traitName: 'Long Standing',
+      traitText: 'Visible Presence reaches 2 squares.',
+      signature: 'home_visit',
       token: 'assets/tokens/op-kessler.png',
+      art: 'assets/cards/card_art_sig_kessler.png',
     },
     fennick: {
-      name: 'Lio Fennick', role: 'scout', title: 'Courier',
-      wageKey: 'fennick', signature: 'sig_fennick',
-      cardText: 'Placeholder. Card text is pending.',
-      art: 'assets/cards/card_art_sig_fennick.png',
+      id: 'FEN', code: 'FEN',
+      name: 'Livia Fennick', role: 'scout', title: 'Records Photographer', sex: 'female',
+      pronouns: 'she/her',
+      hired: 'fennick', wageKey: 'fennick',
+      trait: 'sensibleShoes', traitName: 'Sensible Shoes',
+      traitText: '+1 world MP.',
+      signature: 'back_channels',
+      refusal: 'sanitation',
+      refusalLine: 'Will not attend sanitation assignments.',
+      refusalFlavour: 'I photograph what is there. I do not tidy it away.',
       token: 'assets/tokens/op-fennick.png',
+      art: 'assets/cards/card_art_sig_fennick.png',
+    },
+    solt: {
+      id: 'SOL', code: 'SOL',
+      name: 'Irena Solt', role: 'paper', title: 'Clerk',
+      hired: 'solt', wageKey: 'solt',
+      trait: 'spareCopy', traitName: 'Spare Copy',
+      traitText: 'Once per mission, a Paper card of hers that fails is not exhausted.',
+      signature: 'as_minuted',
+      token: null, art: null,
+    },
+    voss: {
+      id: 'VOS', code: 'VOS', name: 'Mira Voss', role: 'paper', title: 'Forger',
+      hired: 'voss', wageKey: 'voss',
+      trait: 'steadyHand', traitName: 'Steady Hand',
+      traitText: 'Her Paper cards ignore the Suspicious risk step from Alert.',
+      signature: 'second_original', token: null, art: null,
+    },
+    skala: {
+      id: 'SKA', code: 'SKA', name: 'Anton Skala', role: 'paper', title: 'Archivist',
+      hired: 'skala', note: 'Held for the Archivist hire. Not in the current roster.',
+      token: null, art: null,
+    },
+  },
+
+  districts: ['Dockside', 'Tenement Row', 'Civic Centre'],
+  directorate: { name: 'Directorate of Harmonious Outcomes', short: 'the Directorate', abbreviation: 'DHO' },
+  loadout: {
+    extraSlots: 2,
+    defaults: {
+      talker: ['t_present', 't_reassure'],
+      paper: ['p_counter', 'p_dup'],
+      enforcer: ['e_presence', 'e_cite'],
+      scout: ['s_observe', 's_copy'],
+    },
+    exhaustRecharge: 3,
+  },
+  refusals: { overridePc: 2, oncePerCampaign: true },
+  chapters: {
+    endings: ['commended', 'reassigned', 'retired'],
+    lines: {
+      commended: 'The quota is recorded as met. Your cooperation has been noted.',
+      reassigned: 'Your cooperation is noted. You are required elsewhere.',
+      retired: 'The Directorate thanks you for your service. You are wished a pleasant retirement.',
+    },
+  },
+  protests: {
+    unrestMajor: 5,
+    cards: {
+      dockStrike: { district: 'Dockside', minor: 'The next mission at Dockside begins at Alert +1.', major: 'Alert +1, and travel in Dockside costs one extra step today.' },
+      heating: { district: 'Tenement Row', minor: 'Public Order −1 unless 1 PC is paid.', major: 'The same choice, and if unpaid, Tenement Row Unrest does not fall this day.' },
+      petition: { district: 'Civic Centre', minor: 'Heat +1 unless a Paper card succeeds in the next Civic Centre mission.', major: 'Heat +1 now, and a further +1 unless a Paper card succeeds.' },
     },
   },
 
@@ -183,6 +239,10 @@ export const TUNING = {
       s_pick: { riskSteps: 0, pc: 0, needs: 'lockpick' },
       s_copy: { riskSteps: 1 },
       s_radio: { riskSteps: 0, pc: 0 },
+      t_reassure: { riskSteps: 1 },
+      p_hygiene: { riskSteps: 1 },
+      e_poison: { locked: true },
+      e_sanitation: { locked: true },
       poison: { locked: true },
       sanitation: { locked: true },
     },

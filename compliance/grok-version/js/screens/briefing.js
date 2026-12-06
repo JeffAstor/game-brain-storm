@@ -24,6 +24,7 @@ export function mount(root, ctx, { missionId }) {
   <div class="screen">
     <div class="page-bar"><div class="logo">${LOGO_SVG(28)}<div><b>COMPLIANCE</b></div></div><span class="crumb">Briefing</span></div>
     <div class="page">
+      <span class="eyebrow">Directorate of Harmonious Outcomes</span>
       <span class="stamp">${esc(m.classification || 'Internal')}</span>
       <h2>${esc(m.name)}</h2>
       <p class="lede">${esc(b.location)} &middot; <span${tipAttr('turn')}>Turn limit ${m.turnLimit}</span></p>

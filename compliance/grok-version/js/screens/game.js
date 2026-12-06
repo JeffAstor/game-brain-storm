@@ -66,6 +66,7 @@ const TEMPLATE = (m) => `
       <section class="heat-warn d-none" id="heatCard"></section>
       <section class="panel d-none" id="districtCard"></section>
       <div id="npcDock"></div>
+      <section class="panel d-none" id="carbonBox"></section>
       <section class="card2"><h6>Operatives <span id="opCount"></span></h6><div id="opList"></div></section>
       <section class="card2"><h6><span${tipAttr('routes')}>Objective &middot; any one route</span></h6><div id="routeList"></div></section>
       <section class="card2"><h6><span${tipAttr('compliance')}>People &middot; Compliance</span></h6><div id="locList"></div></section>
@@ -111,6 +112,9 @@ export function mount(root, ctx, params = {}) {
     if (!params.replay) s.alert += heatEffects(s.heat).alertAtStart;
   }
   s.wagesPaid = params.wages || 0;
+  if (params.loadouts) {
+    for (const id of Object.keys(params.loadouts)) if (s.ops[id]) s.ops[id].cards = params.loadouts[id];
+  }
   P.startMission(s);
   logLine(s, `Random seed ${seed}.`);
   root.innerHTML = `<div class="screen" style="overflow:hidden">${TEMPLATE(mission)}</div>`;
@@ -122,6 +126,20 @@ export function mount(root, ctx, params = {}) {
   const board = createBoardView(root, s, { onCell, onToken }, ctx.props);
   let hintTimer = null;
 
+  function renderCarbon(rootEl, state) {
+    const box = qs('#carbonBox', rootEl);
+    if (!box) return;
+    const offer = state.carbonOffer;
+    if (!offer) { box.classList.add('d-none'); box.innerHTML = ''; return; }
+    const ids = R.carbonCopyCandidates(state, offer.targetId);
+    box.classList.remove('d-none');
+    box.innerHTML = `<h6>Carbon Copy</h6><p>A second person in the room who shares a tag. One step safer. A failed roll raises Alert.</p>` +
+      (ids.length ? ids.map(id => `<button type="button" class="btn-ghost" data-cc="${id}">${state.targets[id].name}</button>`).join('') : '<p>No one else shares a tag.</p>') +
+      `<button type="button" class="btn-plain" id="ccSkip">Let it pass</button>`;
+    qsa('[data-cc]', box).forEach(b => b.addEventListener('click', () => { R.playCarbonCopy(state, b.dataset.cc); renderAll(); }));
+    qs('#ccSkip', box).addEventListener('click', () => { state.carbonOffer = null; renderAll(); });
+  }
+
   /* ------------------------------------------------------------ rendering */
   function renderAll() {
     hideTips();                                        // the hovered element is about to be replaced
@@ -132,6 +150,7 @@ export function mount(root, ctx, params = {}) {
     board.renderCells(ui, s.phase === 'movement' && sel ? R.reachable(s, sel) : null);
     board.renderFog();
     view.renderBottom(root, s, ui);
+    renderCarbon(root, s);
     renderNpcPanel(root, s, ui, {
       onAction: (optId, targetId) => { if (ui.selected) R.lockDirective(s, ui.selected, optId, targetId); renderAll(); },
       onTarget: i => { ui.ti = i; renderAll(); },

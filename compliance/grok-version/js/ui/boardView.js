@@ -6,7 +6,6 @@ import { el, qs, qsa, esc } from './dom.js';
 import { key, cellDef } from '../game/board.js';
 import { entityById } from '../game/state.js';
 import { isQuiet, watchersOf } from '../game/rules.js';
-import { tileOverhangs } from '../game/metrics.js';
 
 const GRID_MODES = ['grid-sub', 'grid-types', 'grid-off'];
 
@@ -37,12 +36,13 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
   if (!tilesEl) { tilesEl = el('div', 'tiles'); tilesEl.id = 'tiles'; propsEl.before(tilesEl); }
   for (const tile of m.map.tiles || []) {
     const n = el('div', 'tile');
-    const tall = tileOverhangs(tile.px && tile.px[1]);
+    const cellPx = 128 * (tile.h || 1);
+    const tall = !!(tile.px && tile.px[1] > cellPx);
     n.style.left = (tile.c / cols * 100) + '%';
     n.style.width = (tile.w / cols * 100) + '%';
     n.style.backgroundImage = `url("${tile.image}")`;
     if (tall) {
-      const ratio = tile.px[1] / 128;
+      const ratio = tile.px[1] / cellPx;
       n.style.top = ((tile.r + tile.h) / rows * 100) + '%';
       n.style.height = (tile.h * ratio / rows * 100) + '%';
       n.style.transform = 'translateY(-100%)';

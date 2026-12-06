@@ -10,7 +10,7 @@ export function mount(root, ctx) {
     <div class="title-box">
       ${LOGO_SVG(54)}
       <h1>COMPLIANCE</h1>
-      <div class="tagline">Top-down tabletop strategy</div>
+      <div class="tagline">Directorate of Harmonious Outcomes</div>
       <div class="title-menu">
         <button class="btn-main" id="btnNew" type="button">New Game</button>
         <button class="btn-plain is-disabled" id="btnLoad" type="button" aria-disabled="true" title="Not yet available">Load Game</button>

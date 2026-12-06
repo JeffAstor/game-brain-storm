@@ -158,8 +158,29 @@ const M01_ROUTES = {
   pressure: { need: 'enforcer', jobs: { enforcer: 'order', scout: 'ledger', paper: 'ledger', talker: 'persuade' } }
 };
 
+const M02_JOBS = {
+  vote: {
+    goals: s => standCells(s, ent(s, 'petra')),
+    act: (s, op, l) => pick(l, 't_stipend@petra', 't_present@petra', 't_cite@w1', 't_present@w1', 't_present@w2')
+  },
+  stop: {
+    goals: s => s.targets.petra.removed ? [] : standCells(s, ent(s, 'petra')),
+    act: (s, op, l) => pick(l, 'e_custody@petra', 'e_poison@petra', 'e_presence@petra')
+  },
+  watchMill: {
+    goals: s => standCells(s, ent(s, 'guard')),
+    act: (s, op, l) => pick(l, 's_observe@petra', 's_observe@guard')
+  }
+};
+const M02_ROUTES = {
+  persuasion: { need: 'talker', jobs: { talker: 'vote', enforcer: 'stop', scout: 'watchMill' } },
+  pressure: { need: 'enforcer', jobs: { enforcer: 'stop', talker: 'vote', scout: 'watchMill' } },
+  documentation: { need: 'talker', jobs: { talker: 'vote', enforcer: 'stop', scout: 'watchMill' } }
+};
+
 function kitFor(mission) {
   if (mission.id === 'm01-form-14b') return { routes: M01_ROUTES, jobs: M01_JOBS };
+  if (mission.id === 'm02-wellness-inspection') return { routes: M02_ROUTES, jobs: M02_JOBS };
   return { routes: ROUTES, jobs: JOBS };
 }
 

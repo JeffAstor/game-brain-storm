@@ -3,7 +3,7 @@
  * Pure state transitions; the UI calls these and re-renders. No DOM.
  */
 import { logLine } from './state.js';
-import { targetsFor, allActiveOps, resolveAll, checkOutcome, computeVision, initFog, runOppositionActors, noteSightings, applyScript, applyAlertStep } from './rules.js';
+import { targetsFor, allActiveOps, resolveAll, checkOutcome, computeVision, initFog, runOppositionActors, noteSightings, applyScript, applyAlertStep, tickCards } from './rules.js';
 
 const addMinutes = (s, n) => { s.minutes += n; };
 
@@ -66,6 +66,8 @@ export function nextTurn(s) {
   s.turn++;
   for (const id of s.opOrder) { const o = s.ops[id]; o.mp = o.maxMp; o.dir = null; o.targets = []; }
   s.phase = 'movement';
+  s.carbonOffer = null;
+  tickCards(s);
   computeVision(s);
   applyScript(s);
   logLine(s, `Movement Phase started. Turn ${s.turn} of ${s.mission.turnLimit}.`);

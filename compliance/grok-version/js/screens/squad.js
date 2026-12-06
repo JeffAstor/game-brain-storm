@@ -10,7 +10,7 @@ import { tipAttr } from '../ui/tooltips.js';
 import { roleOptions } from '../game/optionInfo.js';
 import * as SQ from '../game/squad.js';
 import { TUNING } from '../data/tuning.js';
-import { deployBudget, wageFor, suggestedBudget } from '../game/metrics.js';
+import { deployBudget, wageFor, suggestedBudget, refusalFor, applyRefusalOverride } from '../game/metrics.js';
 
 const RISK = { low: 'Low', moderate: 'Moderate', high: 'High' };
 const coord = ([c, r]) => String.fromCharCode(65 + c) + (r + 1);
@@ -121,7 +121,13 @@ export function mount(root, ctx, { missionId, squad: initial }) {
     if (inc) inc.onclick = () => { take = Math.min(maxTake, take + 1); render(); };
     const loanBtn = qs('#loan', root);
     if (loanBtn) loanBtn.onclick = () => { loan = !loan; take = null; render(); };
-    conf.disabled = !st.valid || neg;
+    const refused = ops.map(o => refusalFor(o, m, camp)).find(r => r.refused && !camp.refusalOverrideUsed);
+    if (refused) {
+      box.insertAdjacentHTML('beforeend', `<p class="wl-msg neg"><b>${esc(refused.line)}</b> ${esc(refused.flavour || '')}</p><button type="button" class="btn-main" id="override">Direct them to attend anyway. +2 PC</button>`);
+      const ov = qs('#override', root);
+      if (ov) ov.onclick = () => { const applied = applyRefusalOverride(camp); if (applied.ok) { camp.refusalOverrideUsed = true; camp.wallet = Math.max(0, camp.wallet - applied.pc); take = null; render(); } };
+    }
+    conf.disabled = !st.valid || neg || !!refused;
   }
 
   function toggle(id) {
@@ -139,7 +145,8 @@ export function mount(root, ctx, { missionId, squad: initial }) {
     const dep = deployBudget({ wallet: camp.wallet, heat: camp.heat, dayStartHeat: camp.dayStartHeat ?? camp.heat, operatives: ops, budget: take, takeLoan: loan });
     if (!dep.ok) { qs('#squadMsg', root).textContent = 'The wallet cannot cover the wages.'; return; }
     camp.wallet = dep.wallet; camp.heat = dep.heat;
-    ctx.go('game', { missionId, squad: [...sel], budget: dep.budget, wages: dep.wages, heat: dep.heat, dayStartHeat: camp.dayStartHeat ?? 0 });
+    const next = m.loadout ? 'loadout' : 'game';
+    ctx.go(next, { missionId, squad: [...sel], budget: dep.budget, wages: dep.wages, heat: dep.heat, dayStartHeat: camp.dayStartHeat ?? 0 });
   });
   render();
 }

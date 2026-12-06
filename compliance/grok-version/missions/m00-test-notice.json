@@ -2,15 +2,15 @@
   "schema": 1,
   "id": "m00-test-notice",
   "name": "Test Notice",
-  "classification": "Internal – Policy Alignment Directorate",
+  "classification": "Internal – Policy Alignment Section",
   "difficulty": "Trial",
-  "description": "Get Notice 9-C acknowledged at the Records Office on Ash Row. Persuade the clerk, fix the register, or take the office over. Four turns.",
+  "description": "Get Notice 9-C acknowledged at the Records Office on Ash Row, Civic Centre. Persuade the clerk, fix the register, or take the office over. Four turns.",
   "turnLimit": 4,
   "briefing": {
-    "location": "Records Office, Ash Row, Sector 4 (test district)",
+    "location": "Records Office, Ash Row, Civic Centre",
     "objective": "Get Notice 9-C acknowledged at the Records Office within four turns. Any one of the three routes below will do.",
     "text": [
-      "The Directorate requires an acknowledgement of Notice 9-C from the Records Office. The Duty Clerk has a copy and has not signed. A local organiser is sitting in front of the Director's door, talking her out of it, and a guard walks the street outside.",
+      "The Directorate of Harmonious Outcomes requires an acknowledgement of Notice 9-C from the Records Office. The Duty Clerk has a copy and has not signed. A local organiser is sitting in front of the Office Manager's door, talking her out of it, and a guard walks the street outside.",
       "Choose any two operatives. Each pair can complete at least one route; some can try two. Cost and disorder are recorded. Visible disturbance is discouraged."
     ],
     "routes": [
@@ -106,7 +106,7 @@
         "roles": [
           "enforcer"
         ],
-        "text": "Remove the organiser (protective custody), go through to the Director's office and radio an Administration Order. Quick, but expensive in Political Capital and Public Order.",
+        "text": "Detain the organiser, go through to the Office Manager's office and radio an Administration Order. Quick, but expensive in Political Capital and Public Order.",
         "steps": [
           {
             "label": "Organiser removed",
@@ -236,7 +236,7 @@
         "blocksSight": false
       },
       "x": {
-        "name": "Director's office",
+        "name": "Office Manager's office",
         "style": "floor",
         "cost": 1,
         "blocksSight": false
@@ -592,7 +592,7 @@
     {
       "id": "exdesk",
       "prop": "executive_desk",
-      "name": "Director's desk",
+      "name": "Office Manager's desk",
       "cell": [
         9,
         3
@@ -691,7 +691,6 @@
       "p_amend",
       "e_cite",
       "e_custody",
-      "e_incident",
       "e_presence",
       "e_force",
       "e_transmit",

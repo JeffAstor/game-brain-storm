@@ -108,7 +108,9 @@ export function targetsFor(s, op) {
     const los = hasLineOfSight(map, op.c, op.r, t.c, t.r, sightBlocker(s));
     const far = op.role === 'scout' && !adj && manhattan(op, t) <= 5 && los;
     const seen = !adj && !far && manhattan(op, t) <= op.vision && los;
-    if (adj || far) list.push({ id: t.id, kind: t.kind, name: t.name, adjacent: adj, los });
+    const presenceReach = op.trait === 'longStanding' && !adj && manhattan(op, t) <= 2 && los;
+    if (adj || far) list.push({ id: t.id, kind: t.kind, name: t.name, adjacent: adj, los, presenceReach: false });
+    else if (presenceReach) list.push({ id: t.id, kind: t.kind, name: t.name, adjacent: false, los, presenceReach: true });
     else if (seen) {
       const entry = { id: t.id, kind: t.kind, name: t.name, adjacent: false, los: true };
       if (optionsFor(s, op, entry).length || basicOptions(s, op, entry).length) list.push(entry);
@@ -159,7 +161,8 @@ export function supportsFor(s, op, targetId) {
     const paper = opByRole(s, 'paper'), enf = opByRole(s, 'enforcer');
     if (paper && isAdjacent(op, paper)) out.push('Paper adjacent: countersigned copy');
     else if (s.countersign[targetId]) out.push('Countersigned copy supplied this turn');
-    if (enf && isAdjacent(op, enf)) out.push('Enforcer adjacent: visible intimidation modifier');
+    const enfReach = enf && (isAdjacent(op, enf) || (enf.trait === 'longStanding' && manhattan(op, enf) <= 2));
+  if (enfReach) out.push('Enforcer adjacent: visible intimidation modifier');
     else if (s.presence[targetId]) out.push('Visible presence maintained here');
   }
   if (op.role === 'enforcer' && s.countersign[targetId]) out.push('Custody paperwork countersigned this turn');
@@ -235,17 +238,26 @@ export function assessRisk(s, op, opt, ent, { crossRole = false } = {}) {
 function passesCommonGates(s, op, target, o, pc) {
   const ent = entityById(s, target.id);
   if (!o.kinds || !o.kinds.includes(target.kind)) return false;
-  if (!target.adjacent && !o.range && !(o.los && target.los)) return false;
+  if (!target.adjacent && !o.range && !(o.los && target.los) && !(o.presence && target.presenceReach)) return false;
   if (o.uses && (s.resources[o.uses] || 0) <= 0) return false;
   if ((pc || 0) > s.pc) return false;
   return requirementsMet(s, op, ent, o.requires || {});
 }
 
 /** Options that pass every gate for this operative and target. Role-gated, as in Phase 1. */
+function cardReady(s, op, o) {
+  if (o.reaction) return false;
+  if (Array.isArray(op.cards) && !op.cards.includes(o.id) && !o.basic) return false;
+  const left = s.exhausted && s.exhausted[op.id] && s.exhausted[op.id][o.id];
+  if (left) return false;
+  return true;
+}
+
 export function optionsFor(s, op, target) {
   return Object.values(s.options).filter(o => {
     if (o.basic) return false;
     if (o.role !== op.role && o.role !== 'any') return false;
+    if (!cardReady(s, op, o)) return false;
     return passesCommonGates(s, op, target, o, o.pc || 0);
   });
 }
@@ -262,6 +274,7 @@ export function menuOptions(s, op, target) {
     if (o.basic || o.role === op.role || o.role === 'any') continue;
     const gate = canSlotOffRole({ card: o, operativeRole: op.role, offRoleCardId: op.offRoleCard || null });
     if (!gate.ok || !gate.offRole) continue;
+    if (!cardReady(s, op, o)) continue;
     const pc = (o.pc || 0) + ((gate.spec && gate.spec.pc) || 0);
     if (!passesCommonGates(s, op, target, o, pc)) continue;
     cross.push(Object.assign({}, o, { crossRole: true, offRole: gate.spec, pc }));
@@ -305,6 +318,38 @@ export function changePC(s, n, why, kind) {
 }
 
 const hasTag = (t, name) => (t.tags || []).some(x => String(x).toLowerCase() === String(name).toLowerCase());
+
+function spendCard(s, op, opt, ok) {
+  if (!opt.use && !opt.oncePerMission && !opt.signature) return;
+  s.exhausted = s.exhausted || {};
+  s.exhausted[op.id] = s.exhausted[op.id] || {};
+  if (!ok && op.trait === 'spareCopy' && opt.role === 'paper' && !s.spareCopyUsed) {
+    s.spareCopyUsed = true;
+    logLine(s, `${op.id} Spare Copy: the failed Paper card is not exhausted.`);
+    return;
+  }
+  if (opt.oncePerMission || opt.signature || opt.use === 'single') s.exhausted[op.id][opt.id] = 99;
+  else if (opt.use === 'exhaust') s.exhausted[op.id][opt.id] = opt.recharge || TUNING.loadout.exhaustRecharge;
+}
+
+export function tickCards(s) {
+  for (const id of Object.keys(s.exhausted || {})) {
+    for (const card of Object.keys(s.exhausted[id])) {
+      if (s.exhausted[id][card] >= 99) continue;
+      s.exhausted[id][card] -= 1;
+      if (s.exhausted[id][card] <= 0) delete s.exhausted[id][card];
+    }
+  }
+  for (const id of s.targetOrder) {
+    const t = s.targets[id];
+    if (t.poisonAt != null && s.turn >= t.poisonAt && t.condition !== 'out') {
+      t.condition = 'out';
+      t.tags = [...(t.tags || []), 'Hospitalised'];
+      t.removed = true;
+      logLine(s, `${t.name} is Hospitalised.`, 'bad');
+    }
+  }
+}
 const sharesTag = (a, b) => (a.tags || []).some(tag => hasTag(b, tag));
 
 export function changeAlert(s, n, why) {
@@ -442,6 +487,12 @@ function resolveOne(s, op) {
   if (opt.covert && watched && !smooth) changeAlert(s, TUNING.alert.sources.covertSeen, 'covert action seen');
   if (!ok && s.mission.alert && s.mission.alert.onFailure && !smooth) changeAlert(s, TUNING.alert.sources.failedAction, 'failed action');
   if (res.alert && !smooth) changeAlert(s, res.alert, opt.title);
+  if (res.heat) {
+    const gain = applyHeatGain(s.heat || 0, res.heat, { dayStartHeat: s.dayStartHeat ?? s.heat ?? 0 });
+    s.heat = gain.heat;
+    if (gain.gained) logLine(s, `Heat +${gain.gained}.`, 'bad');
+  }
+  if (ok && res.disappeared && !isProp) t.tags = [...(t.tags || []), 'Disappeared'];
   if (res.hurtOperative) { op.condition = 'hurt'; logLine(s, `${op.id} is Hurt.`, 'bad'); }
   if (res.condition && !isProp) {
     t.condition = res.condition;
@@ -478,7 +529,16 @@ function resolveOne(s, op) {
   }
   if (ok && res.setFlag) { s.flags[res.setFlag] = true; fx.flag = res.setFlag; }
   if (ok && res.intelOn && t.reveals) { for (const id of t.reveals) s.intel[id] = true; fx.intelOn = t.reveals.map(id => s.targets[id] && s.targets[id].name).filter(Boolean); }
+  if (ok && res.poison && !isProp) {
+    t.poisonAt = s.turn + 1;
+    s.poisonUsed = true;
+    logLine(s, `${t.name} will feel it next turn.`, 'bad');
+  }
   if (opt.uses) s.resources[opt.uses]--;
+  spendCard(s, op, opt, ok);
+  if (ok && !isProp && opt.role === 'talker' && !opt.signature && Array.isArray(op.cards) && op.cards.includes('carbon_copy') && !(s.exhausted[op.id] && s.exhausted[op.id].carbon_copy)) {
+    s.carbonOffer = { opId: op.id, targetId: t.id, optId: opt.id, base: opt.risk, comp: (opt.ok && opt.ok.comp) || null };
+  }
   d.result = ok ? 'ok' : 'bad';
   return {
     opId: op.id, role: op.role, optId: opt.id, title: opt.title, targetId: t.id, targetName: t.name,
@@ -622,6 +682,11 @@ export function applyScript(s) {
       const t = s.targets[e.move.target];
       t.c = e.move.cell[0]; t.r = e.move.cell[1];
     }
+    for (const mv of e.moves || []) if (s.targets[mv.target]) { s.targets[mv.target].c = mv.cell[0]; s.targets[mv.target].r = mv.cell[1]; }
+    if (e.unlessRemoved && s.targets[e.unlessRemoved] && !s.targets[e.unlessRemoved].removed) {
+      for (const id of e.hit || []) if (s.targets[id]) changeCompliance(s, id, e.delta || 0);
+      if (e.hitLog) logLine(s, e.hitLog, 'bad');
+    }
     if (e.influence && s.targets[e.influence.target]) s.targets[e.influence.target].influence = (s.targets[e.influence.target].influence || 0) + e.influence.delta;
     if (e.siteCompliance) {
       for (const id of s.targetOrder) {
@@ -705,6 +770,34 @@ export function carbonCopyCandidates(s, firstId) {
     const t = s.targets[id];
     return id !== firstId && t && !t.removed && sharesTag(first, t) && sharesRoom(s, first, t);
   });
+}
+
+/** Play Carbon Copy against a second NPC. One step safer than the Talker card. Failure raises Alert. */
+export function playCarbonCopy(s, secondId) {
+  const offer = s.carbonOffer;
+  if (!offer) return { ok: false, reason: 'none' };
+  const op = s.ops[offer.opId];
+  const first = s.targets[offer.targetId];
+  const second = s.targets[secondId];
+  if (!op || !second || second.removed) return { ok: false, reason: 'target' };
+  if (!carbonCopyCandidates(s, offer.targetId).includes(secondId)) return { ok: false, reason: 'illegal' };
+  const rung = carbonCopyRung(offer.base || 'low', 0);
+  const chance = chanceFor(s, rung);
+  const success = nextRandom(s) < chance;
+  if (success && offer.comp) {
+    const n = randInt(s, offer.comp[0], offer.comp[1]);
+    changeCompliance(s, secondId, n);
+    logLine(s, `Carbon Copy: ${second.name} receives the same effect (${n >= 0 ? '+' : ''}${n}%).`, 'good');
+  } else if (success) logLine(s, `Carbon Copy reaches ${second.name}.`, 'good');
+  else {
+    changeAlert(s, TUNING.cards.specimens.carbon_copy.failAlert || 1, 'Carbon Copy failed');
+    logLine(s, `Carbon Copy fails. Alert +1.`, 'bad');
+  }
+  s.exhausted = s.exhausted || {};
+  s.exhausted[op.id] = s.exhausted[op.id] || {};
+  s.exhausted[op.id].carbon_copy = 99;
+  s.carbonOffer = null;
+  return { ok: true, success, rung, chance, secondId, firstId: first && first.id };
 }
 
 export function carbonCopyRung(base, normalSteps) {

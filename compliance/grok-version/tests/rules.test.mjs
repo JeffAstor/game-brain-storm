@@ -8,7 +8,8 @@ import * as SQ from '../js/game/squad.js';
 import { describeOption, roleOptions, effectsOf, missionKinds } from '../js/game/optionInfo.js';
 import { simulate, playOnce } from '../tools/simulate.mjs';
 import { TUNING } from '../js/data/tuning.js';
-import { heatEffects, heatBand, applyHeatGain, wageFor, suggestedBudget, deployBudget, debriefWallet, canSlotOffRole, cardFrameFor, tileOverhangs, cardWindow } from '../js/game/metrics.js';
+import { heatEffects, heatBand, heatLabel, applyHeatGain, wageFor, suggestedBudget, deployBudget, debriefWallet, canSlotOffRole, cardFrameFor, tileOverhangs, cardWindow, refusalFor, applyRefusalOverride, chapterEnding, worldMp, protestRider } from '../js/game/metrics.js';
+import { validateLoadout } from '../js/game/loadout.js';
 
 const root = new URL('../', import.meta.url);
 const read = f => JSON.parse(readFileSync(new URL(f, root)));
@@ -522,10 +523,12 @@ t('heat bands, Heat 7 warning-only, and the day guard', () => {
   assert.equal(heatEffects(6).passiveDecay, true);
   assert.equal(heatBand(7).id, 'watched');
   const seven = heatEffects(7);
-  assert.equal(seven.warningOnly, true);
-  assert.equal(seven.alertAtStart, 0);
-  assert.equal(seven.dailyPc, 0);
-  assert.ok(seven.warning);
+  assert.equal(seven.warningOnly, false);
+  assert.equal(seven.display, 'Watched');
+  assert.equal(seven.alertAtStart, 1);
+  assert.equal(seven.dailyPc, -1);
+  assert.equal(heatEffects(8).display, 'Referred');
+  assert.equal(heatEffects(8).name, 'Scrutinised');
   const eight = heatEffects(8);
   assert.equal(eight.band, 'scrutinised');
   assert.equal(eight.alertAtStart, 2);
@@ -634,6 +637,70 @@ t('Smooth swallows the first failed Talker card’s Alert, and Carbon Copy lists
   assert.equal(R.carbonCopyRung('moderate', 0), 'low');
   assert.equal(TUNING.cards.specimens.carbon_copy.flavour, 'One for the file, one for the friend.');
   assert.equal(TUNING.cards.specimens.carbon_copy.pc, 0);
+});
+
+t('loadout shape, refusals, chapter endings and Heat labels', () => {
+  const hal = { id: 'HAL', role: 'talker', hired: 'halloway' };
+  assert.equal(validateLoadout(hal, ['t_stipend']).ok, false);
+  assert.equal(validateLoadout(hal, ['t_stipend', 'e_custody']).ok, true);
+  assert.equal(validateLoadout(hal, ['e_custody', 'e_poison']).reason, 'locked');
+  assert.equal(validateLoadout(hal, ['s_radio', 's_copy']).reason, 'limit');
+  const fen = { role: 'scout', hired: 'fennick' };
+  assert.equal(worldMp(fen), 3);
+  assert.equal(worldMp(hal), 2);
+  const mission = { detentionOrdered: true, sanitation: true };
+  assert.equal(refusalFor(hal, mission).refused, true);
+  assert.equal(refusalFor(fen, { sanitation: true }).line.includes('sanitation'), true);
+  assert.equal(refusalFor({ hired: 'kessler' }, mission).refused, false);
+  const camp = {};
+  const over = applyRefusalOverride(camp);
+  assert.equal(over.ok, true);
+  assert.equal(over.pc, 2);
+  assert.equal(applyRefusalOverride(over.campaign).ok, false);
+  assert.equal(chapterEnding({ quotaMet: true, heat: 7 }).id, 'commended');
+  assert.equal(chapterEnding({ quotaMet: true, heat: 8 }).id, 'reassigned');
+  assert.equal(chapterEnding({ quotaMet: false, heat: 9 }).id, 'retired');
+  assert.equal(heatLabel(7), 'Watched');
+  assert.equal(heatLabel(8), 'Referred');
+  assert.equal(heatLabel(10), 'Inquiry');
+  assert.equal(protestRider('heating', 5).major, true);
+  assert.equal(protestRider('heating', 3).major, false);
+});
+
+t('Carbon Copy plays after a Talker success, and Exhaust recharges', () => {
+  const m01 = SQ.buildMission(load('m01-form-14b.json'), ['A1', 'C3']);
+  const s = fresh(4, m01);
+  s.ops.A1.cards = ['t_present', 't_reassure', 'carbon_copy'];
+  s.targets.draskovic.tags = ['Housing'];
+  s.targets.draskovic.c = 4; s.targets.draskovic.r = 2;
+  at(s, 'A1', 4, 2); at(s, 'C3', 6, 2);
+  P.endMovement(s);
+  for (const k of Object.keys(s.mission.rules.successChance)) s.mission.rules.successChance[k] = 1;
+  R.lockDirective(s, 'A1', 't_present', 'ostrova');
+  R.lockDirective(s, 'C3', 'pass');
+  P.lockAndResolve(s);
+  assert.ok(s.carbonOffer);
+  const played = R.playCarbonCopy(s, 'draskovic');
+  assert.equal(played.success, true);
+  assert.equal(s.exhausted.A1.carbon_copy, 99);
+  assert.equal(R.playCarbonCopy(s).reason, 'none');
+  s.options.t_present = { ...s.options.t_present, use: 'exhaust', recharge: 3 };
+  s.carbonOffer = null;
+  s.phase = 'movement';
+  P.endMovement(s);
+  for (const k of Object.keys(s.mission.rules.successChance)) s.mission.rules.successChance[k] = 1;
+  R.lockDirective(s, 'A1', 't_present', 'ostrova');
+  if (s.ops.C3.targets.length) R.lockDirective(s, 'C3', 'pass');
+  P.lockAndResolve(s);
+  assert.equal(s.exhausted.A1.t_present, 3);
+  P.nextTurn(s);
+  assert.equal(s.exhausted.A1.t_present, 2);
+});
+
+t('simulator can start an m02 game', () => {
+  const m02 = load('m02-wellness-inspection.json');
+  const g = playOnce(m02, catalog, PROPS, ['HAL', 'KES'], 'pressure', 1);
+  assert.ok('win' in g && 'turn' in g);
 });
 
 t('simulator can start an m01 game', () => {

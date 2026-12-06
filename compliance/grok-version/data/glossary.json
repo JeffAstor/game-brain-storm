@@ -271,5 +271,14 @@
   "anyone": {
     "title": "Any operative",
     "text": "Every role can do these, as long as they stand next to the object."
-  }
+  },
+  "directorate": {
+    "title": "Directorate of Harmonious Outcomes",
+    "text": "The Ministry of Public Order's fieldwork arm. Short form: the Directorate. Abbreviation: DHO."
+  },
+  "heat.quiet": { "title": "Quiet", "text": "Heat 0–3. No extra effect." },
+  "heat.watched": { "title": "Watched", "text": "Heat 4–7. Alert +1 at mission start and daily PC −1. Heat 7 is part of Watched." },
+  "heat.referred": { "title": "Referred", "text": "Heat 8–9. The rules name is Scrutinised. Alert +2 at mission start, daily PC −2, no passive decay. The Committee is convening." },
+  "heat.scrutinised": { "title": "Scrutinised", "text": "Rules name for the Referred band (Heat 8–9)." },
+  "heat.inquiry": { "title": "Inquiry", "text": "Heat 10. The Committee of Inquiry fires, and an Inquiry mission is forced." }
 }
