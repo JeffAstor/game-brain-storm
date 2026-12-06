@@ -17,7 +17,7 @@ import * as SQ from '../game/squad.js';
 import { tipAttr, hideTips } from '../ui/tooltips.js';
 import { playResolution } from '../ui/resolutionPopup.js';
 import { renderNpcPanel, clearPanelPops } from '../ui/npcPanel.js';
-import { heatEffects } from '../game/metrics.js';
+import { heatEffects, publicOrderStart } from '../game/metrics.js';
 
 const TEMPLATE = (m) => `
 <div class="app-game">
@@ -105,17 +105,45 @@ export function mount(root, ctx, params = {}) {
   const mission = SQ.buildMission(base, squad || []);
   const seed = newSeed();
   const s = createState(mission, ctx.catalog, seed, ctx.props);
+  const dep = (ctx.campaign && ctx.campaign.deployment) || {};
+  if (dep.district) {
+    s.mission.district = { ...s.mission.district, ...dep.district };
+    if (s.mission.scales.publicOrder.fromUnrest) {
+      s.po = publicOrderStart(dep.district.unrest);
+      s.stats.poLowest = s.po;
+    }
+  }
   if (typeof params.budget === 'number') { s.pc = params.budget; s.budget = params.budget; }
   else s.budget = s.pc;
   if (typeof params.heat === 'number') {
     s.heat = params.heat; s.dayStartHeat = params.dayStartHeat ?? params.heat;
     if (!params.replay) s.alert += heatEffects(s.heat).alertAtStart;
   }
+  if (dep.alertBonus) s.alert += dep.alertBonus;
   s.wagesPaid = params.wages || 0;
   if (params.loadouts) {
     for (const id of Object.keys(params.loadouts)) if (s.ops[id]) s.ops[id].cards = params.loadouts[id];
   }
+  if (ctx.campaign && ctx.campaign.squad) {
+    for (const slot of ctx.campaign.squad) {
+      const op = s.ops[slot.id];
+      if (!op) continue;
+      op.condition = slot.condition || op.condition;
+      if (slot.exhausted) s.exhausted[slot.id] = { ...slot.exhausted };
+    }
+  }
+  if (ctx.campaign && ctx.campaign.flags && ctx.campaign.flags.statement) s.po = Math.min(s.mission.scales.publicOrder.levels[0].level, s.po + 1);
+  if (dep.district && (dep.district.control === 'Cooperative' || dep.district.control === 'Compliant')) {
+    for (const id of s.targetOrder) if (s.targets[id].kind !== 'guard') s.targets[id].compliance = Math.min(100, s.targets[id].compliance + 10);
+  }
+  s.poStart = s.po;
   P.startMission(s);
+  if (dep.surveil) {
+    for (const id of s.targetOrder) { s.targets[id].resolveRevealed = true; s.targets[id].tagsRevealed = true; }
+    for (let r = 0; r < s.mission.map.size.rows; r++) for (let c = 0; c < s.mission.map.size.cols; c++) {
+      s.explored[c + ',' + r] = true; s.visible[c + ',' + r] = true;
+    }
+  }
   logLine(s, `Random seed ${seed}.`);
   root.innerHTML = `<div class="screen" style="overflow:hidden">${TEMPLATE(mission)}</div>`;
 

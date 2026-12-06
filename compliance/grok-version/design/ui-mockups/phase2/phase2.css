@@ -237,14 +237,15 @@ h1, h2, h3, h4, h5, h6, p { margin: 0; }
 .hire.is-sel { background: #2a3224; box-shadow: inset 0 0 0 1.5px var(--olive-hi); }
 .hire.is-off { background: #212428; }
 .hire .top { display: flex; gap: 12px; align-items: center; }
-.hire h3 { font-size: 14px; letter-spacing: .05em; text-transform: uppercase; font-weight: 700; line-height: 1.15; margin-bottom: 4px; }
+.hire h3 { font-size: 14px; letter-spacing: .05em; text-transform: uppercase; font-weight: 700; line-height: 1.15; margin-bottom: 2px; }
+.hire .fn-tbd { font-size: 10px; color: var(--muted); letter-spacing: .04em; margin-bottom: 4px; }
 .hire .wage { margin-left: auto; text-align: right; } .hire .wage b { display: block; font-size: 20px; line-height: 1; color: var(--amber-tx); font-variant-numeric: tabular-nums; } .hire .wage small { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .hire .acts2 { display: flex; gap: 8px; } .hire .acts2 .btn:first-child { flex: 1; }
 .hire .tag { position: absolute; right: 12px; top: -8px; background: var(--cf, var(--cream)); color: #14171a; font-size: 10px; font-weight: 800; letter-spacing: .14em; padding: 1px 9px; border-radius: var(--radius-sm); display: none; }
 .hire.is-sel .tag { display: block; }
 .lo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .lo { background: var(--surface-1); border-radius: var(--radius-lg); padding: 12px 8px 8px; box-shadow: inset 0 0 0 1px var(--hair); }
-.lo-h { display: flex; align-items: center; gap: 10px; padding: 0 8px 8px; } .lo-h b { font-size: 13px; letter-spacing: .05em; text-transform: uppercase; } .lo-h .r { margin-left: auto; font-size: 11px; color: var(--muted); }
+.lo-h { display: flex; align-items: center; gap: 10px; padding: 0 8px 8px; } .lo-h b { font-size: 13px; letter-spacing: .05em; text-transform: uppercase; } .lo-h .r { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
 .slot { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 8px; border-radius: var(--radius-md); cursor: help; }
 .slot:hover, .slot:focus-visible { background: var(--surface-2); }
 .slot .k { color: var(--dim); display: grid; place-items: center; } .slot .k svg { width: 14px; height: 14px; }
@@ -270,6 +271,7 @@ h1, h2, h3, h4, h5, h6, p { margin: 0; }
 .stepper .btn { width: 32px; height: 32px; padding: 0; font-size: 16px; line-height: 1; letter-spacing: 0; }
 .stepper output { min-width: 56px; text-align: center; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .stepper .mx { margin-left: auto; font-size: 11px; color: var(--muted); text-align: right; }
+.stepper .sug { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cream); }
 .wl-msg { margin-top: 12px; padding: 8px 10px; font-size: 11.5px; border-radius: var(--radius-md); }
 .wl-msg.ok { background: #272f22; } .wl-msg.neg { background: #3a2424; } .wl-msg.tight { background: #302c20; }
 .wl-msg b { display: flex; align-items: center; gap: 6px; letter-spacing: .06em; text-transform: uppercase; font-size: 10.5px; margin-bottom: 2px; } .wl-msg svg { width: 14px; height: 14px; }
@@ -409,3 +411,121 @@ h1, h2, h3, h4, h5, h6, p { margin: 0; }
 
 .armed2 { margin-top: 18px; } .deckt .dinfo .row1 { margin-top: 18px; }
 .flip .pips i { background: #3d444c; } .flip .pips i.on { background: var(--amber); }
+
+/* ==========================================================================  v3 (6 Dec 2026): agreed-proposals-01 follow-ups  */
+/* ---- ART PATHS (draft). Swap these lines when the final m04 art arrives. Paths are relative to THIS file (phase2/). ---- */
+.ev-frame-minor  { background-image: url("../../art-drafts/phase2/m04/cards/card_frame_event_minor.png"); }
+.ev-frame-major  { background-image: url("../../art-drafts/phase2/m04/cards/card_frame_event_major.png"); }
+.ev-frame-crisis { background-image: url("../../art-drafts/phase2/m04/cards/card_frame_event_crisis.png"); }
+.back-city       { background-image: url("../../art-drafts/phase2/m04/cards/card_back_city_deck.png"); }
+.back-transit    { background-image: url("../../art-drafts/phase2/m04/cards/card_back_transit_deck.png"); }
+.face-blank-city    { background-image: url("../../art-drafts/phase2/m04/cards/card_face_blank_city.png"); }
+.face-blank-transit { background-image: url("../../art-drafts/phase2/m04/cards/card_face_blank_transit.png"); }
+/* ---- end art paths ---- */
+
+/* Public Order = a continuous BAR (high is good). District Unrest = red round PIPS. Never the same widget. */
+.pobar { position: relative; height: 12px; background: var(--surface-sunk); border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 0 1px #343a42; }
+.pobar > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--olive-hi); border-radius: 4px 0 0 4px; }
+.pobar.lv3 > i { background: var(--amber); } .pobar.lv2 > i, .pobar.lv1 > i, .pobar.lv0 > i { background: var(--rf-enforcer); }
+.pobar > u { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(20,23,26,.85); }
+.po { display: grid; gap: 4px; min-width: 120px; } .po .po-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; }
+.po .po-h b { font-size: 13px; font-variant-numeric: tabular-nums; } .po .po-h span { color: var(--muted); font-weight: 600; }
+.upips { display: inline-flex; gap: 4px; vertical-align: middle; } .upips i { width: 10px; height: 10px; border-radius: 50%; background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px #4a3a3a; display: block; }
+.upips i.on { background: var(--brick-hi); box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+
+/* visible decks: card back + count + tier mix */
+.dpile { position: relative; width: var(--w, 88px); aspect-ratio: 5 / 7; flex-shrink: 0; margin: 0 8px 8px 0; cursor: help; border-radius: 8px; outline: 0; }
+.dpile .l { position: absolute; inset: 0; border-radius: 8px; background: #23272c; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.dpile .l1 { transform: translate(4px, 4px); } .dpile .l2 { transform: translate(8px, 8px); }
+.dpile .back { position: absolute; inset: 0; border-radius: 8px; background-color: #23272c; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; box-shadow: 0 3px 8px rgba(0,0,0,.55); }
+.dpile .back.ph { background: repeating-linear-gradient(135deg, #1c2024 0 6px, #22272c 6px 12px); display: grid; place-content: center; text-align: center; font-family: var(--font-type); font-size: 9.5px; line-height: 1.3; color: #b9bec3; padding: 4px; box-shadow: inset 0 0 0 1px #4a5058, 0 3px 8px rgba(0,0,0,.55); }
+.dpile .back.ph b { color: var(--amber-tx); letter-spacing: .08em; }
+.dpile .cnt { position: absolute; right: -10px; bottom: -6px; z-index: 3; min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 12px; background: var(--cream); color: #14171a; font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px #1a1d21; }
+.dpile:focus-visible .back, .dpile:hover .back { box-shadow: 0 0 0 2px var(--cream), 0 3px 8px rgba(0,0,0,.55); }
+.dwrap { display: grid; justify-items: start; gap: 6px; }
+
+/* refusals + override (hire screen) */
+.refuse { display: grid; gap: 4px; padding: 8px 10px; border-radius: var(--radius-md); background: var(--surface-sunk); font-size: 11px; line-height: 1.35; }
+.refuse .rl { font-family: var(--font-type); font-size: 11.5px; color: var(--text); }
+.refuse .ov { color: var(--muted); font-size: 10.5px; }
+.refuse .eyebrow { color: var(--amber-tx); }
+.hire.is-refused { background: #2f2626; box-shadow: inset 0 0 0 1.5px var(--brick-hi); }
+.hire.is-refused .tag { display: block; background: var(--brick-hi); color: #14171a; }
+.hire .refuse-fire { display: none; gap: 6px; }
+.hire.is-refused .refuse-fire { display: grid; }
+.hire.is-refused .refuse .rl { color: var(--brick-tx); }
+.btn-override { --bs-btn-color: #14171a; --bs-btn-bg: var(--amber); --bs-btn-hover-color: #14171a; --bs-btn-hover-bg: #c4a06a; --bs-btn-active-bg: #d0ac76; --bs-btn-active-color: #14171a; --bs-btn-font-size: 11px; --bs-btn-padding-y: 5px; font-weight: 700; }
+.chip.paper { color: var(--rf-paper); background: #34301f; }
+.off-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; letter-spacing: .02em; color: var(--amber-tx); }
+.off-chip b { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: var(--amber); color: #14171a; font-size: 10px; }
+.cap-chip { font-size: 10.5px; font-weight: 700; padding: 0 8px; line-height: 1.6; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--muted); white-space: nowrap; cursor: help; }
+.cap-chip.full { background: #34301f; color: var(--amber-tx); }
+.slot.capped .drop { color: var(--amber-tx); box-shadow: inset 0 0 0 1px #6b5a3a; }
+.role-chip.paper { --c: var(--rf-paper); }
+.roster5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hire .sub2 { font-size: 11px; color: var(--muted); margin: 0 0 4px; line-height: 1.25; }
+.hire .code { font-family: var(--font-type); font-size: 10.5px; font-weight: 700; letter-spacing: .1em; color: var(--muted); margin-left: 6px; }
+.orders-sw { display: inline-flex; gap: 4px; align-items: center; font-size: 11px; color: var(--muted); } .orders-sw .btn { --bs-btn-font-size: 10.5px; --bs-btn-padding-y: 1px; --bs-btn-padding-x: 8px; }
+.orders-sw .btn.on { background: #2a3224; box-shadow: inset 0 0 0 1px var(--olive-hi); color: var(--olive-tx); }
+
+/* painted event cards: frame image, text and layout in code */
+.evp { width: var(--w, 280px); display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.evp-card { position: relative; aspect-ratio: 5 / 7; width: 100%; container-type: inline-size; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
+.evp-card .win { position: absolute; left: 6%; top: 13.714%; width: 88%; height: 47.143%; overflow: hidden; background: #111; }
+.evp-card .win img, .evp-card .win .ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.evp-card .win .ph { display: grid; place-content: center; text-align: center; gap: 2px; background: repeating-linear-gradient(135deg, #1c2024 0 7px, #22272c 7px 14px); font-family: var(--font-type); font-size: 11px; color: #b9bec3; } .evp-card .win .ph b { color: var(--amber-tx); font-size: 10.5px; letter-spacing: .08em; }
+.evp-card .fr { position: absolute; inset: 0; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
+.evp-card .cn { position: absolute; left: 6.6%; top: 3.8%; width: 74%; height: 8.4%; display: flex; align-items: center; padding: 0 1.5cqw; font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 4.3cqw; line-height: 1.05; text-transform: uppercase; color: #231c12; letter-spacing: -.01em; }
+.evp-card .rb { position: absolute; left: 8.4%; top: 67.6%; width: 83.2%; height: 22.6%; overflow: hidden; display: flex; flex-direction: column; gap: 1.2cqw; color: #2a2216; font-family: Georgia, 'Times New Roman', serif; }
+.evp-card .rb .ef { font-size: 4.45cqw; line-height: 1.22; font-weight: 700; } .evp-card .rb .qt { font-size: 3.9cqw; line-height: 1.2; font-style: italic; color: #4a3f2c; margin: 0; }
+.evp-card .pv-i { position: absolute; right: 8%; top: 15.5%; z-index: 3; background: rgba(20,23,26,.85); }
+.evp-card.is-blank .cn { color: #3a2a22; }
+.evp-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.evp .evc-warn, .evp .evc-opts { margin: 0; }
+.evp.wide { --w: 300px; }
+.deckt .evp { --w: 268px; }
+.deckt.v3 { grid-template-columns: 124px minmax(0, 1fr) 268px; }
+.crisis-banner.solo { border-radius: var(--radius-md); }
+.mkt-card { position: relative; }
+
+/* painted city board (moved from m03.css; shared by 03 and m03) */
+/* ---------- world map board ---------- */
+.m3-board { position: relative; width: 100%; aspect-ratio: 1840 / 1080; max-height: 100%; border-radius: var(--radius-lg); overflow: hidden; container-type: inline-size;
+  box-shadow: 0 14px 34px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.07); background: #e4d6b6; }
+.m3-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; max-width: none; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.m3-light { position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(ellipse 80% 90% at 50% 50%, transparent 62%, rgba(8,8,10,.34) 100%); }
+.m3-dim { position: absolute; z-index: 1; background: rgba(10,12,16,.24); border-radius: 22px; pointer-events: none; }
+.m3-sel { position: absolute; z-index: 2; border-radius: 22px; pointer-events: none; box-shadow: inset 0 0 0 3px var(--amber), inset 0 0 30px rgba(176,141,87,.28); }
+/* plate text: printed on the blank cream plate of the art */
+.m3-plate { position: absolute; z-index: 3; display: grid; place-items: center; background: #eee4ca; border-radius: 4px; color: #3b2f1e;
+  font-family: var(--font-type); font-weight: 700; text-transform: uppercase; letter-spacing: .14em; font-size: clamp(9px, 1.38cqw, 14px); white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255,255,255,.75), 0 -1px 0 rgba(60,45,25,.18); box-shadow: inset 0 0 0 1px rgba(90,70,40,.28), inset 0 2px 3px rgba(90,70,40,.18); }
+.m3-plate.sel { color: #2a2012; }
+.m3-pills { position: absolute; z-index: 3; display: flex; gap: 5px; transform: translateY(-50%); }
+.m3-pill { display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px 0 3px; border-radius: 13px; background: rgba(20,23,27,.9); box-shadow: 0 2px 6px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.1); font-size: 11px; font-weight: 700; color: var(--text); cursor: help; white-space: nowrap; }
+.m3-pill:focus-visible, .m3-pill:hover { background: #2a3037; }
+.m3-pill img { width: 20px; height: 20px; border-radius: 50%; display: block; }
+.m3-pill .v { font-variant-numeric: tabular-nums; }
+.m3-hit { position: absolute; z-index: 2; border-radius: 22px; cursor: help; }
+.m3-hit:hover, .m3-hit:focus-visible { box-shadow: inset 0 0 0 2px rgba(217,211,197,.55); outline: 0; }
+/* operative stack: token size is 144px on the 1840px board, so everything is in cqw / % of the board */
+.m3-stack { position: absolute; z-index: 4; cursor: help; border-radius: 50%; outline: 0; }
+.m3-stack img { position: absolute; width: calc(144 / 224 * 100%); height: auto; aspect-ratio: 1; border-radius: 50%; display: block; filter: drop-shadow(0 .5cqw .45cqw rgba(0,0,0,.65)); }
+.m3-stack .ct { position: absolute; z-index: 2; right: -2%; top: -6%; min-width: 26px; height: 26px; padding: 0 7px; display: grid; place-items: center; border-radius: 13px; background: var(--cream); color: #1a1d21; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; box-shadow: 0 2px 6px rgba(0,0,0,.6), 0 0 0 2px #1a1d21; }
+.m3-stack:focus-visible img:last-of-type { outline: 2px solid var(--cream); }
+
+
+/* v3 tidy: hire cards */
+.hire { gap: 10px; } .hire .acts2 { margin-top: auto; }
+.hire .top > div:nth-child(2) { min-width: 0; flex: 1; }
+.hire .chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 2px; }
+.hire .chips .code { margin-left: 2px; }
+.hire .wage { flex-shrink: 0; }
+.btn-override { letter-spacing: 0; text-transform: none; --bs-btn-font-size: 12px; }
+.refuse.none { background: transparent; padding: 0 2px; color: var(--dim); font-size: 11px; display: block; }
+.refuse .eyebrow { font-size: 9.5px; }
+.hire.is-refused .tag { background: var(--rf-enforcer); }
+
+.m3-mark { position: absolute; width: 4.2%; aspect-ratio: 1; min-width: 20px; max-width: 30px; transform: translate(-50%, -50%); display: grid; place-items: center; border-radius: var(--radius-round); background: var(--amber); color: #14171a; font-weight: 800; font-size: 13px; box-shadow: 0 0 0 2px #1a1d21; cursor: help; z-index: 4; }
+.stat .po { min-width: 0; }

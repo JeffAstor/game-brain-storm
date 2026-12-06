@@ -4,6 +4,7 @@
   "missions": [
     "m00-test-notice.json",
     "m01-form-14b.json",
-    "m02-wellness-inspection.json"
+    "m02-wellness-inspection.json",
+    "m03-warehouse-3.json"
   ]
 }

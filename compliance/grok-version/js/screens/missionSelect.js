@@ -16,10 +16,12 @@ export function mount(root, ctx) {
     <div class="page">
       <h2>Select assignment</h2>
       <p class="lede">Open an assignment from the current file.</p>
+      <div class="mission-grid"><button class="mcard" type="button" id="btnChapter"><span class="m-id">Chapter</span><span class="m-name">Reallocation of Optimism</span><span class="m-desc">Five days. Dockside, Tenement Row, Civic Centre. Wallet 18. Heat 3.</span><span class="m-meta"><span class="meta-chip diff">Campaign</span><span class="meta-chip">5 days</span></span></button></div>
       <div class="mission-grid">${cards || '<p class="lede">No assignments on file.</p>'}</div>
       <div class="actions"><button class="btn-plain" id="btnBack" type="button">Back</button></div>
     </div>
   </div>`;
-  qsa('.mcard', root).forEach(c => c.addEventListener('click', () => ctx.go('briefing', { missionId: c.dataset.id })));
+  qs('#btnChapter', root).addEventListener('click', () => { ctx.campaign = null; ctx.go('world'); });
+  qsa('.mcard', root).forEach(c => { if (c.dataset.id) c.addEventListener('click', () => ctx.go('briefing', { missionId: c.dataset.id })); });
   qs('#btnBack', root).addEventListener('click', () => ctx.go('title'));
 }

@@ -178,9 +178,30 @@ const M02_ROUTES = {
   documentation: { need: 'talker', jobs: { talker: 'vote', enforcer: 'stop', scout: 'watchMill' } }
 };
 
+const M03_JOBS = {
+  persuade: {
+    goals: s => standCells(s, ent(s, 'foreman')),
+    act: (s, op, l) => pick(l, 't_stipend@foreman', 't_present@foreman', 't_cite@foreman')
+  },
+  ledger: {
+    goals: s => standCells(s, ent(s, 'smuggler')),
+    act: (s, op, l) => pick(l, 'x_contraband@smuggler', 's_observe@smuggler')
+  },
+  stop: {
+    goals: s => (s.targets.smuggler.removed ? [] : standCells(s, ent(s, 'smuggler'))),
+    act: (s, op, l) => pick(l, 'e_custody@smuggler', 'e_presence@foreman')
+  }
+};
+const M03_ROUTES = {
+  persuasion: { need: 'talker', jobs: { talker: 'persuade', enforcer: 'stop', scout: 'ledger' } },
+  pressure: { need: 'enforcer', jobs: { enforcer: 'stop', talker: 'persuade', scout: 'ledger' } },
+  documentation: { need: 'scout', jobs: { scout: 'ledger', talker: 'persuade', enforcer: 'stop' } }
+};
+
 function kitFor(mission) {
   if (mission.id === 'm01-form-14b') return { routes: M01_ROUTES, jobs: M01_JOBS };
   if (mission.id === 'm02-wellness-inspection') return { routes: M02_ROUTES, jobs: M02_JOBS };
+  if (mission.id === 'm03-warehouse-3') return { routes: M03_ROUTES, jobs: M03_JOBS };
   return { routes: ROUTES, jobs: JOBS };
 }
 

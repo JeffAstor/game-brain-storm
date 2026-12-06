@@ -306,6 +306,11 @@ export const TUNING = {
       sig_halloway: 'assets/cards/card_art_sig_halloway.png',
       sig_kessler: 'assets/cards/card_art_sig_kessler.png',
       sig_fennick: 'assets/cards/card_art_sig_fennick.png',
+      present: 'assets/cards/card_art_present_directive.png',
+      reassure: 'assets/cards/card_art_reassure_the_queue.png',
+      stipend: 'assets/cards/card_art_offer_stipend.png',
+      favour: 'assets/cards/card_art_call_in_a_favour.png',
+      back: 'assets/cards/card_back_action.png',
     },
     /** Detain recharges in 3 turns. Signature cards are Exhaust, once per mission. */
     specimens: {

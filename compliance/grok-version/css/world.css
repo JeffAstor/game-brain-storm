@@ -1,0 +1,42 @@
+/* World map. The dusk board is the art. Plates and the squad stack sit on top of it. */
+.world { display: flex; flex-direction: column; height: 100vh; min-height: 0; }
+.world .topbar { flex: 0 0 auto; }
+.heatstrip { display: flex; gap: 16px; align-items: center; padding: 8px 16px; background: var(--surface-sunk); border-bottom: 1px solid var(--hair); }
+.heatstrip .seg { flex: 1; }
+.heatstrip .seg > i.b-quiet.on { background: #8ea36a; }
+.heatstrip .seg > i.b-watched.on { background: #d2b07a; }
+.heatstrip .seg > i.b-scrut.on { background: #e0a06e; }
+.heatstrip .seg > i.b-inq.on { background: #d46a60; }
+.heatstrip .bands { display: flex; gap: 4px; margin-top: 4px; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.heatstrip .bands span { text-align: center; }
+.w-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
+.w-stage { min-width: 0; min-height: 0; display: grid; place-items: center; padding: 8px; }
+.w-board { position: relative; width: min(100%, calc((100vh - 220px) * 1840 / 1080)); aspect-ratio: 1840 / 1080; }
+.w-board img.art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; border-radius: 8px; }
+.w-sel { position: absolute; border: 1px solid rgba(185, 207, 138, .7); border-radius: 8px; pointer-events: none; }
+.w-plate { position: absolute; font-family: "Courier New", monospace; font-size: clamp(9px, 1.1vw, 13px); letter-spacing: .14em; text-transform: uppercase; color: #2a2118; text-shadow: 0 1px 0 rgba(255,255,255,.35); cursor: pointer; background: transparent; border: 0; padding: 0; }
+.w-plate.on { color: #1a140e; }
+.w-pills { position: absolute; display: flex; gap: 4px; }
+.w-pill { display: flex; align-items: center; gap: 4px; background: rgba(20,18,16,.78); color: #efe6d6; border-radius: 6px; padding: 2px 6px; font-size: 10px; border: 0; }
+.w-pill img { width: 14px; height: 14px; border-radius: 50%; }
+.upips { display: inline-flex; gap: 2px; }
+.upips i { width: 6px; height: 8px; background: #3a3030; border-radius: 1px; display: block; }
+.upips i.on { background: #c4584f; }
+.w-stack { position: absolute; width: 12.2%; height: 15.6%; border: 0; background: transparent; padding: 0; }
+.w-stack img { position: absolute; width: 64%; height: auto; border-radius: 50%; }
+.w-stack .ct { position: absolute; right: 0; bottom: 0; background: #1c1916; color: #efe6d6; border-radius: 8px; font-size: 11px; padding: 0 5px; }
+.w-side { overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; background: #16181c; }
+.w-side .panel-h { display: flex; justify-content: space-between; gap: 8px; }
+.w-side .days { display: flex; gap: 4px; }
+.w-side .days b { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; background: #2a2e34; color: var(--muted); font-size: 12px; }
+.w-side .days b.done { color: var(--olive-tx); }
+.w-side .days b.now { background: #efe6d6; color: #1c1916; }
+.macro { flex: 0 0 auto; display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #14171a; border-top: 1px solid var(--hair); }
+.macro .who { display: flex; gap: 8px; align-items: center; min-width: 220px; }
+.macro .who img { width: 28px; height: 28px; border-radius: 50%; margin-left: -8px; }
+.macro .who img:first-child { margin-left: 0; }
+.macro .mb { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--hair); background: #2c3138; color: #efe6d6; }
+.macro .mb.primary { background: #efe6d6; color: #1c1916; border-color: transparent; }
+.macro .mb:disabled { opacity: .45; }
+.w-log { font-size: 12px; color: var(--muted); margin: 0; padding-left: 16px; }
+.w-log li { margin: 2px 0; }

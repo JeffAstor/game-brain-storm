@@ -248,7 +248,8 @@
       "risk": "high",
       "pc": 2,
       "kinds": [
-        "organiser"
+        "organiser",
+        "smuggler"
       ],
       "preview": "Subject removed under documented custody.",
       "ok": {
@@ -949,6 +950,28 @@
       },
       "bad": {
         "text": "The side door to {target} stays shut."
+      }
+    },
+    {
+      "id": "x_contraband",
+      "role": "any",
+      "title": "Take the Ledger",
+      "plain": "The smuggler is holding a contraband ledger. It is leverage over the dock foreman.",
+      "risk": "moderate",
+      "pc": 0,
+      "covert": true,
+      "kinds": ["smuggler"],
+      "preview": "Leverage on the foreman.",
+      "ok": {
+        "leverageOn": "foreman",
+        "leverage": 1,
+        "leverageName": "Contraband ledger",
+        "setFlag": "ledgerSecured",
+        "text": "Contraband ledger taken from {target}. The foreman will know it is on file."
+      },
+      "bad": {
+        "alert": 1,
+        "text": "{target} keeps the ledger."
       }
     }
   ]

@@ -531,6 +531,12 @@ function resolveOne(s, op) {
     if (itemId) { s.items[itemId].altered = true; fx.filed = s.items[itemId].name; }
   }
   if (ok && res.setFlag) { s.flags[res.setFlag] = true; fx.flag = res.setFlag; }
+  if (ok && res.leverageOn && s.targets[res.leverageOn]) {
+    const npc = s.targets[res.leverageOn];
+    npc.leverage = (npc.leverage || 0) + (res.leverage || 1);
+    if (!npc.leverageName) npc.leverageName = res.leverageName || 'Leverage';
+    logLine(s, `Leverage on ${npc.name}: ${npc.leverageName}.`, 'good');
+  }
   if (ok && res.intelOn && t.reveals) { for (const id of t.reveals) s.intel[id] = true; fx.intelOn = t.reveals.map(id => s.targets[id] && s.targets[id].name).filter(Boolean); }
   if (ok && res.poison && !isProp) {
     t.poisonAt = s.turn + 1;

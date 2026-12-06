@@ -10,6 +10,7 @@ import { simulate, playOnce } from '../tools/simulate.mjs';
 import { TUNING } from '../js/data/tuning.js';
 import { heatEffects, heatBand, heatLabel, applyHeatGain, wageFor, suggestedBudget, deployBudget, debriefWallet, canSlotOffRole, cardFrameFor, tileOverhangs, cardWindow, refusalFor, applyRefusalOverride, chapterEnding, worldMp, protestRider } from '../js/game/metrics.js';
 import { validateLoadout } from '../js/game/loadout.js';
+import { createCampaign, dailyIncome, closeDay, travel, attendSite, lieLow, sickLeave, applyMissionResult, isDirected, patrolDistrict } from '../js/game/campaign.js';
 
 const root = new URL('../', import.meta.url);
 const read = f => JSON.parse(readFileSync(new URL(f, root)));
@@ -734,6 +735,69 @@ t('Carbon Copy plays after a Talker success, and Exhaust recharges', () => {
   assert.equal(s.exhausted.A1.t_present, 3);
   P.nextTurn(s);
   assert.equal(s.exhausted.A1.t_present, 2);
+});
+
+t('world map income, Levy, directed day and campaign carry-over', () => {
+  const camp = createCampaign();
+  assert.equal(camp.wallet, 18);
+  assert.equal(camp.heat, 3);
+  assert.equal(camp.districts.dockside.unrest, 3);
+  assert.equal(camp.districts.civic.control, 'Cooperative');
+  const quiet = dailyIncome(camp);
+  assert.equal(quiet.allocation, 1);
+  assert.equal(quiet.levy, 0);
+  assert.equal(quiet.levyLabel, 'Levy · Quiet');
+  assert.equal(quiet.net, 1);
+  camp.heat = 7;
+  assert.equal(dailyIncome(camp).levy, -1);
+  assert.equal(dailyIncome(camp).levyLabel, 'Levy · Watched');
+  camp.heat = 8;
+  assert.equal(dailyIncome(camp).levy, -2);
+  assert.equal(dailyIncome(camp).net, -1);
+  camp.heat = 3;
+  assert.equal(travel(camp, 'dockside').ok, true);
+  assert.equal(camp.where, 'dockside');
+  assert.equal(attendSite(camp).missionId, 'm03-warehouse-3');
+  const freshCamp = createCampaign();
+  freshCamp.day = 4;
+  assert.equal(isDirected(freshCamp), true);
+  assert.equal(closeDay(freshCamp).reason, 'directed');
+  freshCamp.warehouseDone = true;
+  const closed = closeDay(freshCamp);
+  assert.equal(closed.ok, true);
+  assert.equal(freshCamp.day, 5);
+  const carry = createCampaign();
+  carry.squad[1].condition = 'hurt';
+  sickLeave(carry);
+  assert.equal(carry.squad[1].condition, 'fit');
+  const again = createCampaign();
+  travel(again, 'dockside');
+  again.squad[0].condition = 'hurt';
+  applyMissionResult(again, {
+    missionId: 'm03-warehouse-3', won: true, route: 'pressure', po: 4, poStart: 4, heat: 4, alert: 1,
+    operatives: [{ id: 'KES', condition: 'hurt', exhausted: { e_custody: 3 } }, { id: 'HAL', condition: 'fit', exhausted: {} }],
+  });
+  assert.equal(again.districts.dockside.control, 'Cooperative');
+  assert.equal(again.squad.find(o => o.id === 'KES').condition, 'hurt');
+  assert.equal(again.squad.find(o => o.id === 'KES').exhausted.e_custody, 3);
+  assert.equal(again.warehouseDone, true);
+  const strike = createCampaign();
+  closeDay(strike); closeDay(strike);
+  assert.equal(strike.day, 3);
+  assert.equal(strike.districts.dockside.unrest, 4);
+  assert.equal(strike.flags.dockAlert, true);
+  const held = createCampaign();
+  travel(held, 'dockside');
+  patrolDistrict(held);
+  closeDay(held); closeDay(held);
+  assert.equal(held.flags.dockAlert, undefined);
+  lieLow(createCampaign());
+});
+
+t('simulator can start an m03 game', () => {
+  const m03 = load('m03-warehouse-3.json');
+  const g = playOnce(m03, catalog, PROPS, ['HAL', 'KES'], 'pressure', 1);
+  assert.ok('win' in g && 'turn' in g);
 });
 
 t('simulator can start an m02 game', () => {

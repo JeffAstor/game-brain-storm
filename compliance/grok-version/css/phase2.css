@@ -121,6 +121,7 @@
 .floor[data-s="lobby"] { background: #3f3832; }
 .floor[data-s="stair"] { background: #2a3036; }
 .floor[data-s="counter"] { background: #2c2824; }
+.floor[data-s="warehouse"] { background: #3a342c; }
 .tiles { z-index: 1; pointer-events: none; }
 .tile { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; }
 .prop.prop-overhang { width: calc(var(--u) * 4.1667); height: calc(var(--u) * 4.1667 * var(--ratio, 1.2578)); transform: translate(-50%, -100%); }
