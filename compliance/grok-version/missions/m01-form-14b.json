@@ -71,7 +71,7 @@
         { "level": 1, "name": "Critical" },
         { "level": 0, "name": "Collapse" }
       ],
-      "disturbance": { "atOrBelow": 2, "pcCost": 3 }
+      "disturbance": { "level": 2, "pcCost": 3 }
     },
     "compliance": { "label": "Compliance", "max": 100, "goalLine": 70 }
   },

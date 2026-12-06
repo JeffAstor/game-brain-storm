@@ -30,7 +30,7 @@ export function mount(root, ctx, { missionId, state, squad }) {
       <div${tipAttr('compliance')}><small>${esc(t1[0] ? t1[0].name.split(',')[0] : 'Target')} compliance</small><b>${t1[0] ? t1[0].compliance : 0}%</b></div>
     </div>
     ${state.debrief ? `<p class="reason">Wallet now ${state.debrief.wallet} PC.${state.debrief.refundedPenalties ? ' Penalty PC was returned.' : ' Penalty PC stays spent.'}${state.debrief.payout ? ' Route payout applied.' : ''}</p>` : ''}
-    <div class="actions"><button class="btn-main" id="btnRetry" type="button">Retry</button>${m.squad ? '<button class="btn-plain" id="btnSquad" type="button">Change Squad</button>' : ''}<button class="btn-plain" id="btnTitle" type="button">Return to Title</button></div>
+    <div class="actions"><button class="btn-main" id="btnRetry" type="button">Retry</button>${m.squad ? '<button class="btn-plain" id="btnSquad" type="button">Change squad</button>' : ''}<button class="btn-plain" id="btnTitle" type="button">Return to title</button></div>
     <div class="eyebrow mt-3" style="color:var(--dim)"><span${tipAttr('seed')}>Seed ${state.seed}</span> &middot; Squad ${state.opOrder.join(' + ')}</div>
   </div></div></div>`;
   qs('#btnRetry', root).addEventListener('click', () => ctx.go('game', { missionId, squad, budget: state.budget, heat: state.heat, wages: state.wagesPaid, replay: true }));

@@ -380,9 +380,12 @@ export function changePO(s, delta, where) {
   logLine(s, `${sc.label} ${s.po < before ? 'degraded' : 'improved'} to ${name}. (${String(where || 'DISTRICT').toUpperCase()})`, s.po < before ? 'bad' : 'good');
   s.stats.poLowest = Math.min(s.stats.poLowest, s.po);
   const d = sc.disturbance;
-  if (d && before > d.atOrBelow && s.po <= d.atOrBelow) {                  // doc 4: Visible Disturbance costs PC
-    logLine(s, 'Visible disturbance recorded.', 'bad');
-    changePC(s, -d.pcCost, `${sc.label} reached disturbance level`, 'penalty');
+  const disturbed = d && (d.level != null ? d.level : d.atOrBelow);
+  // Only a change that lands on Disturbed, from above it, during the assignment.
+  // Opening already there does not call this. Falling past it does not charge.
+  if (d && before > disturbed && s.po === disturbed) {
+    logLine(s, 'Public Order fell to Disturbed.', 'bad');
+    changePC(s, -d.pcCost, `${sc.label} fell to Disturbed`, 'penalty');
   }
 }
 

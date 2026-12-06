@@ -66,7 +66,7 @@
         { "level": 5, "name": "Secure" }, { "level": 4, "name": "Stable" }, { "level": 3, "name": "Tense" },
         { "level": 2, "name": "Disturbed" }, { "level": 1, "name": "Critical" }, { "level": 0, "name": "Collapse" }
       ],
-      "disturbance": { "atOrBelow": 2, "pcCost": 3 }
+      "disturbance": { "level": 2, "pcCost": 3 }
     },
     "compliance": { "label": "Compliance", "max": 100, "goalLine": 50 }
   },

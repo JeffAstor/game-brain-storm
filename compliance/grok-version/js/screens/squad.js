@@ -10,20 +10,20 @@ import { tipAttr } from '../ui/tooltips.js';
 import { roleOptions } from '../game/optionInfo.js';
 import * as SQ from '../game/squad.js';
 import { TUNING } from '../data/tuning.js';
-import { deployBudget, wageFor, suggestedBudget, refusalFor, applyRefusalOverride } from '../game/metrics.js';
+import { deployBudget, wageFor, suggestedBudget, refusalFor, applyRefusalOverride, heatEffects } from '../game/metrics.js';
 
 const RISK = { low: 'Low', moderate: 'Moderate', high: 'High' };
 const coord = ([c, r]) => String.fromCharCode(65 + c) + (r + 1);
 
 function actionRow(o, sc) {
-  const ok = o.onSuccess.length ? o.onSuccess.join('; ') : 'no direct effect';
-  const bad = o.onFailure.length ? o.onFailure.join('; ') : 'nothing happens';
+  const ok = o.onSuccess.length ? o.onSuccess.join('; ') : 'No listed effect.';
+  const bad = o.onFailure.length ? o.onFailure.join('; ') : 'No listed result.';
   return `<li class="act${o.usableHere ? '' : ' is-unusable'}">
     <div class="act-head"><b>${esc(o.title)}</b>
       <span class="act-meta"><span class="rb rb-${o.risk}"${tipAttr('risk.' + o.risk)}>${RISK[o.risk]}</span>
       <span class="act-chance"${tipAttr('chance')}>${Math.round(o.chance * 100)}%</span>
       <span class="pcc${o.pc ? '' : ' is-none'}"${tipAttr(o.pc ? 'pc.cost' : 'pc.none')}>${o.pc ? '&minus;' + o.pc + ' ' + esc(sc.pc.label) : 'No ' + esc(sc.pc.label)}</span></span></div>
-    <p class="act-plain">${esc(o.plain)}${o.usableHere ? '' : ` <em class="act-na"${tipAttr('squad.unusable')}>Not usable in this mission</em>`}</p>
+    <p class="act-plain">${esc(o.plain)}${o.usableHere ? '' : ` <em class="act-na"${tipAttr('squad.unusable')}>Not available on this assignment.</em>`}</p>
     <p class="act-fx"><span class="fx-ok">&#10003; ${esc(ok)}</span><span class="fx-bad">&#10007; ${esc(bad)}</span></p>
     <p class="act-needs">${esc(o.needs.filter(x => x !== 'any operative').join(' · '))}</p>
   </li>`;
@@ -47,7 +47,7 @@ export function mount(root, ctx, { missionId, squad: initial }) {
       helps.map(r => `<span class="meta-chip"${tipAttr('route.' + r.route)}>Helps: ${esc(r.name)}</span>`).join('');
     const figure = role.figure
       ? `<img class="fig-img" src="${esc(role.figure)}" alt="${esc(role.label)}">`
-      : `<div class="fig-ph"><img src="${esc(role.portrait)}" alt="" style="transform:scale(${role.zoom || 1})"><span class="fig-label">Placeholder art &middot; concept awaiting approval</span></div>`;
+      : `<div class="fig-ph"><img src="${esc(role.portrait)}" alt="" style="transform:scale(${role.zoom || 1})"><span class="fig-label">Portrait pending.</span></div>`;
     const req = (sq.required || []).includes(p.role) ? `<span class="meta-chip diff"${tipAttr('squad.required')}>Required</span>` : '';
     return `<article class="opcard" data-id="${p.id}" style="--c:${p.color}">
       <div class="fig">${figure}<span class="fig-id">${p.id}</span></div>
@@ -66,13 +66,13 @@ export function mount(root, ctx, { missionId, squad: initial }) {
 
   root.innerHTML = `
   <div class="screen">
-    <div class="page-bar"><div class="logo">${LOGO_SVG(28)}<div><b>COMPLIANCE</b></div></div><span class="crumb">${esc(m.name)} &middot; Operative selection</span></div>
+    <div class="page-bar"><div class="logo">${LOGO_SVG(28)}<div><b>COMPLIANCE</b></div></div><span class="crumb">${esc(m.name)} &middot; Assignment of operatives</span></div>
     <div class="page page-wide">
       <h2>Assign operatives</h2>
-      <p class="lede">Choose ${sq.size} of ${sq.pool.length}. Picks fill the starting squares in order. Success chances shown are before supporting factors (and before a watching guard).${(m.briefing.routes || []).length ? ` This mission has ${m.briefing.routes.length} routes to victory; each card shows which route the operative is key to.` : ''}</p>
+      <p class="lede">Choose ${sq.size} of ${sq.pool.length}. Picks fill the starting squares in order. Success chances shown are before supporting factors (and before a watching guard).${(m.briefing.routes || []).length ? ` This assignment has ${m.briefing.routes.length} routes; each card shows which route the operative is key to.` : ''}</p>
       <div class="squad-bar">
         <div class="slots" id="slots"${tipAttr('squad.slots')}></div>
-        <div class="squad-actions"><button class="btn-plain" id="btnBack" type="button">Back</button><button class="btn-main" id="btnConfirm" type="button">Confirm Squad</button></div>
+        <div class="squad-actions"><button class="btn-plain" id="btnBack" type="button">Back</button><button class="btn-main" id="btnConfirm" type="button">Confirm squad</button></div>
       </div>
       <div class="squad-msg" id="squadMsg"></div>
       <div class="squad-wallet" id="wallet"></div>
@@ -98,7 +98,7 @@ export function mount(root, ctx, { missionId, squad: initial }) {
     });
     const conf = qs('#btnConfirm', root);
     conf.disabled = !st.valid;
-    conf.textContent = st.valid ? 'Confirm Squad' : `Confirm Squad (${st.count}/${st.size})`;
+    conf.textContent = st.valid ? 'Confirm squad' : `Confirm squad (${st.count}/${st.size})`;
     qs('#squadMsg', root).textContent = st.missing.length ? `Required: ${st.missing.map(r => m.roles[r].label).join(', ')}.` : '';
     const ops = sel.map(id => sq.pool.find(p => p.id === id));
     const wages = ops.reduce((n, o) => n + wageFor(o), 0);
@@ -108,13 +108,16 @@ export function mount(root, ctx, { missionId, squad: initial }) {
     const maxTake = Math.max(0, Math.min(TUNING.wallet.missionBudgetMax, left));
     if (take === null || take > maxTake) take = Math.min(suggested, maxTake);
     const neg = left < 0;
+    const levy = heatEffects(camp.heat || 0);
+    const levyLine = levy.levy ? `<p class="t-muted"${tipAttr(levy.levy === -1 ? 'levy.watched' : 'levy.referred')}>${esc(levy.levyLabel)}: ${levy.levy} PC per day.</p>` : '';
     const box = qs('#wallet', root);
-    box.innerHTML = `<div class="wallet${neg ? ' is-neg' : ''}"><h3>PC wallet</h3>
+    box.innerHTML = `<div class="wallet${neg ? ' is-neg' : ''}"><h3${tipAttr('pc')}>PC</h3>
       <div class="flow" aria-label="Wallet ${wall}, minus wages ${wages}, equals ${left}"><div><small>Wallet</small><b>${wall}</b></div><span>−</span><div><small>Wages</small><b class="wg">${wages}</b></div><span>=</span><div><small>Left</small><b class="${neg ? 'neg' : ''}">${left}</b></div></div>
       <div class="take"><small>Then take into the mission (max ${TUNING.wallet.missionBudgetMax})</small>
         <div class="stepper"><button type="button" class="btn-ghost" id="dec" ${neg ? 'disabled' : ''}>−</button><output id="takeval">${neg ? 0 : take}</output><button type="button" class="btn-ghost" id="inc" ${neg ? 'disabled' : ''}>+</button><span class="t-muted">Suggested ${suggested}. Wallet after: ${neg ? 0 : left - take}</span></div></div>
-      <div class="wl-msg${neg ? ' neg' : ''}"><b>${neg ? 'Cannot pay' : 'Wages first'}</b> ${neg ? 'Dismiss someone or take a Directorate loan (+2 PC, +2 Heat).' : 'Wages come out of the wallet, then you choose the mission budget.'}</div>
-      ${neg ? '<button type="button" class="btn-main" id="loan" style="margin-top:8px">Take Directorate loan</button>' : (loan ? '<button type="button" class="btn-plain" id="loan" style="margin-top:8px">Repay loan</button>' : '')}
+      <div class="wl-msg${neg ? ' neg' : ''}"><b>${neg ? 'Cannot pay' : 'Wages first'}</b> ${neg ? 'Dismiss someone or take a Directorate loan (+2 PC). Interest is +2 Heat.' : 'Wages come out of the wallet, then you choose the mission budget.'}</div>
+      ${levyLine}
+      ${neg ? '<button type="button" class="btn-main" id="loan" style="margin-top:8px"' + tipAttr('interest') + '>Take Directorate loan</button>' : (loan ? '<button type="button" class="btn-plain" id="loan" style="margin-top:8px">Repay loan</button>' : '')}
     </div>`;
     const dec = qs('#dec', root), inc = qs('#inc', root);
     if (dec) dec.onclick = () => { take = Math.max(0, take - 1); render(); };

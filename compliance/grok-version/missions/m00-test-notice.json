@@ -130,7 +130,7 @@
       }
     ],
     "notes": [
-      "This is a test assignment. Results do not affect the standing of the faction.",
+      "This is a test assignment. The result is not entered on the Directorate's file.",
       "Hover any term for an explanation."
     ]
   },
@@ -178,7 +178,7 @@
         }
       ],
       "disturbance": {
-        "atOrBelow": 2,
+        "level": 2,
         "pcCost": 3
       }
     },
@@ -783,7 +783,7 @@
     {
       "type": "pcAtMost",
       "value": 0,
-      "text": "Political Capital reaches 0 (cover blown)."
+      "text": "Political Capital reaches 0. The Regional Security Office assumes the file."
     },
     {
       "type": "publicOrderAtMost",
@@ -793,11 +793,11 @@
   ],
   "results": {
     "win": {
-      "title": "Directive Fulfilled",
+      "title": "Directive fulfilled",
       "text": "Notice 9-C is acknowledged. How is a matter for the file."
     },
     "lose": {
-      "title": "Directive Failed",
+      "title": "Directive failed",
       "text": "Notice 9-C remains unacknowledged. The Directorate has noted the outcome and will review the assignment."
     }
   }

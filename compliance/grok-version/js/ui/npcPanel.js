@@ -53,7 +53,12 @@ function breakdown(s, op, opt, ent) {
 }
 
 function alertHtml(level) {
-  const rows = TUNING.alert.bands.map(b => `<dt>${b.name} ${b.min}–${b.max}</dt><dd>${b.id === 'calm' ? 'No reaction.' : b.id === 'suspicious' ? 'Guard Vision +1. Covert actions +1 risk step. The organiser acts twice.' : 'The guard moves to detain. Covert +2 steps. First time at 5: +2 Heat.'}</dd>`).join('');
+  const line = {
+    calm: 'The site is not watching closely.',
+    suspicious: 'Guard vision +1. Covert actions +1 risk step.',
+    alarmed: 'The site is fully alert.',
+  };
+  const rows = TUNING.alert.bands.map(b => `<dt>${b.name} ${b.min}–${b.max}</dt><dd>${line[b.id]}</dd>`).join('');
   return `<dl class="pv-rows">${rows}</dl><p class="sub">Now ${level}. Alert falls by 1 after a full turn with nobody seen.</p>`;
 }
 
@@ -77,7 +82,8 @@ export function renderAlert(root, s) {
   if (heat) {
     const fx = heatEffects(s.heat || 0);
     heat.classList.toggle('d-none', !fx.warning);
-    heat.innerHTML = fx.warning ? `<b>${esc(fx.warning)}</b><span>Heat ${s.heat} · ${fx.name}${fx.warningOnly ? ' · warning only' : ''}</span>` : '';
+    const levy = fx.levy ? ` · ${esc(fx.levyLabel)} ${fx.levy} PC` : '';
+    heat.innerHTML = fx.warning ? `<b>${esc(fx.warning)}</b><span data-tip="heat">Heat ${s.heat} · ${esc(fx.display)}${levy}</span>` : '';
   }
   const dist = root.querySelector('#districtCard');
   if (dist) {

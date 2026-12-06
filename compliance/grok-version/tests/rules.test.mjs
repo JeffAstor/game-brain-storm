@@ -335,8 +335,47 @@ t('lose: PC 0, Public Order collapse and turn limit (loseOnly skips the turn lim
 
 t('Public Order disturbance costs PC when crossing the threshold', () => {
   const s = fresh(1);
-  R.changePO(s, -1, 'x'); R.changePO(s, -1, 'x'); // 4 -> 3 -> 2 (Unrest): disturbance, PC -3
+  R.changePO(s, -1, 'x'); R.changePO(s, -1, 'x'); // 4 -> 3 -> 2, lands on Disturbed: PC -3
   assert.equal(s.po, 2); assert.equal(s.pc, 9);
+});
+
+t('the 3 PC charge applies only when Public Order falls to Disturbed during the assignment', () => {
+  const s = fresh(1);
+  const start = s.pc;
+  s.po = 2;                                                              // opened already Disturbed
+  R.changePO(s, -1, 'x');                                                // 2 -> 1: no charge
+  assert.equal(s.po, 1);
+  assert.equal(s.pc, start);
+  s.po = 3;
+  R.changePO(s, -2, 'x');                                                // 3 -> 1: passed Disturbed, no charge
+  assert.equal(s.po, 1);
+  assert.equal(s.pc, start);
+  s.po = 4;
+  R.changePO(s, -2, 'x');                                                // 4 -> 2: lands on Disturbed
+  assert.equal(s.po, 2);
+  assert.equal(s.pc, start - 3);
+  R.changePO(s, 1, 'x'); R.changePO(s, -1, 'x');                         // back up, then falls again
+  assert.equal(s.po, 2);
+  assert.equal(s.pc, start - 6);
+});
+
+t('Levy is the Watched income charge, and Interest is only the loan', () => {
+  assert.equal(heatEffects(4).levy, -1);
+  assert.equal(heatEffects(7).levyLabel, 'Levy · Watched');
+  assert.equal(heatEffects(8).levy, -2);
+  assert.equal(heatEffects(9).levyLabel, 'Levy · Referred');
+  assert.equal(heatEffects(0).levy, 0);
+  assert.equal(TUNING.wallet.loan.interestHeat, 2);
+  assert.equal(TUNING.attendSite.button, 'Attend Site');
+  assert.equal(TUNING.attendSite.verb, 'Deploy');
+  assert.equal(TUNING.directedAssignment.term, 'Directed assignment');
+  const g = read('data/glossary.json');
+  for (const k of ['dho', 'classification', 'heat', 'heat.quiet', 'heat.watched', 'heat.referred', 'heat.inquiry', 'alert', 'alert.calm', 'alert.suspicious', 'alert.alarmed', 'attend.site', 'levy', 'interest', 'directed.assignment']) {
+    assert.ok(g[k] && g[k].title && g[k].text, k);
+  }
+  assert.equal(g['alert.suspicious'].text, 'Guard vision +1. Covert actions +1 risk step.');
+  assert.ok(g.interest.text.includes('+2 Heat'));
+  assert.ok(!/forced deployment/i.test(g['heat.inquiry'].text));
 });
 
 t('fog: visible cells are explored and remembered', () => {

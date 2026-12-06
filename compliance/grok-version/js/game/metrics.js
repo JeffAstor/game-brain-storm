@@ -24,6 +24,8 @@ export function heatEffects(heat) {
     warning: band.warning || null,
     alertAtStart: band.alertAtStart || 0,
     dailyPc: band.dailyPc || 0,
+    levy: band.levy || 0,
+    levyLabel: band.levyLabel || null,
     passiveDecay: !!band.passiveDecay,
     lieLowOnly: !!band.lieLowOnly,
     inquiry: !!band.inquiry,

@@ -54,12 +54,12 @@ const TEMPLATE = (m) => `
         <h6><span${tipAttr('phase')}>Phase &amp; Turn</span> <span class="ph-pill" id="phName"></span></h6>
         <div class="turn-row"><span id="phTurn"${tipAttr('turn')}></span><span class="turn-dots" id="turnDots"></span></div>
         <ul class="ph-steps" id="phSteps"><li data-p="movement"${tipAttr('phase.movement')}>Movement</li><li data-p="directive"${tipAttr('phase.directive')}>Directive</li><li data-p="resolution"${tipAttr('phase.resolution')}>Resolution</li><li data-p="opposition"${tipAttr('phase.opposition')}>Opposition</li></ul>
-        <div class="ph-who">Turn of: <span id="phWho">Player</span></div>
+        <div class="ph-who">Turn of: <span id="phWho">Operatives</span></div>
       </section>
       <section class="card2">
         <h6><span${tipAttr('pc')}>${esc(m.scales.pc.name)}</span></h6>
         <div class="pc-row"${tipAttr('pc.bar')}><span class="bar"><i id="pcBar"></i></span><span class="v" id="pcVal"></span><span class="p" id="pcPct"></span></div>
-        <span class="cover-blown d-none" id="pcZero">COVER BLOWN</span>
+        <span class="cover-blown d-none" id="pcZero"${tipAttr('pc')}>RSO INFORMED</span>
       </section>
       <section class="card2"><h6><span${tipAttr('po')}>${esc(m.scales.publicOrder.label)}</span></h6><div id="poList"></div></section>
       <section class="panel alert-strip" id="alertCard"></section>
@@ -71,7 +71,7 @@ const TEMPLATE = (m) => `
       <section class="card2"><h6><span${tipAttr('routes')}>Objective &middot; any one route</span></h6><div id="routeList"></div></section>
       <section class="card2"><h6><span${tipAttr('compliance')}>People &middot; Compliance</span></h6><div id="locList"></div></section>
       <section class="card2" id="logCard">
-        <button class="log-head" id="logToggle" type="button"><span>Mission Log</span>
+        <button class="log-head" id="logToggle" type="button"><span>Assignment log</span>
           <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 9l7 7 7-7"/></svg></button>
         <ul class="log-list" id="logList"></ul>
       </section>
@@ -89,8 +89,8 @@ const TEMPLATE = (m) => `
           <li><button class="dropdown-item" type="button" data-act="rules">Rules reference</button></li>
           <li><button class="dropdown-item" type="button" id="actGrid">Cycle grid overlay</button></li>
           <li><hr class="dropdown-divider"></li>
-          <li><button class="dropdown-item" type="button" id="actRestart">Restart mission</button></li>
-          <li><button class="dropdown-item" type="button" id="actQuit">Abandon to title</button></li>
+          <li><button class="dropdown-item" type="button" id="actRestart">Restart assignment</button></li>
+          <li><button class="dropdown-item" type="button" id="actQuit">Return to title</button></li>
         </ul>
       </div>
     </div>
@@ -232,7 +232,7 @@ export function mount(root, ctx, params = {}) {
   }
 
   /* ---------------------------------------------------------------- modals */
-  const showRules = () => openModal({ id: 'rulesModal', size: 'modal-lg modal-dialog-scrollable', title: 'RULES REFERENCE', body: RULES_HTML, footer: '<button type="button" class="btn-cancel" data-bs-dismiss="modal">Close</button>' });
+  const showRules = () => openModal({ id: 'rulesModal', size: 'modal-lg modal-dialog-scrollable', title: 'Rules reference', body: RULES_HTML, footer: '<button type="button" class="btn-cancel" data-bs-dismiss="modal">Close</button>' });
 
   /* ---------------------------------------------------------------- wiring */
   qs('#primaryBtn', root).addEventListener('click', primaryAction);
@@ -240,8 +240,8 @@ export function mount(root, ctx, params = {}) {
   qs('#logToggle', root).addEventListener('click', () => qs('#logCard', root).classList.toggle('collapsed'));
   qsa('[data-act="rules"]', root).forEach(b => b.addEventListener('click', showRules));
   qs('#actGrid', root).addEventListener('click', () => setHint('Grid overlay: ' + board.cycleGrid(), true));
-  qs('#actRestart', root).addEventListener('click', async () => { if (await confirmModal('Restart mission', 'Restart this mission from the beginning? Progress will be lost.', 'Restart')) ctx.go('game', { missionId, squad, budget: s.budget, heat: s.heat, wages: s.wagesPaid, replay: true }); });
-  qs('#actQuit', root).addEventListener('click', async () => { if (await confirmModal('Abandon mission', 'Abandon this mission and return to the title screen?', 'Abandon')) ctx.go('title'); });
+  qs('#actRestart', root).addEventListener('click', async () => { if (await confirmModal('Restart assignment', 'Restart this assignment from the beginning? Progress will be lost.', 'Restart')) ctx.go('game', { missionId, squad, budget: s.budget, heat: s.heat, wages: s.wagesPaid, replay: true }); });
+  qs('#actQuit', root).addEventListener('click', async () => { if (await confirmModal('Return to title', 'Leave this assignment and return to the title screen?', 'Return')) ctx.go('title'); });
   const onKey = e => { if (e.key === 'Escape' && !document.querySelector('.modal.show') && s.phase === 'movement' && ui.selected) { ui.selected = null; renderAll(); } };
   const onResize = () => board.fit();
   document.addEventListener('keydown', onKey); window.addEventListener('resize', onResize);

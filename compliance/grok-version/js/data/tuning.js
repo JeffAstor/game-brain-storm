@@ -11,7 +11,11 @@ export const TUNING = {
     names: ['Secure', 'Stable', 'Tense', 'Disturbed', 'Critical', 'Collapse'],
     startBase: 5,
     unrestDivisor: 2,
-    disturbance: { atOrBelow: 2, pcCost: 3, oncePerCrossing: true },
+    /**
+     * 3 PC only when Public Order lands on Disturbed during an assignment.
+     * Starting there does not count. Falling past it, or further from it, does not count.
+     */
+    disturbance: { level: 2, pcCost: 3 },
   },
 
   heat: {
@@ -30,14 +34,22 @@ export const TUNING = {
       overreach: { requisition: 1, patrol: 1, poisonDiscovered: 3 },
     },
     bands: [
-      { id: 'quiet', min: 0, max: 3, name: 'Quiet', display: 'Quiet', alertAtStart: 0, dailyPc: 0, passiveDecay: true },
-      { id: 'watched', min: 4, max: 7, name: 'Watched', display: 'Watched', alertAtStart: 1, dailyPc: -1, passiveDecay: true },
+      { id: 'quiet', min: 0, max: 3, name: 'Quiet', display: 'Quiet', alertAtStart: 0, dailyPc: 0, levy: 0, passiveDecay: true },
+      {
+        id: 'watched', min: 4, max: 7, name: 'Watched', display: 'Watched', alertAtStart: 1,
+        dailyPc: -1, levy: -1, levyLabel: 'Levy · Watched', passiveDecay: true,
+      },
       {
         id: 'scrutinised', min: 8, max: 9, name: 'Scrutinised', display: 'Referred',
-        alertAtStart: 2, dailyPc: -2, passiveDecay: false, lieLowOnly: true,
+        alertAtStart: 2, dailyPc: -2, levy: -2, levyLabel: 'Levy · Referred',
+        passiveDecay: false, lieLowOnly: true,
         warning: 'The Committee is convening',
       },
-      { id: 'inquiry', min: 10, max: 10, name: 'Inquiry', display: 'Inquiry', alertAtStart: 2, dailyPc: -2, passiveDecay: false, inquiry: true },
+      {
+        id: 'inquiry', min: 10, max: 10, name: 'Inquiry', display: 'Inquiry',
+        alertAtStart: 2, dailyPc: -2, levy: -2, levyLabel: 'Levy · Referred',
+        passiveDecay: false, inquiry: true, assignment: 'directed',
+      },
     ],
   },
 
@@ -82,7 +94,11 @@ export const TUNING = {
     missionPcMax: 20,
     /** Standalone missions (no campaign yet) start the wallet here. */
     standaloneStart: 20,
-    loan: { pc: 2, heat: 2 },
+    /**
+     * Interest is only this loan's +2 Heat. The Watched income charge is Levy, not Interest.
+     * `heat` is the same number, kept so older callers still read it.
+     */
+    loan: { pc: 2, heat: 2, interestHeat: 2 },
     /**
      * suggested = max(0, min(budgetMax, wallet - wages, base + slotted card PC)).
      * `base` is the 6 in that formula.
@@ -176,6 +192,17 @@ export const TUNING = {
     },
     exhaustRecharge: 3,
   },
+  /**
+   * Directed assignment is the rules term. It covers the Inquiry mission and scripted days.
+   * The world-map button label is Attend Site. Deploy stays the verb in code.
+   */
+  directedAssignment: {
+    term: 'Directed assignment',
+    banner: 'Day {day} · Directed assignment',
+    calendar: 'Directed assignment: {site}, {district}.',
+    tooltip: 'Directed today: {site}, {district}.',
+  },
+  attendSite: { button: 'Attend Site', verb: 'Deploy' },
   refusals: { overridePc: 2, oncePerCampaign: true },
   chapters: {
     endings: ['commended', 'reassigned', 'retired'],
