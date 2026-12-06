@@ -355,7 +355,8 @@
       "ok": {
         "intel": true,
         "reveal": 2,
-        "text": "Positions around {target} observed and noted."
+        "revealResolve": true,
+        "text": "Positions around {target} observed and noted. Resolve is now known."
       },
       "bad": {
         "text": "Observation of {target} obstructed. Nothing of use recorded."
@@ -592,6 +593,105 @@
       "bad": {
         "text": "Roster at {target} out of date. Previous month."
       }
+    },
+    {
+      "id": "x_observe",
+      "basic": true,
+      "role": "any",
+      "title": "Observe",
+      "plain": "Look at someone in sight. You learn their tags. You do not learn Resolve.",
+      "risk": "low",
+      "pc": 0,
+      "los": true,
+      "vsResolve": false,
+      "kinds": ["clerk", "organiser", "guard", "group"],
+      "preview": "Tags revealed. Resolve stays a range.",
+      "ok": { "revealTags": true, "reveal": 1, "text": "Tags on {target} noted. Resolve is still unknown." },
+      "bad": { "text": "The look at {target} tells you nothing." }
+    },
+    {
+      "id": "x_talk",
+      "basic": true,
+      "role": "any",
+      "title": "Talk",
+      "plain": "A weak shared argument. Compliance cannot be pushed above 50% this way.",
+      "risk": "moderate",
+      "pc": 0,
+      "talkCap": true,
+      "vsResolve": true,
+      "kinds": ["clerk", "organiser", "guard", "group"],
+      "preview": "Capped at 50% compliance.",
+      "ok": { "comp": [4, 8], "text": "{target} listens, up to a point." },
+      "bad": { "comp": [-3, -3], "text": "{target} talks back." }
+    },
+    {
+      "id": "x_assist",
+      "basic": true,
+      "assist": true,
+      "role": "any",
+      "title": "Assist",
+      "plain": "Stand in and make the next directive against this person one step safer.",
+      "risk": "low",
+      "pc": 0,
+      "vsResolve": false,
+      "kinds": ["clerk", "organiser", "guard", "group"],
+      "preview": "One step safer here this turn.",
+      "ok": { "text": "Assisting at {target}." },
+      "bad": { "text": "The assist at {target} is waved off." }
+    },
+    {
+      "id": "x_ledger",
+      "role": "any",
+      "title": "Take the ration ledger",
+      "plain": "The supervisor is at lunch. Take the ledger from the desk. Scout or Paper turns it into Leverage.",
+      "risk": "moderate",
+      "pc": 0,
+      "covert": true,
+      "kinds": ["desk"],
+      "requires": { "holds": true, "flag": "officeClear" },
+      "preview": "Leverage, if a Scout or Paper takes it.",
+      "ok": { "pickup": true, "text": "{target} opened. The ration ledger comes away in hand." },
+      "bad": { "text": "The drawer of {target} sticks." }
+    },
+    {
+      "id": "p_file",
+      "role": "paper",
+      "title": "Read the personnel file",
+      "plain": "A filing cabinet holds the staff file. Reading it reveals Resolve.",
+      "risk": "low",
+      "pc": 0,
+      "kinds": ["cabinet"],
+      "requires": { "dossier": true },
+      "preview": "Resolve and tags, from the file.",
+      "ok": { "revealDossier": true, "text": "Personnel file in {target} copied. Resolve is now known." },
+      "bad": { "text": "The file in {target} is for the wrong month." }
+    },
+    {
+      "id": "p_sign",
+      "role": "paper",
+      "title": "Countersign Register 9-C",
+      "plain": "Draskovic countersigns the register. He cannot sign if he is Hurt.",
+      "risk": "moderate",
+      "pc": 0,
+      "kinds": ["clerk"],
+      "requires": { "carrying": "register", "canSign": true, "target": "draskovic" },
+      "preview": "Documentation route.",
+      "ok": { "setFlag": "registerCountersigned", "text": "{target} countersigns Register 9-C." },
+      "bad": { "text": "{target} will not sign." }
+    },
+    {
+      "id": "e_declare",
+      "role": "enforcer",
+      "title": "Order the declaration",
+      "plain": "Spend Leverage. Draskovic orders the tenants to sign Form 14-B. Failure is a stairwell scuffle.",
+      "risk": "high",
+      "pc": 1,
+      "vsResolve": true,
+      "kinds": ["clerk"],
+      "requires": { "leverage": true, "target": "draskovic" },
+      "preview": "Pressure route. Leverage applies on its own.",
+      "ok": { "setFlag": "declarationOrdered", "comp": [10, 20], "text": "{target} orders the declaration." },
+      "bad": { "hurtOperative": true, "po": -1, "alert": 1, "text": "Refused. A scuffle in the stairwell. The operative is Hurt." }
     }
   ]
 }

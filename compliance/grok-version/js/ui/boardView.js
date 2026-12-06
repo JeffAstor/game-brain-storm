@@ -6,6 +6,7 @@ import { el, qs, qsa, esc } from './dom.js';
 import { key, cellDef } from '../game/board.js';
 import { entityById } from '../game/state.js';
 import { isQuiet, watchersOf } from '../game/rules.js';
+import { tileOverhangs } from '../game/metrics.js';
 
 const GRID_MODES = ['grid-sub', 'grid-types', 'grid-off'];
 
@@ -25,6 +26,33 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
   const fogDark = qs('#fogDark', board), fogDim = qs('#fogDim', board);
 
   const pos = (e, c, r) => { e.style.left = ((c + 0.5) / cols * 100) + '%'; e.style.top = ((r + 0.5) / rows * 100) + '%'; };
+  if (!m.map.image) board.classList.add('no-map');
+  let floorsEl = qs('#floors', board);
+  if (!floorsEl) { floorsEl = el('div', 'floors'); floorsEl.id = 'floors'; board.insertBefore(floorsEl, art); }
+  if (!m.map.image) for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const def = cellDef(m.map, c, r) || {};
+    const f = el('div', 'floor'); f.dataset.s = def.style || ''; floorsEl.appendChild(f);
+  }
+  let tilesEl = qs('#tiles', board);
+  if (!tilesEl) { tilesEl = el('div', 'tiles'); tilesEl.id = 'tiles'; propsEl.before(tilesEl); }
+  for (const tile of m.map.tiles || []) {
+    const n = el('div', 'tile');
+    const tall = tileOverhangs(tile.px && tile.px[1]);
+    n.style.left = (tile.c / cols * 100) + '%';
+    n.style.width = (tile.w / cols * 100) + '%';
+    n.style.backgroundImage = `url("${tile.image}")`;
+    if (tall) {
+      const ratio = tile.px[1] / 128;
+      n.style.top = ((tile.r + tile.h) / rows * 100) + '%';
+      n.style.height = (tile.h * ratio / rows * 100) + '%';
+      n.style.transform = 'translateY(-100%)';
+      n.style.backgroundPosition = 'center bottom';
+    } else {
+      n.style.top = (tile.r / rows * 100) + '%';
+      n.style.height = (tile.h / rows * 100) + '%';
+    }
+    tilesEl.appendChild(n);
+  }
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const def = cellDef(m.map, c, r) || {};
     const cell = el('div', 'cell');
@@ -43,17 +71,19 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
   // Props: sprites from data/props.json, under the fog. Interactable ones carry a tooltip and state classes.
   for (const id of s.propOrder) {
     const p = s.props[id], def = propDefs[p.prop] || {};
-    const n = el('div', `prop prop-${p.prop}${def.layer === 'wall' ? ' prop-wall' : ''}${p.interact ? ' prop-int' : ''}`,
-      `<img src="${esc(def.sprite || '')}" alt=""><i class="prop-lock" aria-hidden="true"></i><i class="prop-doc" aria-hidden="true"></i>`);
+    const src = p.sprite || def.sprite || '';
+    const n = el('div', `prop prop-${p.prop}${def.layer === 'wall' ? ' prop-wall' : ''}${p.interact ? ' prop-int' : ''}${p.overhang ? ' prop-overhang' : ''}`,
+      `<img src="${esc(src)}" alt=""><i class="prop-lock" aria-hidden="true"></i><i class="prop-doc" aria-hidden="true"></i>`);
     n.dataset.id = id;
-    pos(n, p.c, p.r);
+    if (p.overhang) { n.style.setProperty('--ratio', '1.2578125'); n.style.left = ((p.c + 0.5) / cols * 100) + '%'; n.style.top = ((p.r + 1) / rows * 100) + '%'; }
+    else pos(n, p.c, p.r);
     propsEl.appendChild(n);
   }
   for (const id of s.targetOrder) {
     // Target token: compliance ring (conic gradient driven by --p) + portrait (or tag) + % badge.
     const t = s.targets[id], face = t.portrait ? `<img src="${esc(t.portrait)}" alt="">` : t.tag;
     const n = el('div', `npc npc-${t.kind}${t.portrait ? ' has-img' : ''}`,
-      `<span class="npc-ring"></span><span class="npc-core">${face}</span><b class="npc-pct"></b><i class="ag">!</i><i class="npc-eye" aria-hidden="true"></i><span class="npc-cap">${esc(t.tag)}</span>`);
+      `<span class="npc-ring"></span><span class="npc-core">${face}</span><b class="npc-pct"></b><i class="npc-rq">?</i><i class="ag">!</i><i class="npc-eye" aria-hidden="true"></i><span class="npc-cap">${esc(t.tag)}</span>`);
     n.dataset.id = id; n.dataset.tip = 'npc'; n.dataset.tipPlace = 'top';
     npcEl.appendChild(n);
   }
@@ -124,6 +154,11 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
       n.classList.toggle('is-done', pct >= 100);
       n.classList.toggle('is-low', pct < 30);
       qs('.npc-pct', n).textContent = pct + '%';
+      const rq = qs('.npc-rq', n);
+      if (rq) {
+        if (!t.resolveRevealed) { rq.textContent = '?'; rq.classList.remove('known'); }
+        else { rq.textContent = (t.resolve || 'm')[0].toUpperCase(); rq.classList.add('known'); }
+      }
       const notes = [s.intel[t.id] ? 'observation on file' : '', isQuiet(t) && t.behaviour ? 'quiet' : '', watching.has(t.id) ? 'can see one of your operatives' : '', t.agitated ? 'agitated' : ''].filter(Boolean);
       n.dataset.tip = t.kind === 'guard' ? 'npc.guard' : t.kind === 'organiser' ? 'npc.organiser' : t.kind === 'group' ? 'npc.group' : 'npc';
       n.dataset.tipExtra = `${t.name}: ${m.scales.compliance.label.toLowerCase()} ${pct}%${notes.length ? ' · ' + notes.join(' · ') : ''}`;

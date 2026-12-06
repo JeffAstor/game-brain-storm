@@ -7,6 +7,8 @@ import * as P from '../js/game/phases.js';
 import * as SQ from '../js/game/squad.js';
 import { describeOption, roleOptions, effectsOf, missionKinds } from '../js/game/optionInfo.js';
 import { simulate, playOnce } from '../tools/simulate.mjs';
+import { TUNING } from '../js/data/tuning.js';
+import { heatEffects, heatBand, applyHeatGain, wageFor, suggestedBudget, deployBudget, debriefWallet, canSlotOffRole, cardFrameFor, tileOverhangs, cardWindow } from '../js/game/metrics.js';
 
 const root = new URL('../', import.meta.url);
 const read = f => JSON.parse(readFileSync(new URL(f, root)));
@@ -496,6 +498,147 @@ t('simulation: every squad pair wins m00 often enough; all three routes are viab
   for (const r of rows) for (const [name, x] of Object.entries(r.routes)) if (x.win >= 0.45) viable.add(name.split('+')[0]);
   assert.deepEqual([...viable].sort(), ['documentation', 'persuasion', 'pressure']);
   const g = playOnce(base, catalog, PROPS, ['A1', 'B2'], 'persuasion', 1);
+  assert.ok('win' in g && 'turn' in g);
+});
+
+/* ------------------------------------------------------------- phase 2 tuning, heat, wages, off-role */
+
+t('tuning holds the ladder, wages and the penalty flag', () => {
+  assert.deepEqual(TUNING.risk.ladder.map(r => r.chance), [0.95, 0.85, 0.65, 0.45, 0.25]);
+  assert.equal(TUNING.risk.cap, 2);
+  assert.equal(TUNING.wallet.pcPenaltiesGoneForGood, true);
+  assert.equal(TUNING.wages.standard, 2);
+  assert.equal(TUNING.roster.halloway.name, 'Dorian Halloway');
+  assert.equal(TUNING.roster.halloway.role, 'talker');
+  assert.equal(TUNING.roster.halloway.trait, 'smooth');
+});
+
+t('heat bands, Heat 7 warning-only, and the day guard', () => {
+  assert.equal(heatBand(0).id, 'quiet');
+  assert.equal(heatEffects(3).alertAtStart, 0);
+  assert.equal(heatBand(4).id, 'watched');
+  assert.equal(heatEffects(6).alertAtStart, 1);
+  assert.equal(heatEffects(6).dailyPc, -1);
+  assert.equal(heatEffects(6).passiveDecay, true);
+  assert.equal(heatBand(7).id, 'watched');
+  const seven = heatEffects(7);
+  assert.equal(seven.warningOnly, true);
+  assert.equal(seven.alertAtStart, 0);
+  assert.equal(seven.dailyPc, 0);
+  assert.ok(seven.warning);
+  const eight = heatEffects(8);
+  assert.equal(eight.band, 'scrutinised');
+  assert.equal(eight.alertAtStart, 2);
+  assert.equal(eight.dailyPc, -2);
+  assert.equal(eight.passiveDecay, false);
+  assert.equal(eight.warning, 'The Committee is convening');
+  assert.equal(heatEffects(10).inquiry, true);
+  const guarded = applyHeatGain(5, 8, { dayStartHeat: 5 });
+  assert.ok(guarded.heat <= 9);
+  const open = applyHeatGain(8, 3, { dayStartHeat: 8 });
+  assert.equal(open.heat, 10);
+  const capped = applyHeatGain(2, 9, { dayStartHeat: 2 });
+  assert.ok(capped.gained <= TUNING.heat.dailyGainCap);
+});
+
+t('wages, the suggested budget and penalty PC gone for good', () => {
+  assert.equal(wageFor({}), 2);
+  assert.equal(wageFor({ hired: 'halloway' }), 4);
+  assert.equal(wageFor({ hired: 'kessler', rank: 1 }), 6);
+  assert.equal(wageFor({ hired: 'kessler', rank: 3 }), 6);
+  assert.equal(suggestedBudget({ wallet: 20, wages: 4, cardsPc: 0 }), 6);
+  assert.equal(suggestedBudget({ wallet: 11, wages: 8, cardsPc: 3 }), 3);
+  assert.equal(suggestedBudget({ wallet: 10, wages: 12, cardsPc: 0 }), 0);
+  const dep = deployBudget({ wallet: 20, operatives: [{}, {}], budget: null });
+  assert.equal(dep.wages, 4);
+  assert.equal(dep.budget, 6);
+  assert.equal(dep.wallet, 10);
+  const kept = debriefWallet({ wallet: 10, missionPc: 4, penalties: 3, won: false });
+  assert.equal(kept.wallet, 14);
+  assert.equal(kept.refundedPenalties, 0);
+  TUNING.wallet.pcPenaltiesGoneForGood = false;
+  const refunded = debriefWallet({ wallet: 10, missionPc: 4, penalties: 3, won: false });
+  TUNING.wallet.pcPenaltiesGoneForGood = true;
+  assert.equal(refunded.wallet, 17);
+  assert.equal(refunded.refundedPenalties, 3);
+});
+
+t('off-role costs are per card, with a limit of one, and signatures stay put', () => {
+  assert.equal(canSlotOffRole({ card: { id: 't_present', role: 'talker' }, operativeRole: 'scout' }).spec.riskSteps, 1);
+  assert.equal(canSlotOffRole({ card: { id: 't_stipend', role: 'talker' }, operativeRole: 'paper' }).spec.pc, 1);
+  assert.equal(canSlotOffRole({ card: { id: 'e_force', role: 'enforcer' }, operativeRole: 'scout' }).spec.riskSteps, 0);
+  assert.equal(canSlotOffRole({ card: { id: 'p_amend', role: 'paper' }, operativeRole: 'talker' }).spec.riskSteps, 2);
+  assert.equal(canSlotOffRole({ card: { id: 'poison', role: 'enforcer', offRole: TUNING.offRole.cards.poison }, operativeRole: 'talker' }).reason, 'locked');
+  const sig = canSlotOffRole({ card: TUNING.cards.specimens.carbon_copy, operativeRole: 'paper' });
+  assert.equal(sig.ok, false);
+  assert.equal(sig.reason, 'signature');
+  const first = canSlotOffRole({ card: { id: 's_radio', role: 'scout' }, operativeRole: 'talker' });
+  assert.equal(first.ok, true);
+  const second = canSlotOffRole({ card: { id: 's_copy', role: 'scout' }, operativeRole: 'talker', offRoleCardId: 's_radio' });
+  assert.equal(second.reason, 'limit');
+  assert.equal(canSlotOffRole({ card: { id: 't_present', role: 'talker' }, operativeRole: 'talker' }).offRole, false);
+});
+
+t('card frames, the art window, and tall tiles', () => {
+  assert.equal(cardFrameFor(TUNING.cards.specimens.carbon_copy).endsWith('card_frame_exhaust_once_per_mission.png'), true);
+  assert.equal(cardFrameFor(TUNING.cards.specimens.detain).endsWith('card_frame_exhaust_recharge3.png'), true);
+  assert.equal(cardFrameFor({ use: 'single' }).endsWith('card_frame_single.png'), true);
+  assert.deepEqual(cardWindow(), { x: 30, y: 96, w: 440, h: 330 });
+  assert.equal(tileOverhangs(161), true);
+  assert.equal(tileOverhangs(138), true);
+  assert.equal(tileOverhangs(128), false);
+});
+
+t('m01: hidden Resolve is a range, Observe reveals it, Leverage shifts the roll', () => {
+  const m01 = SQ.buildMission(load('m01-form-14b.json'), ['A1', 'B2']);
+  const s = fresh(1, m01);
+  assert.equal(s.alert, 1);
+  assert.equal(s.po, 4);
+  assert.equal(s.targets.draskovic.resolve, 'high');
+  assert.equal(s.targets.draskovic.resolveRevealed, false);
+  const talker = s.ops.A1, dr = s.targets.draskovic;
+  const present = s.options.t_present;
+  const hidden = R.assessRisk(s, talker, present, dr);
+  assert.ok(hidden.hidden);
+  assert.ok(hidden.label.includes('-'));
+  assert.ok(hidden.max > hidden.min);
+  dr.resolveRevealed = true; dr.leverage = 1;
+  const shown = R.assessRisk(s, talker, present, dr);
+  assert.equal(shown.hidden, false);
+  assert.equal(shown.leverage, true);
+  assert.equal(shown.label.includes('-'), false);
+  at(s, 'B2', 2, 2); P.endMovement(s);
+  s.mission.rules.successChance.low = 1;
+  assert.ok(R.lockDirective(s, 'B2', 's_observe', 'draskovic'));
+  R.lockDirective(s, 'A1', 'pass');
+  P.lockAndResolve(s);
+  assert.equal(s.targets.draskovic.resolveRevealed, true);
+});
+
+t('Smooth swallows the first failed Talker card’s Alert, and Carbon Copy lists a tagged neighbour', () => {
+  const m01 = SQ.buildMission(load('m01-form-14b.json'), ['A1', 'C3']);
+  const s = fresh(2, m01);
+  s.ops.A1.trait = 'smooth';
+  at(s, 'A1', 4, 2); at(s, 'C3', 6, 2); P.endMovement(s);
+  for (const k of Object.keys(s.mission.rules.successChance)) s.mission.rules.successChance[k] = 0;
+  R.lockDirective(s, 'A1', 't_present', 'ostrova');
+  R.lockDirective(s, 'C3', 'pass');
+  P.lockAndResolve(s);
+  assert.equal(s.smoothUsed, true);
+  assert.equal(s.alert, 1);
+  s.targets.ostrova.tagsRevealed = true;
+  s.targets.draskovic.tags = ['Housing'];
+  s.targets.draskovic.c = 4; s.targets.draskovic.r = 2;
+  const ids = R.carbonCopyCandidates(s, 'ostrova');
+  assert.ok(ids.includes('draskovic'));
+  assert.equal(R.carbonCopyRung('moderate', 0), 'low');
+  assert.equal(TUNING.cards.specimens.carbon_copy.flavour, 'One for the file, one for the friend.');
+  assert.equal(TUNING.cards.specimens.carbon_copy.pc, 0);
+});
+
+t('simulator can start an m01 game', () => {
+  const m01 = load('m01-form-14b.json');
+  const g = playOnce(m01, catalog, PROPS, ['A1', 'B2'], 'persuasion', 1);
   assert.ok('win' in g && 'turn' in g);
 });
 

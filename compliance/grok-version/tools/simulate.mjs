@@ -118,6 +118,51 @@ const JOBS = {
   }
 };
 
+const M01_JOBS = {
+  persuade: {
+    goals: s => {
+      const id = ['ostrova', 'draskovic', 'vey'].sort((a, b) => s.targets[a].compliance - s.targets[b].compliance)[0];
+      return standCells(s, ent(s, id));
+    },
+    act: (s, op, l) => {
+      const ids = ['ostrova', 'draskovic', 'vey'].sort((a, b) => s.targets[a].compliance - s.targets[b].compliance);
+      return pick(l, ...ids.flatMap(id => [`t_stipend@${id}`, `t_present@${id}`, `t_cite@${id}`]), 's_observe@draskovic');
+    }
+  },
+  supportM: {
+    goals: (s, op) => op.role === 'scout' ? standCells(s, ent(s, 'draskovic')).concat([[4, 2], [6, 2]]) : standCells(s, ent(s, 'ostrova')),
+    act: (s, op, l) => pick(l, 's_observe@draskovic', 'p_counter@ostrova', 'e_presence@ostrova', 'x_talk@vey')
+  },
+  papers: {
+    goals: s => s.items.register.holder.op ? standCells(s, ent(s, 'draskovic')) : standCells(s, ent(s, 'cab1')),
+    act: (s, op, l) => pick(l, 'p_sign@draskovic', 'x_search@cab1', 'p_file@cab2')
+  },
+  openerM: {
+    goals: s => s.items.register.holder.op ? [] : standCells(s, ent(s, 'cab1')),
+    act: (s, op, l) => pick(l, 'x_search@cab1', 's_observe@guard')
+  },
+  order: {
+    goals: s => (s.flags.officeClear && s.props.desk.holds.length && (s.ops[s.opOrder.find(i => s.ops[i].role === 'scout' || s.ops[i].role === 'paper')] || {}).role)
+      ? standCells(s, ent(s, 'desk')) : standCells(s, ent(s, 'draskovic')),
+    act: (s, op, l) => pick(l, 'e_declare@draskovic', 'x_ledger@desk', 's_observe@draskovic')
+  },
+  ledger: {
+    goals: s => s.flags.officeClear && s.props.desk.holds.length ? standCells(s, ent(s, 'desk')) : standCells(s, ent(s, 'draskovic')),
+    act: (s, op, l) => pick(l, 'x_ledger@desk', 's_observe@draskovic', 'p_file@cab2')
+  }
+};
+
+const M01_ROUTES = {
+  persuasion: { need: 'talker', jobs: { talker: 'persuade', paper: 'supportM', scout: 'supportM', enforcer: 'supportM' } },
+  documentation: { need: 'paper', jobs: { paper: 'papers', scout: 'openerM', enforcer: 'openerM', talker: 'persuade' } },
+  pressure: { need: 'enforcer', jobs: { enforcer: 'order', scout: 'ledger', paper: 'ledger', talker: 'persuade' } }
+};
+
+function kitFor(mission) {
+  if (mission.id === 'm01-form-14b') return { routes: M01_ROUTES, jobs: M01_JOBS };
+  return { routes: ROUTES, jobs: JOBS };
+}
+
 /** Strategy per route: which job each role takes (first matching role in the squad). */
 const ROUTES = {
   persuasion: { need: 'talker', jobs: { talker: 'persuade', paper: 'supportClerk', scout: 'supportClerk', enforcer: 'supportClerk' } },
@@ -131,19 +176,20 @@ const ROUTES = {
 export function playOnce(mission, catalog, props, squad, route, seed, trace) {
   const s = createState(SQ.buildMission(mission, squad), catalog, seed, props);
   P.startMission(s);
-  const plan = ROUTES[route];
+  const kit = kitFor(mission);
+  const plan = kit.routes[route];
   while (!s.outcome) {
     const tr = { moves: [], dirs: [] };
     if (trace) trace.push(tr);
     for (let pass = 0; pass < 2; pass++) for (const id of s.opOrder) {
       const op = s.ops[id], c0 = op.c, r0 = op.r;
-      moveToward(s, op, JOBS[plan.jobs[op.role]].goals(s, op));
+      moveToward(s, op, kit.jobs[plan.jobs[op.role]].goals(s, op));
       if (op.c !== c0 || op.r !== r0) tr.moves.push([id, op.c, op.r]);
     }
     P.endMovement(s);
     for (const id of s.opOrder) {
       const op = s.ops[id]; if (!op.targets.length) continue;
-      const ch = JOBS[plan.jobs[op.role]].act(s, op, avail(s, op));
+      const ch = kit.jobs[plan.jobs[op.role]].act(s, op, avail(s, op));
       if (!ch || !R.lockDirective(s, id, ch.opt, ch.target)) { R.lockDirective(s, id, 'pass'); tr.dirs.push([id, 'pass', null]); }
       else tr.dirs.push([id, ch.opt, ch.target]);
     }
@@ -160,10 +206,11 @@ export function playOnce(mission, catalog, props, squad, route, seed, trace) {
 export function simulate({ games = 1000, missionFile = 'm00-test-notice.json' } = {}) {
   const mission = J('missions/' + missionFile), catalog = J('missions/options.json'), props = J('data/props.json').props;
   const pool = mission.squad.pool, rows = [];
+  const kit = kitFor(mission);
   for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) {
     const a = pool[i], b = pool[j], roles = [a.role, b.role];
     const row = { squad: `${a.id}+${b.id}`, roles: roles.join('+'), routes: {} };
-    for (const [name, plan] of Object.entries(ROUTES)) {
+    for (const [name, plan] of Object.entries(kit.routes)) {
       if (!roles.includes(plan.need)) continue;
       let best = null;
       for (const order of [[a.id, b.id], [b.id, a.id]]) {                    // both pick orders (start cells); keep the better

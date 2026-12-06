@@ -2,9 +2,16 @@
 import { LOGO_SVG } from '../ui/icons.js';
 import { esc, qs } from '../ui/dom.js';
 import { tipAttr } from '../ui/tooltips.js';
+import { debriefWallet, applyHeatGain } from '../game/metrics.js';
 
 export function mount(root, ctx, { missionId, state, squad }) {
   const m = ctx.missions.find(x => x.id === missionId), o = state.outcome, win = o.result === 'win';
+  if (ctx.campaign && !state._debriefed) {
+    const d = debriefWallet({ wallet: ctx.campaign.wallet, missionPc: state.pc, penalties: state.stats.pcPenalties || 0, route: o.route, won: win });
+    ctx.campaign.wallet = d.wallet;
+    if (d.payout && d.payout.heat) ctx.campaign.heat = applyHeatGain(ctx.campaign.heat, d.payout.heat, { dayStartHeat: ctx.campaign.dayStartHeat ?? ctx.campaign.heat }).heat;
+    state._debriefed = true; state.debrief = d;
+  }
   const r = m.results[o.result];
   const t1 = state.targetOrder.map(id => state.targets[id]);
   root.innerHTML = `
@@ -22,10 +29,11 @@ export function mount(root, ctx, { missionId, state, squad }) {
       <div${tipAttr('po')}><small>Lowest ${esc(m.scales.publicOrder.label)}</small><b>${esc(m.scales.publicOrder.levels.find(l => l.level === state.stats.poLowest).name)}</b></div>
       <div${tipAttr('compliance')}><small>${esc(t1[0] ? t1[0].name.split(',')[0] : 'Target')} compliance</small><b>${t1[0] ? t1[0].compliance : 0}%</b></div>
     </div>
+    ${state.debrief ? `<p class="reason">Wallet now ${state.debrief.wallet} PC.${state.debrief.refundedPenalties ? ' Penalty PC was returned.' : ' Penalty PC stays spent.'}${state.debrief.payout ? ' Route payout applied.' : ''}</p>` : ''}
     <div class="actions"><button class="btn-main" id="btnRetry" type="button">Retry</button>${m.squad ? '<button class="btn-plain" id="btnSquad" type="button">Change Squad</button>' : ''}<button class="btn-plain" id="btnTitle" type="button">Return to Title</button></div>
     <div class="eyebrow mt-3" style="color:var(--dim)"><span${tipAttr('seed')}>Seed ${state.seed}</span> &middot; Squad ${state.opOrder.join(' + ')}</div>
   </div></div></div>`;
-  qs('#btnRetry', root).addEventListener('click', () => ctx.go('game', { missionId, squad }));   // same squad
+  qs('#btnRetry', root).addEventListener('click', () => ctx.go('game', { missionId, squad, budget: state.budget, heat: state.heat, wages: state.wagesPaid, replay: true }));
   if (m.squad) qs('#btnSquad', root).addEventListener('click', () => ctx.go('squad', { missionId, squad }));
   qs('#btnTitle', root).addEventListener('click', () => ctx.go('title'));
 }
