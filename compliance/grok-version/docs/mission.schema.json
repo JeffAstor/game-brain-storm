@@ -91,18 +91,265 @@
     },
     "redesignMission": {
       "type": "object",
-      "additionalProperties": true,
+      "additionalProperties": false,
       "required": ["schema", "id", "name", "turnLimit", "locations", "squad", "win", "options"],
       "properties": {
         "schema": { "const": 2 },
         "id": { "type": "string" },
         "name": { "type": "string" },
+        "status": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "classification": { "type": "string" },
+        "district": { "type": "string" },
         "turnLimit": { "type": "integer", "minimum": 1 },
-        "locations": { "type": "array", "minItems": 2, "maxItems": 4 },
-        "squad": { "type": "object" },
-        "win": { "type": "array", "minItems": 1 },
-        "partial": { "type": "array" },
-        "options": { "type": "object" }
+        "clock": { "type": "object", "additionalProperties": true },
+        "campaign": { "$ref": "#/$defs/redesignCampaign" },
+        "economy": { "$ref": "#/$defs/redesignEconomy" },
+        "flags": { "type": "object", "additionalProperties": true },
+        "squad": { "$ref": "#/$defs/redesignSquad" },
+        "locations": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "$ref": "#/$defs/redesignLocation" } },
+        "mapView": { "type": "object", "additionalProperties": true },
+        "options": { "type": "object", "additionalProperties": true },
+        "script": { "type": "array", "items": { "$ref": "#/$defs/rScript" } },
+        "win": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/rCondition" } },
+        "partial": { "type": "array", "items": { "$ref": "#/$defs/rCondition" } },
+        "lose": { "type": "array", "items": { "$ref": "#/$defs/rCondition" } },
+        "carry": { "type": "object", "additionalProperties": true },
+        "results": { "type": "object", "additionalProperties": true },
+        "crisis": { "type": "object", "additionalProperties": true },
+        "publicOrder": { "type": "object", "additionalProperties": true },
+        "locationDeck": { "type": "object", "additionalProperties": true },
+        "timers": { "type": "array", "items": { "$ref": "#/$defs/timer" } }
+      }
+    },
+    "redesignCampaign": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "order": { "type": "integer" },
+        "deskOrder": { "type": "boolean" },
+        "deskOrderLine": { "type": "string" },
+        "chapterStart": { "type": "boolean" },
+        "chapterEnd": { "type": "boolean" },
+        "reads": { "type": "array", "items": { "type": "string" } },
+        "prepDays": { "type": "integer" },
+        "prepEffects": { "type": "array" },
+        "protest": { "type": "object", "additionalProperties": true },
+        "heatStart": { "type": "object", "additionalProperties": true },
+        "eve": { "type": "object", "additionalProperties": true }
+      }
+    },
+    "redesignEconomy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": { "type": "string" },
+        "wagesFrom": { "type": "string" },
+        "minBudget": { "type": "integer" },
+        "suggested": {},
+        "loan": { "type": "object", "additionalProperties": true },
+        "directedFallback": { "type": "object", "additionalProperties": true },
+        "fee": { "type": "object", "additionalProperties": true },
+        "routePayout": { "type": "string" },
+        "failureHeat": { "type": "integer" }
+      }
+    },
+    "redesignSquad": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["size", "startLocation"],
+      "properties": {
+        "size": { "type": "integer", "minimum": 2, "maximum": 4 },
+        "pool": {},
+        "required": { "type": "array" },
+        "startLocation": { "type": "string" },
+        "startCells": { "type": "array" },
+        "detentionOrdered": { "type": "boolean" },
+        "detentionTarget": { "type": "string" },
+        "sanitation": { "type": "boolean" },
+        "friendNote": { "type": "string" },
+        "personal": { "type": "object", "additionalProperties": true },
+        "refusalOverride": { "type": "object", "additionalProperties": true }
+      }
+    },
+    "redesignLocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "board"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "purpose": { "type": "string" },
+        "board": { "$ref": "#/$defs/board" },
+        "alert": { "type": "object", "additionalProperties": true },
+        "fog": { "type": "string" },
+        "targets": { "type": "array", "items": { "$ref": "#/$defs/rTarget" } },
+        "guards": { "type": "array", "items": { "$ref": "#/$defs/rTarget" } },
+        "props": { "type": "array", "items": { "$ref": "#/$defs/rProp" } },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/rItem" } },
+        "exits": { "type": "array", "items": { "$ref": "#/$defs/rExit" } }
+      }
+    },
+    "board": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cols", "rows"],
+      "properties": {
+        "cols": { "type": "integer", "minimum": 1 },
+        "rows": { "type": "integer", "minimum": 1 },
+        "walls": { "type": "string" },
+        "tileset": { "type": "string" },
+        "image": { "type": "string" },
+        "note": { "type": "string" },
+        "blocked": { "type": "array" },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/rEdge" } }
+      }
+    },
+    "rEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["c", "r", "side", "kind"],
+      "properties": {
+        "c": { "type": "integer" },
+        "r": { "type": "integer" },
+        "side": { "enum": ["n", "w"] },
+        "kind": { "type": "string" },
+        "state": { "type": "string" },
+        "piece": { "type": "string" },
+        "name": { "type": "string" },
+        "blocksSight": { "type": "boolean" },
+        "blocksMove": { "type": "boolean" }
+      }
+    },
+    "rTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "fullName": { "type": "string" },
+        "kind": { "type": "string" },
+        "cell": {},
+        "compliance": { "type": "object", "additionalProperties": true },
+        "resolve": { "type": "string" },
+        "resolveKnown": { "type": "boolean" },
+        "tags": { "type": "array" },
+        "influence": { "type": "integer" },
+        "quietAt": { "type": "integer" },
+        "keyFor": { "type": "string" },
+        "behaviour": { "type": "object", "additionalProperties": true },
+        "schedule": { "type": "array" },
+        "startFrom": { "type": "object", "additionalProperties": true },
+        "note": { "type": "string" },
+        "lineHooks": { "type": "object", "additionalProperties": true },
+        "carbonCopyFriendOf": { "type": "string" },
+        "recurring": {},
+        "signs": { "type": "string" },
+        "talkReveals": { "type": "object", "additionalProperties": true },
+        "leave": { "type": "object", "additionalProperties": true }
+      }
+    },
+    "rProp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "prop"],
+      "properties": {
+        "id": { "type": "string" },
+        "prop": { "type": "string" },
+        "name": { "type": "string" },
+        "cell": { "type": "array" },
+        "interact": {},
+        "use": { "type": "string" },
+        "blocksMove": { "type": "boolean" },
+        "blocksSight": { "type": "boolean" },
+        "appearsTurn": { "type": "integer" },
+        "state": { "type": "string" },
+        "reveals": { "type": "array" },
+        "setsFlag": { "type": "string" }
+      }
+    },
+    "rItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "in": { "type": "string" },
+        "held": { "type": "string" },
+        "leverageOn": { "type": "string" },
+        "use": { "type": "string" }
+      }
+    },
+    "rExit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "to"],
+      "properties": {
+        "id": { "type": "string" },
+        "cell": { "type": "array" },
+        "to": { "type": "string" },
+        "toCell": {},
+        "turns": { "type": "integer" },
+        "state": { "type": "string" },
+        "requires": { "type": "object", "additionalProperties": true },
+        "closesAfterTurn": { "type": "integer" },
+        "unlocks": { "type": "string" },
+        "note": { "type": "string" },
+        "alertOnUse": { "type": "object", "additionalProperties": true }
+      }
+    },
+    "rScript": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string" },
+        "turn": { "type": "integer" },
+        "when": { "type": "object", "additionalProperties": true },
+        "unless": { "type": "object", "additionalProperties": true },
+        "unlessOperativeAt": { "type": "string" },
+        "log": { "type": "string" },
+        "note": { "type": "string" },
+        "setFlag": { "type": "string" },
+        "alert": { "type": "object", "additionalProperties": true },
+        "compliance": { "type": "array" },
+        "heat": { "type": "integer" },
+        "bucket": { "type": "string" },
+        "allLocations": { "type": "boolean" },
+        "behaviourOff": {},
+        "influence": { "type": "object", "additionalProperties": true },
+        "propOff": {},
+        "showProp": {},
+        "publicOrder": { "type": "integer" },
+        "vision": {},
+        "siteCompliance": {},
+        "repeatEachTurn": { "type": "boolean" },
+        "location": { "type": "string" },
+        "leverageCarry": { "type": "object", "additionalProperties": true }
+      }
+    },
+    "rCondition": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "type": { "type": "string" },
+        "text": { "type": "string" },
+        "of": { "type": "array" },
+        "route": { "type": "string" }
+      }
+    },
+    "timer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "from", "to"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "from": { "type": "integer" },
+        "to": { "type": "integer" },
+        "note": { "type": "string" }
       }
     },
     "mission": {

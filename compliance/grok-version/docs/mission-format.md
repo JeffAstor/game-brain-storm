@@ -36,11 +36,11 @@ Prose is not in the mission files. `data/narrative.json` is the only copy. The e
 
 | Roster id | Display code | Name |
 |---|---|---|
-| `SAR` (`replaces` `STD-P`) | SAR | Edith Sarne, Records, Paper |
-| `TAM` (`replaces` `STD-S`) | TAM | Josef Tamm, Intel, Scout |
-| `WEL` (`replaces` `STD-E`) | WEL | Konrad Weil, Security, Enforcer |
+| `SAR` | SAR | Edith Sarne, Records, Paper |
+| `TAM` | TAM | Josef Tamm, Intel, Scout |
+| `WEL` | WEL | Konrad Weil, Security, Enforcer |
 
-The roster id is SAR, TAM or WEL. `replaces` is the old id the narrative file still uses, so the overlay merges. The code is the same three letters. `lines.assign` is the Choose Squad line. `lines.success` and `lines.failure` are the debrief lines. `trait` on those three officers is flavour only, joined from the same file. A text hook is a condition, a line, and a fallback, evaluated by `conditions.js`. `operativeDeployed(id)` and `operativeOnRoster(id)` are the two squad predicates. If that condition is false, the hook shows no line.
+The roster id and the narrative id are SAR, TAM or WEL. The code is the same three letters. `lines.assign` is the Choose Squad line. `lines.success` and `lines.failure` are the debrief lines. `trait` on those three officers is flavour only, joined from the same file. A text hook is a condition, a line, and a fallback, evaluated by `conditions.js`. `operativeDeployed(id)` and `operativeOnRoster(id)` are the two squad predicates. If that condition is false, the hook shows no line.
 
 Five short flag names in the hook file are the namespaced flags in `data/flag-map.json`:
 

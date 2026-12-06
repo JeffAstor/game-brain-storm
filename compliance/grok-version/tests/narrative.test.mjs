@@ -30,16 +30,16 @@ export function runNarrativeTests(t) {
     const sar = roster.staff.find(s => s.id === 'SAR');
     const tam = roster.staff.find(s => s.id === 'TAM');
     const wel = roster.staff.find(s => s.id === 'WEL');
-    assert.equal(sar.replaces, 'STD-P');
+    assert.equal(sar.replaces, undefined);
     assert.equal(sar.name, 'Edith Sarne');
     assert.equal(displayCode('SAR'), 'SAR');
-    assert.equal(officerLine('SAR', 'assign'), officer('STD-P').lines.assign);
+    assert.equal(officerLine('SAR', 'assign'), officer('SAR').lines.assign);
     assert.equal(tam.name, 'Josef Tamm');
     assert.equal(displayCode('TAM'), 'TAM');
     assert.equal(wel.name, 'Konrad Weil');
     assert.equal(displayCode('WEL'), 'WEL');
-    assert.ok(officerLine('STD-E', 'success'));
-    assert.ok(officerLine('STD-E', 'failure'));
+    assert.ok(officerLine('WEL', 'success'));
+    assert.ok(officerLine('WEL', 'failure'));
   });
 
   t('hooks stay silent when the operative predicate is false', () => {
@@ -59,7 +59,7 @@ export function runNarrativeTests(t) {
     assert.ok(resolveHook(hookById('C5'), { deployed: ['HAL'], flags: { 'm04.dossierRead': true } }).includes('distribution'));
     const fenOut = { refused: ['FEN'], deployed: [], target: 'lenz', flags: { 'm04.photographLenz': true } };
     assert.ok(resolveHook(hookById('F1'), fenOut).includes('photographer'));
-    assert.equal(officer('STD-E').trait.name, 'Unflappable');
+    assert.equal(officer('WEL').trait.name, 'Unflappable');
     assert.equal(hookById('T2').text.includes('Register 9-C'), true);
     const m05 = read('missions/m05-exit-interview.json');
     const archive = m05.locations.find(l => l.id === 'ash_row_archive');

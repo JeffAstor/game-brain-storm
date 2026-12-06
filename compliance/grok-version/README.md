@@ -33,37 +33,44 @@ The page loads JSON, so it has to be served. Opening `index.html` as a file will
 
 ```
 node tests/rules.test.mjs
-node tools/simulate.mjs 20 missions/m01-form-14b.json
-node tools/simulate.mjs 10 m03-warehouse-3.json
-node tools/simulate.mjs 1 campaign
+node tools/ladder-check.mjs
+node tools/simulate.mjs 1
+node tools/unused-assets.mjs
+node tools/play-ladder.mjs
 ```
+
+`play-ladder.mjs` needs Playwright on `NODE_PATH` and Chrome at `CHROME` (default `/usr/local/bin/google-chrome`). It writes `docs/screenshots/`.
 
 `campaign` plays Warehouse 3, Lost Property, and the Exit Interview on one save and prints the chapter ending.
 
+## Mission walkthrough
+
+New assignment opens The Quarterly Return.
+
+1. Title. New assignment.
+2. World map. Before m03, pick the two staff who work the prep days (Halloway and the new join are already selected). Only those two are on the board. Close of day spends a prep day. There is no allocation and no levy on that gap.
+3. Staff Office. Before m03, before m04, and before m05. Recruits cost 2 PC. The petition is drawn here before m05 when Civic Centre Unrest is 3 or more. On the Major side (Unrest 5) the Heat is applied then. Otherwise it waits for the m05 debrief, and a successful Paper-class card waives it.
+4. Mission map. The 920px painting and the node file for that mission. Pick a route, then Assign operatives.
+5. Deploy. Wages first, then a budget from 5 up to what is left, and at most 12. Spending that budget to 0 is allowed. A penalty that takes PC to 0 or below loses.
+6. Transition, then one location board. The switcher shows Alert and Opposition for every board that holds an operative. Travel spends that operative's turn.
+7. Debrief. Success, partial, or failure, then the ledger. Return to the map, which stops at the Staff Office.
+8. After m05, the chapter end: Commended, Reassigned, or Retired.
+
+Dossier and the timer sheet are `?shot=dossier` and `?shot=timers`.
+
 ## How a session is organised
 
-**Single assignments** (m01, m02) start from Select assignment. They use the standalone wallet.
-
-**The chapter** is the card **Reallocation of Optimism**. It is one save (`js/game/campaign.js`) for three site missions:
-
-1. Travel to Dockside and attend **Warehouse 3** (m03).
-2. Attend **Central Station** (m04) once the warehouse is done. Walls and doors there sit on cell edges.
-3. Travel to Civic Centre and attend the **Exit Interview** (m05).
-
-Each Attend Site pays wages, then you choose the mission budget (max 12). Unspent PC returns. Penalty PC does not. Heat, operative condition, and exhausted cards come back onto the save. Detentions and poison file consequence cards, which are waiting at the club. Finishing m05 writes the chapter ending: Commended, Reassigned, or Retired.
-
-Close of day pays district Allocation minus the Heat **Levy**, draws one city card, and steps the clock. Day 4 will not close until Warehouse 3 has been attended. Interest is only the Directorate loan's +2 Heat.
+New assignment is one save for m01 through m05. Sample files still open a single mission. The wallet starts at 20 and caps at 30. Unspent PC returns. Penalty PC does not. Heat and rank carry forward. Finishing m05 writes Commended, Reassigned, or Retired.
 
 ## Missions
 
 | Id | Name | What it is |
 |---|---|---|
-| `m01-form-14b` | Form 14-B | Tenement Row. Three locations. The ladder starts here. |
-| `m01-form-14b` | Form 14-B | Housing office, Tenement Row. Resolve, Leverage, Alert. |
-| `m02-wellness-inspection` | The Annual Wellness Inspection | Mill canteen. Loadout, Carbon Copy, Detain, Poison. |
-| `m03-warehouse-3` | Warehouse 3 | Dockside. First chapter site. |
-| `m04-lost-property` | Lost Property | Central Station, 12×9, edge walls, location deck. |
-| `m05-exit-interview` | Exit Interview | Staff club. Old Debts, consequence cards, chapter ending. |
+| `m01-form-14b` | Form 14-B | Tenement Row. Housing office, Block 7, the bread line. |
+| `m02-wellness-inspection` | The Annual Wellness Inspection | Mill No. 4. Loom floor, canteen, kitchen, locker room. |
+| `m03-warehouse-3` | Quarterly Reallocation of Optimism | Dockside. The Tally, Registry, Warehouse 3, the quay. Two prep days. |
+| `m04-lost-property` | Lost Property | Central Station. Concourse, Lost Property, Platform 2, the stationmaster. |
+| `m05-exit-interview` | Exit Interview | Civic Centre. Function room, bar, alley, Ash Row archive. |
 
 ## Layout
 

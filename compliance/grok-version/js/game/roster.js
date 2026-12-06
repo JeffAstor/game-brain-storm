@@ -13,13 +13,13 @@ export function blankOperative(row) {
   if (row.hired) {
     const t = TUNING.roster[row.hired];
     return presentOperative({
-      id: row.id, replaces: row.replaces, code: row.code || row.id, hired: row.hired, name: t.name, role: t.role, rank: row.rank || 0,
+      id: row.id, code: row.code || row.id, hired: row.hired, name: t.name, role: t.role, rank: row.rank || 0,
       core: !!row.core, standard: false, missionsCompleted: 0, condition: 'fit',
       available: true, recorded: [], lent: false, carbonCopyFriend: row.carbonCopyFriend || null,
     });
   }
   return presentOperative({
-    id: row.id, replaces: row.replaces, code: row.code || row.id, hired: null, name: row.name || row.id, role: row.role, rank: row.rank || 0,
+    id: row.id, code: row.code || row.id, hired: null, name: row.name || row.id, role: row.role, rank: row.rank || 0,
     core: !!row.core, standard: true, missionsCompleted: 0, condition: 'fit',
     available: true, recorded: [], lent: false, wage: TUNING.wages.standard,
   });

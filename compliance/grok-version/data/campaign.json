@@ -48,19 +48,16 @@
    },
    {
     "id": "SAR",
-    "replaces": "STD-P",
     "name": "Edith Sarne",
     "code": "SAR",
     "title": "Records Officer",
     "role": "paper",
     "standard": true,
     "rank": 0,
-    "core": true,
-    "note": "NWB overlay still keys the old id STD-P; merge by replaces or code."
+    "core": true
    },
    {
     "id": "TAM",
-    "replaces": "STD-S",
     "name": "Josef Tamm",
     "code": "TAM",
     "title": "Intel Officer",
@@ -71,7 +68,6 @@
    },
    {
     "id": "WEL",
-    "replaces": "STD-E",
     "name": "Konrad Weil",
     "code": "WEL",
     "title": "Security Officer",

@@ -158,6 +158,17 @@ export function mount(root, ctx, params = {}) {
   }
   s.poStart = s.po;
   P.startMission(s);
+  try {
+    if (sessionStorage.getItem('tester') === '1') {
+      window.__tester = {
+        win() {
+          for (const id of s.targetOrder) if (s.targets[id]) s.targets[id].compliance = 100;
+          s.outcome = R.checkOutcome(s) || { result: 'win', reason: 'The route is complete.', route: 'persuasion' };
+          ctx.go('result', { missionId, state: s, squad });
+        },
+      };
+    }
+  } catch (e) { /* sessionStorage is unavailable in some embeds */ }
   if (ctx.campaign && ctx.campaign.consequences && ctx.campaign.consequences.length && mission.id === 'm05-exit-interview') {
     const extra = ctx.campaign.consequences.map(c => ({ id: c.id, name: c.name, text: 'Brought forward from an earlier assignment.', effect: 'alert' }));
     s.mission = { ...s.mission, locationDeck: [...(s.mission.locationDeck || []), ...extra] };

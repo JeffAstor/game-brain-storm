@@ -11,12 +11,12 @@ export const NARRATIVE = narrative;
 const officers = Object.fromEntries((narrative.campaign.roster.start || []).map(r => [r.id, r]));
 const byCode = Object.fromEntries((narrative.campaign.roster.start || []).filter(r => r.code).map(r => [r.code, r]));
 
-/** Narrative still keys STD-P/S/E. The roster id is SAR/TAM/WEL, with `replaces` pointing at the old id. */
+/** Roster and narrative ids are SAR, TAM and WEL. */
 export function officer(id) {
   return officers[id] || byCode[id] || null;
 }
 
-/** Display code. Roster ids STD-P/S/E stay; the screen shows SAR, TAM, WEL. */
+/** Display code. The screen shows SAR, TAM, WEL. */
 export function displayCode(id) {
   const row = officer(id);
   return (row && row.code) || id;
@@ -28,7 +28,7 @@ export function officerLine(id, kind) {
 }
 
 export function presentOperative(op) {
-  const row = officers[op.replaces] || officers[op.id] || byCode[op.code] || byCode[op.id];
+  const row = officers[op.id] || byCode[op.code] || byCode[op.id];
   if (!row) return op;
   op.name = row.name;
   op.code = row.code || op.id;
@@ -150,10 +150,9 @@ export function checkNarrativeIds(missions, campaign) {
   const byId = Object.fromEntries(missions.map(m => [m.id, m]));
   if (narrative.campaign.id !== campaign.id) errors.push('campaign id ' + narrative.campaign.id);
   const startIds = new Set((campaign.roster.start || []).map(r => r.id));
-  const replaced = new Set((campaign.roster.start || []).map(r => r.replaces).filter(Boolean));
   const codes = new Set((campaign.roster.start || []).map(r => r.code).filter(Boolean));
   for (const row of narrative.campaign.roster.start || []) {
-    if (!startIds.has(row.id) && !replaced.has(row.id) && !codes.has(row.code)) errors.push('roster ' + row.id);
+    if (!startIds.has(row.id) && !codes.has(row.code)) errors.push('roster ' + row.id);
   }
   for (const join of narrative.campaign.roster.joins || []) {
     const mech = (campaign.roster.joins || [])[join.index];

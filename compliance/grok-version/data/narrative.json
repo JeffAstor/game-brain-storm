@@ -14,7 +14,7 @@
   "roster": {
    "start": [
     {
-     "id": "STD-P",
+     "id": "SAR",
      "name": "Edith Sarne",
      "code": "SAR",
      "title": "Records Officer",
@@ -36,7 +36,7 @@
      }
     },
     {
-     "id": "STD-S",
+     "id": "TAM",
      "name": "Josef Tamm",
      "code": "TAM",
      "title": "Intel Officer",
@@ -58,7 +58,7 @@
      }
     },
     {
-     "id": "STD-E",
+     "id": "WEL",
      "name": "Konrad Weil",
      "code": "WEL",
      "title": "Security Officer",

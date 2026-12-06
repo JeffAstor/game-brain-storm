@@ -12,6 +12,7 @@ import * as R from '../js/game/rules.js';
 import * as P from '../js/game/phases.js';
 import * as SQ from '../js/game/squad.js';
 import { createCampaign, travel, applyMissionResult, closeDay } from '../js/game/campaign.js';
+import { asPlayable } from '../js/game/mission.js';
 import { key, inBounds, enterCost, isAdjacent } from '../js/game/board.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -239,7 +240,17 @@ const M03_ROUTES = {
   documentation: { need: 'scout', jobs: { scout: 'ledger', talker: 'persuade', enforcer: 'stop' } }
 };
 
+const HOLD = {
+  routes: {
+    persuasion: { need: 'talker', jobs: { talker: 'hold', paper: 'hold', scout: 'hold', enforcer: 'hold' } },
+    documentation: { need: 'paper', jobs: { talker: 'hold', paper: 'hold', scout: 'hold', enforcer: 'hold' } },
+    pressure: { need: 'enforcer', jobs: { talker: 'hold', paper: 'hold', scout: 'hold', enforcer: 'hold' } },
+  },
+  jobs: { hold: { goals: () => [], act: () => null } },
+};
+
 function kitFor(mission) {
+  if (mission.locations && mission.locations[0] && mission.locations[0].board) return HOLD;
   if (mission.id === 'm01-form-14b') return { routes: M01_ROUTES, jobs: M01_JOBS };
   if (mission.id === 'm02-wellness-inspection') return { routes: M02_ROUTES, jobs: M02_JOBS };
   if (mission.id === 'm03-warehouse-3') return { routes: M03_ROUTES, jobs: M03_JOBS };
@@ -289,7 +300,7 @@ export function playOnce(mission, catalog, props, squad, route, seed, trace) {
 }
 
 export function simulate({ games = 1000, missionFile = 'missions/m01-form-14b.json' } = {}) {
-  const mission = J(missionFile), catalog = J('missions/options.json'), props = J('data/props.json').props;
+  const mission = asPlayable(J(missionFile)), catalog = J('missions/options.json'), props = J('data/props.json').props;
   const pool = mission.squad.pool, rows = [];
   const kit = kitFor(mission);
   for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) {
@@ -328,7 +339,7 @@ export function playCampaign(seed = 1) {
   const played = [];
   for (const [file, squad, route] of steps) {
     if (file.startsWith('m05')) travel(camp, 'civic');
-    const mission = J('missions/' + file);
+    const mission = asPlayable(J('missions/' + file));
     const g = playOnce(mission, catalog, props, squad, route, seed);
     applyMissionResult(camp, {
       missionId: mission.id, won: g.win, route: g.route, po: g.po, poStart: g.po, heat: camp.heat, alert: 1,
