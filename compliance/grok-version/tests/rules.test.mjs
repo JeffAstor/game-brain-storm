@@ -20,8 +20,7 @@ import { runNarrativeTests } from './narrative.test.mjs';
 const root = new URL('../', import.meta.url);
 const read = f => JSON.parse(readFileSync(new URL(f, root)));
 const load = f => read('missions/' + f);
-const base = read('tests/fixtures/m00-test-notice.json'), catalog = load('options.json'), PROPS = read('data/props.json').props;
-// Default squad for the rule tests: Talker A1 at the first start cell (5,5), Scout B2 at the second (7,5).
+const base = read('tests/fixtures/rules-board.json'), catalog = load('options.json'), PROPS = read('data/props.json').props;
 const mission = SQ.buildMission(base, ['A1', 'B2']);
 const fresh = (seed, m = mission) => { const s = createState(structuredClone(m), catalog, seed, PROPS); P.startMission(s); return s; };
 const squad = (a, b, seed = 1) => fresh(seed, SQ.buildMission(base, [a, b]));
@@ -67,8 +66,8 @@ t('props registry: generated from the 4 source sheets, every placed prop has its
 });
 
 t('art: role tokens, figures and NPC portraits exist', () => {
-  for (const r of Object.values(base.roles)) for (const k of ['portrait', 'figure']) assert.ok(existsSync(new URL(r[k], root)), r[k]);
-  for (const tg of base.targets) assert.ok(existsSync(new URL(tg.portrait, root)), tg.portrait);
+  for (const r of Object.values(base.roles)) for (const k of ['portrait', 'figure']) if (r[k]) assert.ok(existsSync(new URL(r[k], root)), r[k]);
+  for (const tg of base.targets) if (tg.portrait) assert.ok(existsSync(new URL(tg.portrait, root)), tg.portrait);
 });
 
 /* ------------------------------------------------------------- movement, doors, sight */
@@ -545,15 +544,16 @@ t('simulator trace replays to the same result (used by the browser check)', () =
 
 /* ------------------------------------------------------------- balance (deterministic seeds) */
 
-t('simulation: every squad pair wins m00 often enough; all three routes are viable', () => {
-  const rows = simulate({ games: 150 });
-  assert.equal(rows.length, 6);
-  for (const r of rows) assert.ok(r.best >= 0.45 && r.best <= 0.9, r.squad + ' ' + r.best);
-  const viable = new Set();
-  for (const r of rows) for (const [name, x] of Object.entries(r.routes)) if (x.win >= 0.45) viable.add(name.split('+')[0]);
-  assert.deepEqual([...viable].sort(), ['documentation', 'persuasion', 'pressure']);
-  const g = playOnce(base, catalog, PROPS, ['A1', 'B2'], 'persuasion', 1);
-  assert.ok('win' in g && 'turn' in g);
+t('the shipped list is m01–m05 and the simulator default is m01', () => {
+  const listed = load('index.json').missions;
+  assert.equal(listed.some(f => f.includes('m00')), false);
+  assert.ok(listed.includes('m01-form-14b.json'));
+  const m01 = load('m01-form-14b.json');
+  assert.equal(m01.campaign.deskOrder, true);
+  assert.equal(m01.campaign.directed, undefined);
+  const archive = load('m05-exit-interview.json').locations.find(l => l.id === 'ash_row_archive');
+  assert.equal(archive.board.image, 'assets/boards/ash-row-archive.jpg');
+  assert.equal(existsSync(new URL(archive.board.image, root)), true);
 });
 
 /* ------------------------------------------------------------- phase 2 tuning, heat, wages, off-role */

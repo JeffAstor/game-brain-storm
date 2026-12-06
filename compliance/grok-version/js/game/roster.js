@@ -13,16 +13,30 @@ export function blankOperative(row) {
   if (row.hired) {
     const t = TUNING.roster[row.hired];
     return presentOperative({
-      id: row.id, hired: row.hired, name: t.name, role: t.role, rank: row.rank || 0,
+      id: row.id, replaces: row.replaces, code: row.code || row.id, hired: row.hired, name: t.name, role: t.role, rank: row.rank || 0,
       core: !!row.core, standard: false, missionsCompleted: 0, condition: 'fit',
-      available: true, recorded: [], lent: false,
+      available: true, recorded: [], lent: false, carbonCopyFriend: row.carbonCopyFriend || null,
     });
   }
   return presentOperative({
-    id: row.id, hired: null, name: row.name || row.id, role: row.role, rank: row.rank || 0,
+    id: row.id, replaces: row.replaces, code: row.code || row.id, hired: null, name: row.name || row.id, role: row.role, rank: row.rank || 0,
     core: !!row.core, standard: true, missionsCompleted: 0, condition: 'fit',
     available: true, recorded: [], lent: false, wage: TUNING.wages.standard,
   });
+}
+
+/** Established reward. Named standards take their trait. Other recruits take a slot. Hires choose. */
+export function rankReward(op) {
+  const traits = (campaignDef.roster.ranks && campaignDef.roster.ranks.standardTraits) || {};
+  if (op.hired) return { kind: 'choice', trait: null };
+  if (traits[op.id]) return { kind: 'namedTrait', trait: traits[op.id] };
+  return { kind: 'slot', trait: null };
+}
+
+export function standardTrait(op) {
+  if (!op || op.rank < 1) return null;
+  const traits = (campaignDef.roster.ranks && campaignDef.roster.ranks.standardTraits) || {};
+  return traits[op.id] || null;
 }
 
 export class Roster {

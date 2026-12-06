@@ -8,7 +8,7 @@
  "district": "tenement",
  "campaign": {
   "order": 1,
-  "directed": true,
+  "deskOrder": true,
   "chapterStart": true,
   "reads": []
  },
@@ -476,7 +476,7 @@
    "targets": [
     {
      "id": "kral",
-     "name": "[NWB] Store manageress",
+     "name": "Manageress Kral",
      "kind": "clerk",
      "compliance": {
       "start": 50
@@ -490,7 +490,8 @@
       6,
       1
      ],
-     "keyFor": "cash_drawer"
+     "keyFor": "cash_drawer",
+     "fullName": "Agata Kral"
     },
     {
      "id": "queue",
@@ -613,7 +614,8 @@
    "x_read",
    "x_observe",
    "x_talk",
-   "x_assist"
+   "x_assist",
+   "carbon_copy"
   ],
   "overrides": {
    "e_declare": {
@@ -757,7 +759,8 @@
    },
    {
     "flag": "m01.box",
-    "value": "operativeWhoCompleted"
+    "value": "operativeWhoCompleted",
+    "codeFrom": "roster.code"
    },
    {
     "when": {
@@ -782,7 +785,17 @@
     "district": "tenement",
     "note": "212 signatures prove Block 7 is occupied; the Heating Schedule Query is drawn on day 2."
    }
-  ]
+  ],
+  "defaults": {
+   "route": {
+    "onSuccess": "the winning route id (persuasion, documentation, or pressure)",
+    "onPartialOrFailure": "none"
+   },
+   "box": {
+    "onSuccess": "display code of the operative who completed the route (roster.code, e.g. HAL, SAR, TAM, WEL, KES, FEN, SOL)",
+    "onPartialOrFailure": "to be assigned"
+   }
+  }
  },
  "results": {
   "success": {

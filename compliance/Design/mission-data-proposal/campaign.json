@@ -2,7 +2,7 @@
  "schema": 2,
  "status": "PROPOSAL (Board-game-designer, mission-redesign-01, 6 Dec 2026)",
  "id": "chapter-1",
- "name": "[NWB] chapter title",
+ "name": "The Quarterly Return",
  "mode": "ladder",
  "order": [
   "m01-form-14b",
@@ -32,6 +32,7 @@
    "control": "Cooperative"
   }
  },
+ "noLegacyMissions": true,
  "roster": {
   "cap": 7,
   "minAvailableNonRefusers": 2,
@@ -41,27 +42,39 @@
     "hired": "halloway",
     "role": "talker",
     "rank": 0,
-    "core": true
+    "core": true,
+    "carbonCopyFriend": "ivo",
+    "friendMission": "m05-exit-interview"
    },
    {
-    "id": "STD-P",
-    "name": "[NWB] Records Officer",
+    "id": "SAR",
+    "replaces": "STD-P",
+    "name": "Edith Sarne",
+    "code": "SAR",
+    "title": "Records Officer",
     "role": "paper",
     "standard": true,
     "rank": 0,
-    "core": true
+    "core": true,
+    "note": "NWB overlay still keys the old id STD-P; merge by replaces or code."
    },
    {
-    "id": "STD-S",
-    "name": "[NWB] Intel Officer",
+    "id": "TAM",
+    "replaces": "STD-S",
+    "name": "Josef Tamm",
+    "code": "TAM",
+    "title": "Intel Officer",
     "role": "scout",
     "standard": true,
     "rank": 0,
     "core": true
    },
    {
-    "id": "STD-E",
-    "name": "[NWB] Security Officer",
+    "id": "WEL",
+    "replaces": "STD-E",
+    "name": "Konrad Weil",
+    "code": "WEL",
+    "title": "Security Officer",
     "role": "enforcer",
     "standard": true,
     "rank": 0,
@@ -104,7 +117,8 @@
     "paper",
     "scout",
     "enforcer"
-   ]
+   ],
+   "note": "Recruits are not Sarne, Tamm or Weil. At Established they gain +1 slot, not a named trait."
   },
   "guarantee": "If fewer than squad.size non-refusing, deployable operatives remain (Out, On Leave, Favour, refusal), the Desk lends a Probationary standard operative of the player's chosen role for that mission only: wage 2, no fee.",
   "ranks": {
@@ -115,7 +129,55 @@
    "senior": {
     "afterMissions": 5
    },
-   "gain": "Established: +1 slot or a second trait (player picks); Senior: the other. Wage +1 per rank, hired cap 6 (U2.11, U2.14)."
+   "gainHired": "Established: +1 slot or a second trait (player picks); Senior: the other. Wage +1 per rank, hired cap 6 (U2.11, U2.14).",
+   "gainStandardNamed": "The three named officers gain their listed trait at Established, and +1 slot at Senior. Wage +1 per rank, cap 6.",
+   "gainStandardRecruit": "Other standard recruits gain +1 slot at Established, not a named trait.",
+   "standardTraits": {
+    "SAR": {
+     "id": "former_clerk",
+     "name": "Former Clerk",
+     "rule": "Paper cards are one risk step better against clerks.",
+     "line": "She has stood behind that counter. Her form is the one on top.",
+     "unlockedAt": "established",
+     "effect": {
+      "type": "riskStepBetter",
+      "cardClass": "paper",
+      "targetKind": "clerk",
+      "steps": 1
+     },
+     "source": "Design 2.8 example trait, assigned at Established.",
+     "doesNotOvershadow": "Solt's Spare Copy and As Minuted are different effects; this is a standing risk-step against clerk NPCs."
+    },
+    "WEL": {
+     "id": "unflappable",
+     "name": "Unflappable",
+     "rule": "Ignores the first Hurt in each mission.",
+     "line": "Bruises are noted. He apologises for them.",
+     "unlockedAt": "established",
+     "effect": {
+      "type": "ignoreCondition",
+      "condition": "hurt",
+      "which": "first",
+      "perMission": 1
+     },
+     "source": "Design 2.8 example trait, assigned at Established.",
+     "doesNotOvershadow": "No named hire has this trait."
+    },
+    "TAM": {
+     "id": "keen",
+     "name": "Keen",
+     "rule": "Observe Closely rolls one step better, once per mission.",
+     "line": "He has already looked. He will look again, with enthusiasm.",
+     "unlockedAt": "established",
+     "effect": {
+      "type": "riskStepBetter",
+      "option": "s_observe",
+      "steps": 1,
+      "perMission": 1
+     },
+     "doesNotOvershadow": "Fennick's signatures are range, photograph Leverage, Back Channels and Sensible Shoes. This is one better step on one roll."
+    }
+   }
   }
  },
  "between": {
@@ -162,13 +224,47 @@
       "operativeOut": "HAL",
       "missions": 1
      }
-    ]
+    ],
+    "lineHook": "[NWB] The Favour now sits next to the friend: pay 3 PC and Halloway can be in the room with Ivo, or leave him out and he does not have to be."
    }
   }
  },
  "refusalOverride": {
   "pc": 2,
-  "oncePerCampaign": true
+  "oncePerCampaign": true,
+  "jeff": "confirmed 6 Dec 2026"
+ },
+ "recorded": {
+  "scope": "current mission only",
+  "jeff": "confirmed 6 Dec 2026"
+ },
+ "pcAtMost": {
+  "value": 0,
+  "cause": "penalty",
+  "jeff": "confirmed 6 Dec 2026: spending to 0 does not lose; a penalty to 0 does"
+ },
+ "textConditions": {
+  "deployed:HAL": {
+   "means": "Halloway is in the deployed squad",
+   "displayOnly": true,
+   "usedBy": [
+    "C2 m05 Halloway debrief line",
+    "C3 Ivo opening",
+    "C3 Dorota opening",
+    "C5 m04 after script.read",
+    "m05 Halloway speech line"
+   ]
+  },
+  "rosterIncludes:HAL": {
+   "means": "Halloway is on the campaign roster, whether or not he is deployed (includes Favour-out)",
+   "displayOnly": true,
+   "usedBy": [
+    "C1 m05 debrief addendum",
+    "C3 ivo_copy pick-up",
+    "T8 speech clause: He thanks Halloway separately, for the second copies."
+   ]
+  },
+  "note": "If the engine cannot test a condition, use the hook's fixed fallback (usually no line)."
  },
  "retry": "removed in campaign mode (CM1)",
  "endings": {
@@ -202,6 +298,7 @@
    "consequences",
    "conditions",
    "rankUps"
-  ]
+  ],
+  "note": "records.deploy.directed means a Directed assignment was used. It is not campaign.deskOrder."
  }
 }

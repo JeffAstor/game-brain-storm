@@ -7,7 +7,7 @@
  "district": "dockside",
  "campaign": {
   "order": 4,
-  "directed": true,
+  "deskOrder": true,
   "heatStart": {
    "atLeast": 8
   },
@@ -19,7 +19,7 @@
    "m02.poisonUsed",
    "m03.route",
    "m03.box",
-   "crate17",
+   "m03.crate17",
    "m01.ostrovaKey",
    "m01.flapForced"
   ],
@@ -98,9 +98,10 @@
  },
  "flags": {
   "dossierFiled": false,
-  "dossierRead": false,
+  "m04.dossierRead": false,
   "neverReceived": false,
-  "claimPresented": false
+  "claimPresented": false,
+  "m04.prefiled": false
  },
  "locations": [
   {
@@ -317,7 +318,7 @@
       "m01.ostrovaKey": {
        "true": {
         "compliance": 70,
-        "note": "She remembers who asked nicely. The staff-door key is hers to give at once."
+        "note": "dev-only: she remembers who asked for the key. The Staff only key is hers to give at once."
        }
       },
       "m01.flapForced": {
@@ -669,12 +670,12 @@
    {
     "id": "blank1",
     "tier": "blank",
-    "text": "The tannoy tests itself."
+    "text": "A gull is entered as cargo."
    },
    {
     "id": "blank2",
     "tier": "blank",
-    "text": "[NWB] district blank line"
+    "text": "The foghorn is tested. Nobody asked for it."
    }
   ]
  },
@@ -710,6 +711,19 @@
     "creates": "ticket",
     "alsoCreates": "claim_ticket"
    },
+   "t_present": {
+    "requires": {
+     "target": "ostrova",
+     "carrying": "claim_ticket"
+    },
+    "ok": {
+     "setFlag": "m04.prefiled",
+     "alsoSet": [
+      "claimPresented"
+     ],
+     "note": "Presenting the claim ticket pre-files the paperwork and can release the briefcase. This is the writer for m04.prefiled."
+    }
+   },
    "p_amend": {
     "requires": {
      "carrying": "dossier",
@@ -717,7 +731,10 @@
      "adjacentProp": "claims_desk"
     },
     "ok": {
-     "setFlag": "dossierFiled"
+     "setFlag": "dossierFiled",
+     "alsoSet": [
+      "m04.prefiled"
+     ]
     }
    },
    "e_custody": {
@@ -745,7 +762,7 @@
    "unless": {
     "anyOf": [
      {
-      "flag": "prefiled"
+      "flag": "m04.prefiled"
      },
      {
       "itemCarried": "dossier"
@@ -770,8 +787,8 @@
      }
     ]
    },
-   "setFlag": "dossierRead",
-   "log": "[NWB] TWIST: Quarterly File, Field Section: Officer Initiative. Handed in by: I. Marek, Ash Row. [text hook: entries per carry flag]"
+   "setFlag": "m04.dossierRead",
+   "log": "[NWB] TWIST: Quarterly File, Field Section: Officer Initiative. Handed in by: I. Marek, Ash Row. [text hook: entries per carry flag]. Page one (T2) is a fixed Register 9-C line and reads no earlier-mission state."
   },
   {
    "id": "photo",
@@ -779,11 +796,9 @@
     "copiedBy": "FEN",
     "item": "dossier"
    },
-   "leverageCarry": {
-    "name": "Photograph: Lenz, the initials",
-    "target": "lenz",
-    "nextMission": "m05"
-   }
+   "setFlag": "m04.photographLenz",
+   "log": "[NWB] Fennick photographs the pages. The initials under every box are the same: L.",
+   "note": "Writes campaign flag m04.photographLenz. m05 grants Leverage on Lenz from this flag whether or not Fennick deploys (she refuses m05)."
   },
   {
    "id": "gossip",
@@ -859,18 +874,25 @@
    },
    {
     "flag": "m04.box",
-    "value": "operativeWhoCompleted"
+    "value": "operativeWhoCompleted",
+    "codeFrom": "roster.code"
    },
    {
     "when": {
-     "flag": "dossierRead"
+     "flag": "m04.dossierRead"
     },
-    "flag": "dossierRead",
+    "flag": "m04.dossierRead",
     "m05": {
      "resolveKnown": [
       "ivo"
      ]
     }
+   },
+   {
+    "when": {
+     "flag": "m04.photographLenz"
+    },
+    "flag": "m04.photographLenz"
    },
    {
     "when": {
@@ -885,7 +907,17 @@
     "consequence": "onLeave",
     "countsAsLostInquiry": true
    }
-  ]
+  ],
+  "defaults": {
+   "route": {
+    "onSuccess": "the winning route id (persuasion, documentation, or pressure)",
+    "onPartialOrFailure": "none"
+   },
+   "box": {
+    "onSuccess": "display code of the operative who completed the route (roster.code, e.g. HAL, SAR, TAM, WEL, KES, FEN, SOL)",
+    "onPartialOrFailure": "to be assigned"
+   }
+  }
  },
  "results": {
   "success": {

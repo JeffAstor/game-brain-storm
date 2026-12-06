@@ -24,7 +24,7 @@ The page loads JSON, so it has to be served. Opening `index.html` as a file will
 
 ```
 node tests/rules.test.mjs
-node tools/simulate.mjs 20 tests/fixtures/m00-test-notice.json
+node tools/simulate.mjs 20 missions/m01-form-14b.json
 node tools/simulate.mjs 10 m03-warehouse-3.json
 node tools/simulate.mjs 1 campaign
 ```
@@ -33,7 +33,7 @@ node tools/simulate.mjs 1 campaign
 
 ## How a session is organised
 
-**Single assignments** (m01, m02) start from Select assignment. They use the standalone wallet. m00 is not shipped.
+**Single assignments** (m01, m02) start from Select assignment. They use the standalone wallet.
 
 **The chapter** is the card **Reallocation of Optimism**. It is one save (`js/game/campaign.js`) for three site missions:
 

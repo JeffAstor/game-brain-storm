@@ -36,11 +36,11 @@ Prose is not in the mission files. `data/narrative.json` is the only copy. The e
 
 | Roster id | Display code | Name |
 |---|---|---|
-| `STD-P` | SAR | Edith Sarne |
-| `STD-S` | TAM | Josef Tamm |
-| `STD-E` | WEL | Konrad Weil |
+| `SAR` (`replaces` `STD-P`) | SAR | Edith Sarne, Records, Paper |
+| `TAM` (`replaces` `STD-S`) | TAM | Josef Tamm, Intel, Scout |
+| `WEL` (`replaces` `STD-E`) | WEL | Konrad Weil, Security, Enforcer |
 
-The id stays `STD-P`. The code is display only. `lines.assign` is the Choose Squad line. `lines.success` and `lines.failure` are the debrief lines. `trait` on those three officers is flavour only, joined from the same file. A text hook is a condition, a line, and a fallback, evaluated by `conditions.js`. `operativeDeployed(id)` and `operativeOnRoster(id)` are the two squad predicates. If that condition is false, the hook shows no line.
+The roster id is SAR, TAM or WEL. `replaces` is the old id the narrative file still uses, so the overlay merges. The code is the same three letters. `lines.assign` is the Choose Squad line. `lines.success` and `lines.failure` are the debrief lines. `trait` on those three officers is flavour only, joined from the same file. A text hook is a condition, a line, and a fallback, evaluated by `conditions.js`. `operativeDeployed(id)` and `operativeOnRoster(id)` are the two squad predicates. If that condition is false, the hook shows no line.
 
 Five short flag names in the hook file are the namespaced flags in `data/flag-map.json`:
 
@@ -49,8 +49,8 @@ Five short flag names in the hook file are the namespaced flags in `data/flag-ma
 | `crate17` | `m03.crate17` |
 | `dossierRead` | `m04.dossierRead` |
 | `copyToAnnex` | `m05.copyToAnnex` |
-| `lenzCalled` | `m05.lenzCalled` |
-| `speechGiven` | `m02.speechGiven` |
+
+`speechGiven` and `lenzCalled` stay bare. They are mission-only. `campaign.deskOrder` is the Desk's job order. `directedFallback` and `records.deploy.directed` still mean a Directed assignment. `textConditions` `deployed:HAL` and `rosterIncludes:HAL` are display-only and map onto `operativeDeployed` and `operativeOnRoster`.
 
 The Ash Row archive board is `assets/boards/ash-row-archive.jpg`. m05 `ash_row_archive` uses it. It is not stored under an m00 name.
 

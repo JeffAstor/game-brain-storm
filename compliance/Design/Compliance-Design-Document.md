@@ -1689,7 +1689,7 @@ Example event titles use the district name: *Surprise Inspection, {District}* (u
 
 **Decided.** The three named hires (placeholder names in Design 2.8 and Phase 2.2b are retired):
 
-- **Dorian Halloway** (HAL), Talker, Liaison Officer (Special Duties). Camel suit. Wage 4 (playtest, U2.14). Signature *Carbon Copy* (U2.9). Trait *Smooth* (U2.9). A brother-in-law in Tenement Row is **not adopted**. There is no Family tag. Refusal: U2.10.
+- **Dorian Halloway** (HAL), Talker, Liaison Officer (Special Duties). Camel suit. Wage 4 (playtest, U2.14). Signature *Carbon Copy* (U2.9). Trait *Smooth* (U2.9). A brother-in-law in Tenement Row is **not adopted**. There is no Family tag. Refusal: U2.10. *Carbon Copy*'s friend is Ivo Marek (m05 payoff). The bio keeps 'The friend has not been identified.' until then.
 - **Matthias Kessler** (KES), Enforcer, Senior Visiting Officer. Grey veteran, leather coat. Wage 5 (playtest, U2.14). Signature *Home Visit* (World, Exhaust, once per mission). Flavour: "Cordial. Unannounced." Rules: "Name an NPC in this district. They start the next mission at −1 Resolve. On success, Heat +1 (Overreach). On failure, Heat +2 (Exposure)." Trait *Long Standing*: Visible Presence reaches 2 squares.
 - **Livia Fennick** (FEN), Scout, Records Photographer, Grade 3. Parka and camera. Wage 5 (playtest, U2.14). Signature *Back Channels*. Trait *Sensible Shoes*: +1 world MP (current mechanic). Refusal: U2.10. When Fennick succeeds with *Copy Document*, the Leverage token is a named photograph that carries into the next mission (U2.11).
 
@@ -1941,12 +1941,14 @@ A plain run that wins every mission never needs the loan or a Directed assignmen
 - m02 orders detention, so Halloway refuses.
 - m05 is a sanitation assignment, so Fennick refuses.
 - The once-per-campaign override (+2 PC) can only cover one of them.
+  > **Confirmed (6 Dec 2026, Jeff):** one override per campaign.
 
 **R6. Each mission pays off an earlier one:**
 - **m02:** Hanna Vey's start depends on how m01 was won.
 - **m03:** Crate 17 holds m01's completed Form 14-B.
 - **m04:** Ostrova has been transferred to Lost Property, with her start set by m01. The dossier lists every box.
 - **m05:** Fennick's m04 photograph is Leverage on Lenz. Consequence cards seed the deck. Old Debts applies, and Ash Row reuses the m00 board.
+  > **Superseded (6 Dec 2026):** the Test Notice assignment does not ship. Ash Row is a location of m05. Keep the existing archive board art (`assets/img/map-m00-office.jpg`) for that location. The photograph is a campaign flag and applies in m05 whether or not Fennick deploys.
 
 **Missions:**
 
@@ -1965,6 +1967,20 @@ A plain run that wins every mission never needs the loan or a Directed assignmen
 
 **Open.**
 - Is Ivo Halloway's *Carbon Copy* friend? Open; nothing depends on it.
+  > **Superseded (6 Dec 2026):** Yes (Jeff, 6 Dec 2026). The friend is Ivo Marek.
 - Should Recorded carry? Recommended no.
+  > **Superseded (6 Dec 2026):** Recorded lasts for the current mission only.
 - Should the PC-0 loss apply only when a penalty causes it?
+  > **Superseded (6 Dec 2026):** Yes. 0 PC loses only when a penalty causes it. This is the default.
+
+The "left open, as Jeff asked … If Jeff says yes later, it is a text change only" line in `design/mission-redesign-01.md` §3.5 is superseded the same way (canon entry 87): Jeff said yes. Text only: `narrative/missions-redesign-01.json` hooks C1–C4.
+
+### Decisions (6 Dec 2026)
+
+1. **One override per campaign**, confirmed. m02 (Halloway, detention ordered) and m05 (Fennick, sanitation assignment) compete for it.
+2. **0 PC loses only when a penalty causes it.** Spending to 0 does not lose.
+3. **Recorded** lasts for the current mission only.
+4. **Ivo Marek is Halloway's *Carbon Copy* friend.** The *Carbon Copy* rules text is unchanged. The payoff is text only (hooks C1–C4). Carbon Copy chains in the m05 function room on the shared Ministry and Ash Row tags. Halloway deploys; detention is not ordered for m05. Display-only conditions: `deployed:HAL` and `rosterIncludes:HAL`. At least two non-refusers remain.
+
+Also from the same pass: no legacy missions. The Test Notice assignment does not ship. Ash Row is a location of m05; keep the archive board art.
 

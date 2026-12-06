@@ -9,10 +9,10 @@ import { conditionMet, whenMet, classify, startFrom } from './conditions.js';
 import { hookById } from './narrative.js';
 
 const ROLE = {
-  talker: { label: 'Liaison', title: 'Talker', portrait: 'assets/portraits/op-halloway-portrait.png', description: '' },
-  paper: { label: 'Records', title: 'Paper', portrait: 'assets/portraits/op-solt-portrait.png', description: '' },
-  scout: { label: 'Photographer', title: 'Scout', portrait: 'assets/portraits/op-voss-portrait.png', description: '' },
-  enforcer: { label: 'Visiting Officer', title: 'Enforcer', portrait: 'assets/portraits/npc-guard-portrait.png', description: '' },
+  talker: { label: 'Liaison', title: 'Talker', portrait: 'assets/tokens/op-halloway.png', figure: null, description: '' },
+  paper: { label: 'Records', title: 'Paper', portrait: 'assets/tokens/op-solt.png', figure: null, description: '' },
+  scout: { label: 'Photographer', title: 'Scout', portrait: 'assets/tokens/op-fennick.png', figure: null, description: '' },
+  enforcer: { label: 'Visiting Officer', title: 'Enforcer', portrait: 'assets/tokens/op-kessler.png', figure: null, description: '' },
 };
 const COLOR = { talker: '#7d9a3c', paper: '#b08d57', scout: '#3f7cc0', enforcer: '#c4584f' };
 
@@ -168,10 +168,29 @@ export function dossierLine() {
 /**
  * Carry writes. Failure without the coat (m05) is data: outcome failure sets copyToAnnex and Heat +2.
  */
+/** Success writes the route id and the operative's code. Partial and failure write none / to be assigned. */
+export function carryDefaults(mission, { outcome, route, code }) {
+  const prefix = String(mission.id || '').slice(0, 3);
+  const success = outcome === 'win' || outcome === 'success';
+  return {
+    [`${prefix}.route`]: success ? route : 'none',
+    [`${prefix}.box`]: success ? (code || '') : 'to be assigned',
+  };
+}
+
+/** Recorded lasts for this mission only. */
+export function expireRecorded(state) {
+  if (state.flags) state.flags.recorded = false;
+  state.recordedMission = null;
+  return state;
+}
+
 export function applyCarry(mission, state) {
   const judged = classify(mission, state);
   state.outcome = judged.outcome;
   state.route = judged.route;
+  const defaults = carryDefaults(mission, { outcome: judged.outcome, route: judged.route, code: state.boxCode });
+  Object.assign(state.flags, defaults);
   const written = [];
   for (const row of (mission.carry && mission.carry.writes) || []) {
     if (row.when && !whenMet(state, row.when)) continue;
@@ -288,6 +307,7 @@ export function auditFlags(missions, catalog, engineWrites = ['prefiled', 'refus
     const flag = card.ok && card.ok.setFlag;
     if (flag) writes.add(flag);
   }
+  for (const name of writes) declares.add(name);
   const errors = [];
   for (const name of reads) {
     if (!declares.has(name) && !writes.has(name)) errors.push('undeclared ' + name);

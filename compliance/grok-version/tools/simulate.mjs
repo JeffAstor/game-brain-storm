@@ -1,6 +1,6 @@
 /**
  * simulate.mjs - plays a mission many times with simple scripted strategies, per squad and per route.
- *   node tools/simulate.mjs [games=1000] [missionFile=m00-test-notice.json]
+ *   node tools/simulate.mjs [games=1000] [missionFile=missions/m01-form-14b.json]
  * Uses only the DOM-free rules (js/game/*). Strategies are deliberately plain: walk to the right place,
  * file the obvious directive, retry on failure. A thoughtful player should do at least as well.
  */
@@ -288,7 +288,7 @@ export function playOnce(mission, catalog, props, squad, route, seed, trace) {
   return { win: s.outcome.result === 'win', route: s.outcome.route, reason: s.outcome.reason, turn: s.turn, pc: s.pc, po: s.po };
 }
 
-export function simulate({ games = 1000, missionFile = 'tests/fixtures/m00-test-notice.json' } = {}) {
+export function simulate({ games = 1000, missionFile = 'missions/m01-form-14b.json' } = {}) {
   const mission = J(missionFile), catalog = J('missions/options.json'), props = J('data/props.json').props;
   const pool = mission.squad.pool, rows = [];
   const kit = kitFor(mission);
@@ -350,7 +350,7 @@ if (process.argv[1] && process.argv[1].endsWith('simulate.mjs')) {
     process.exit(0);
   }
   const games = +(process.argv[2] || 1000);
-  const rows = simulate({ games, missionFile: process.argv[3] });
+  const rows = simulate({ games, ...(process.argv[3] ? { missionFile: process.argv[3] } : {}) });
   for (const r of rows) {
     console.log(`${r.squad.padEnd(6)} ${r.roles.padEnd(16)} best ${(r.best * 100).toFixed(1)}%`);
     for (const [n, x] of Object.entries(r.routes)) console.log(`    ${n.padEnd(20)} ${(x.win * 100).toFixed(1).padStart(5)}%  order ${x.order}  wins by ${JSON.stringify(x.byRoute)}  avg turn ${x.avgTurn.toFixed(2)} PC ${x.avgPc.toFixed(1)} PO ${x.avgPo.toFixed(1)}`);

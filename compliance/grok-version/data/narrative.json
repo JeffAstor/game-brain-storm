@@ -1174,7 +1174,7 @@
     "m02.poisonUsed",
     "m03.route",
     "m03.box",
-    "crate17"
+    "m03.crate17"
    ],
    "placeholders": {
     "{m01.box}": "display code of roster id (HAL, SAR, TAM, WEL, KES, FEN, SOL)"
@@ -1267,7 +1267,7 @@
      },
      {
       "when": {
-       "crate17": true
+       "m03.crate17": true
       },
       "text": "Crate 17: removed from Warehouse 3. Receipt attached."
      }
@@ -1395,13 +1395,13 @@
    "where": "chapter end, before the ending line (Commended / Reassigned / Retired)",
    "chosenBy": [
     "m05.route",
-    "copyToAnnex",
+    "m05.copyToAnnex",
     "lenzCalled"
    ],
    "variants": [
     {
      "when": {
-      "copyToAnnex": true
+      "m05.copyToAnnex": true
      },
      "text": "The Committee has reviewed the quarter, and one copy it was not sent. It has questions for the Third Floor. The Third Floor has referred them to you."
     },
@@ -1670,7 +1670,7 @@
    "where": "reaction after script.read (HAL deployed in m04)",
    "chosenBy": [
     "deployed:HAL",
-    "dossierRead"
+    "m04.dossierRead"
    ],
    "text": "Halloway reads the distribution line twice. He puts the page back as he found it.",
    "fallback": "No line. The distribution line itself is fixed text in the dossier footer (T1)."
@@ -1680,14 +1680,14 @@
    "mission": "m05-exit-interview",
    "where": "Staff Office m05 text; targets.lenz.lines (Leverage)",
    "chosenBy": [
-    "leverage.photographLenz (campaign flag)",
+    "m04.photographLenz (campaign flag)",
     "deployed:FEN"
    ],
    "variants": [
     {
      "target": "staffOffice",
      "when": {
-      "photograph": true,
+      "m04.photographLenz": true,
       "FEN refuses": true
      },
      "text": "Append to the Sanitation notice: Her photograph of the dossier is still Leverage on Lenz."
@@ -1695,7 +1695,7 @@
     {
      "target": "lenz",
      "when": {
-      "photograph": true,
+      "m04.photographLenz": true,
       "FEN not deployed": true
      },
      "text": "The photograph arrives without its photographer. Lenz looks at the initials, then at his drink."

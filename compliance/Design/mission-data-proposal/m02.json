@@ -7,7 +7,7 @@
  "district": "tenement",
  "campaign": {
   "order": 2,
-  "directed": true,
+  "deskOrder": true,
   "reads": [
    "m01.route",
    "protest.heating"
@@ -134,7 +134,7 @@
    "targets": [
     {
      "id": "foreman",
-     "name": "[NWB] Mill foreman",
+     "name": "Foreman Toth",
      "kind": "clerk",
      "compliance": {
       "start": 45
@@ -153,7 +153,8 @@
        "radius": 3
       }
      },
-     "quietAt": 60
+     "quietAt": 60,
+     "fullName": "Albin Toth"
     }
    ],
    "props": [
@@ -830,7 +831,8 @@
    },
    {
     "flag": "m02.box",
-    "value": "operativeWhoCompleted"
+    "value": "operativeWhoCompleted",
+    "codeFrom": "roster.code"
    },
    {
     "when": {
@@ -844,6 +846,8 @@
     "when": {
      "poisonUsed": true
     },
+    "flag": "m02.poisonUsed",
+    "value": true,
     "consequence": "ward",
     "alsoSeedsM05": "unanswered"
    },
@@ -853,7 +857,17 @@
     },
     "campaignFlag": "refusalOverrideUsed"
    }
-  ]
+  ],
+  "defaults": {
+   "route": {
+    "onSuccess": "the winning route id (persuasion, documentation, or pressure)",
+    "onPartialOrFailure": "none"
+   },
+   "box": {
+    "onSuccess": "display code of the operative who completed the route (roster.code, e.g. HAL, SAR, TAM, WEL, KES, FEN, SOL)",
+    "onPartialOrFailure": "to be assigned"
+   }
+  }
  },
  "results": {
   "success": {

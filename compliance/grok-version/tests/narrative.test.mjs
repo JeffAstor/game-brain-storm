@@ -6,7 +6,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import campaignDef from '../data/campaign.json' with { type: 'json' };
 import { checkNarrativeIds, resolveHook, hookById, officer, displayCode, officerLine } from '../js/game/narrative.js';
 import { operativeDeployed, operativeOnRoster } from '../js/game/conditions.js';
-import { auditFlags } from '../js/game/mission.js';
+import { auditFlags, carryDefaults, expireRecorded, conditionMet } from '../js/game/mission.js';
+import { rankReward, standardTrait } from '../js/game/roster.js';
+import { applyRefusalOverride } from '../js/game/metrics.js';
+import { TUNING } from '../js/data/tuning.js';
 import { rosterAt } from '../js/game/roster.js';
 
 const root = new URL('../', import.meta.url);
@@ -24,23 +27,24 @@ export function runNarrativeTests(t) {
 
   t('standard officers keep their ids and show SAR, TAM and WEL', () => {
     const roster = rosterAt('m01-form-14b');
-    const sar = roster.staff.find(s => s.id === 'STD-P');
-    const tam = roster.staff.find(s => s.id === 'STD-S');
-    const wel = roster.staff.find(s => s.id === 'STD-E');
+    const sar = roster.staff.find(s => s.id === 'SAR');
+    const tam = roster.staff.find(s => s.id === 'TAM');
+    const wel = roster.staff.find(s => s.id === 'WEL');
+    assert.equal(sar.replaces, 'STD-P');
     assert.equal(sar.name, 'Edith Sarne');
-    assert.equal(displayCode('STD-P'), 'SAR');
-    assert.equal(officerLine('STD-P', 'assign'), officer('STD-P').lines.assign);
+    assert.equal(displayCode('SAR'), 'SAR');
+    assert.equal(officerLine('SAR', 'assign'), officer('STD-P').lines.assign);
     assert.equal(tam.name, 'Josef Tamm');
-    assert.equal(displayCode('STD-S'), 'TAM');
+    assert.equal(displayCode('TAM'), 'TAM');
     assert.equal(wel.name, 'Konrad Weil');
-    assert.equal(displayCode('STD-E'), 'WEL');
+    assert.equal(displayCode('WEL'), 'WEL');
     assert.ok(officerLine('STD-E', 'success'));
     assert.ok(officerLine('STD-E', 'failure'));
   });
 
   t('hooks stay silent when the operative predicate is false', () => {
     const t6 = hookById('T6');
-    assert.equal(resolveHook(t6, { flags: { 'm02.speechGiven': true } }).includes('thanked'), true);
+    assert.equal(resolveHook(t6, { flags: { speechGiven: true } }).includes('thanked'), true);
     assert.equal(resolveHook(t6, { flags: {} }), t6.fallback);
     const on = { roster: ['HAL'], outcome: 'success', route: 'persuasion', flags: {} };
     assert.ok(operativeOnRoster(on, 'HAL'));
@@ -53,7 +57,7 @@ export function runNarrativeTests(t) {
     assert.equal(resolveHook(hookById('C2'), { deployed: [], roster: ['HAL'], outcome: 'partial' }), null);
     assert.equal(resolveHook(hookById('C5'), { deployed: ['HAL'], flags: {} }), null);
     assert.ok(resolveHook(hookById('C5'), { deployed: ['HAL'], flags: { 'm04.dossierRead': true } }).includes('distribution'));
-    const fenOut = { photograph: true, refused: ['FEN'], deployed: [], target: 'lenz', flags: { 'leverage.photographLenz': true } };
+    const fenOut = { refused: ['FEN'], deployed: [], target: 'lenz', flags: { 'm04.photographLenz': true } };
     assert.ok(resolveHook(hookById('F1'), fenOut).includes('photographer'));
     assert.equal(officer('STD-E').trait.name, 'Unflappable');
     assert.equal(hookById('T2').text.includes('Register 9-C'), true);
@@ -73,8 +77,40 @@ export function runNarrativeTests(t) {
     assert.ok(m02.script.some(s => s.setFlag === 'poisonUsed'));
     assert.ok(m02.carry.writes.some(w => w.flag === 'm02.poisonUsed'));
     const m04 = missions.find(m => m.id === 'm04-lost-property');
-    assert.equal(m04.flags.prefiled, false);
+    assert.equal(m04.flags['m04.prefiled'], false);
     assert.equal(m04.flags['m04.dossierRead'], false);
     assert.ok(m04.script.some(s => s.setFlag === 'm04.dossierRead'));
+  });
+
+  t('Jeff: one override, penalty-only collapse, Recorded expires, traits, carry defaults', () => {
+    assert.equal(TUNING.refusals.oncePerCampaign, true);
+    assert.equal(applyRefusalOverride({ refusalOverrideUsed: true }).ok, false);
+    const broke = { pc: 0, penalties: 0, outcome: { result: 'lose' }, mission: missions[0], turn: 1, turnLimit: 8, po: 4, flags: {} };
+    assert.equal(conditionMet(broke, { type: 'pcAtMost', value: 0, cause: 'penalty' }), false);
+    broke.penalties = 3;
+    assert.equal(conditionMet(broke, { type: 'pcAtMost', value: 0, cause: 'penalty' }), true);
+    const rec = { flags: { recorded: true }, recordedMission: 'm01-form-14b', missionId: 'm01-form-14b' };
+    expireRecorded(rec);
+    assert.equal(rec.flags.recorded, false);
+    const sar = rosterAt('m01-form-14b').staff.find(s => s.id === 'SAR');
+    sar.rank = 1;
+    assert.equal(standardTrait(sar).id, 'former_clerk');
+    assert.equal(rankReward({ id: 'SAR', standard: true, hired: null }).kind, 'namedTrait');
+    assert.equal(rankReward({ id: 'REC', standard: true, hired: null }).kind, 'slot');
+    assert.equal(rankReward({ id: 'HAL', hired: 'halloway' }).kind, 'choice');
+    const win = carryDefaults(missions[0], { outcome: 'win', route: 'documentation', code: 'SAR' });
+    assert.equal(win['m01.route'], 'documentation');
+    assert.equal(win['m01.box'], 'SAR');
+    const lose = carryDefaults(missions[0], { outcome: 'failure', route: null, code: 'SAR' });
+    assert.equal(lose['m01.route'], 'none');
+    assert.equal(lose['m01.box'], 'to be assigned');
+    assert.equal(missions[0].campaign.deskOrder, true);
+    assert.equal(missions[0].campaign.directed, undefined);
+    assert.ok(missions[0].options.available.includes('carbon_copy'));
+    const m04 = missions.find(m => m.id === 'm04-lost-property');
+    assert.equal(m04.locationDeck.cards.find(c => c.id === 'blank1').text, 'A gull is entered as cargo.');
+    const names = missions.flatMap(m => m.locations.flatMap(l => [...(l.targets || []), ...(l.props || [])].map(x => x.fullName).filter(Boolean)));
+    for (const name of ['Agata Kral', 'Albin Toth', 'Mirek Brannock', 'Judit Varga', 'Oskar Fehr']) assert.ok(names.includes(name), name);
+    assert.equal(read('data/campaign.json').name, 'The Quarterly Return');
   });
 }

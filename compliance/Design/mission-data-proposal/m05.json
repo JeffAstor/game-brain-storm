@@ -7,11 +7,11 @@
  "district": "civic",
  "campaign": {
   "order": 5,
-  "directed": true,
+  "deskOrder": true,
   "chapterEnd": true,
   "reads": [
    "m04.dossierRead",
-   "leverage.photographLenz",
+   "m04.photographLenz",
    "consequences",
    "refusalOverrideUsed",
    "m01.box",
@@ -74,6 +74,7 @@
     "rung": "moderate"
    }
   },
+  "friendNote": "Ivo is Halloway's Carbon Copy friend (Jeff, 6 Dec 2026). Detention is not ordered, so Halloway deploys. Carbon Copy chains on the shared Ministry and Ash Row tags in the function room. The payoff is text only (NWB hooks C1–C4): conditions deployed:HAL and rosterIncludes:HAL. No new refusal or Heat sting.",
   "startLocation": "function_room",
   "startCells": [
    [
@@ -132,6 +133,15 @@
       2
      ],
      "quietAt": 60,
+     "carbonCopyFriendOf": "HAL",
+     "recurring": true,
+     "lineHooks": {
+      "conditions": [
+       "deployed:HAL",
+       "rosterIncludes:HAL"
+      ],
+      "note": "Display only. Full lines are in narrative/missions-redesign-01.md §9a (C1–C4)."
+     },
      "schedule": [
       {
        "turn": 6,
@@ -189,6 +199,14 @@
      "behaviour": {
       "watch": {
        "radius": 3
+      }
+     },
+     "startFrom": {
+      "m04.photographLenz": {
+       "true": {
+        "leverage": "photograph",
+        "note": "dev-only: the m04 photograph is Leverage on Lenz even if Fennick is not here."
+       }
       }
      },
      "schedule": [
@@ -332,7 +350,7 @@
    "targets": [
     {
      "id": "bartender",
-     "name": "[NWB] Bartender",
+     "name": "Bartender Oskar",
      "kind": "clerk",
      "compliance": {
       "start": 40
@@ -347,6 +365,7 @@
       3,
       0
      ],
+     "fullName": "Oskar Fehr",
      "talkReveals": {
       "atLeast": 50,
       "onFile": [
@@ -496,14 +515,14 @@
   {
    "id": "ash_row_archive",
    "name": "Records Office, Ash Row – the Archive",
-   "purpose": "Documentation: Register 9-C. Ivo's empty desk. Two turns from the club.",
+   "purpose": "Documentation: Register 9-C. Ivo's empty desk. Two turns from the club. A location of m05 in its own right, not a legacy mission.",
    "board": {
     "cols": 7,
     "rows": 5,
     "walls": "perimeter",
     "tileset": "ash_row_archive",
     "image": "assets/maps/{mission}/ash_row_archive.jpg",
-    "note": "The m00 archive board, reused: cabinets north, Ivo's cleared desk centre, duty clerk at the door.",
+    "note": "Cabinets north, Ivo's cleared desk centre, duty clerk at the door. Board art reuses the existing archive asset at assets/img/map-m00-office.jpg (keep that file; it is the ash_row_archive board, not a shippable assignment).",
     "blocked": []
    },
    "alert": {
@@ -831,10 +850,15 @@
     "value": "route"
    },
    {
+    "flag": "m05.box",
+    "value": "operativeWhoCompleted",
+    "codeFrom": "roster.code"
+   },
+   {
     "when": {
      "outcome": "failure"
     },
-    "flag": "copyToAnnex",
+    "flag": "m05.copyToAnnex",
     "heat": 2,
     "bucket": "exposure"
    },
@@ -847,13 +871,23 @@
    {
     "chapterEnd": "tally"
    }
-  ]
+  ],
+  "defaults": {
+   "route": {
+    "onSuccess": "the winning route id (persuasion, documentation, or pressure)",
+    "onPartialOrFailure": "none"
+   },
+   "box": {
+    "onSuccess": "display code of the operative who completed the route (roster.code, e.g. HAL, SAR, TAM, WEL, KES, FEN, SOL)",
+    "onPartialOrFailure": "to be assigned"
+   }
+  }
  },
  "results": {
   "success": {
-   "persuasion": "[NWB]",
+   "persuasion": "[NWB] (hook if HAL completed the affidavit: silencing his friend)",
    "documentation": "[NWB]",
-   "pressure": "[NWB] (Detain and Sanitation differ)"
+   "pressure": "[NWB] (Detain and Sanitation differ; hook if HAL was in the squad)"
   },
   "partial": "[NWB]",
   "failure": "[NWB] (the only outcome where a copy reaches the Committee Annex)",

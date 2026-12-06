@@ -37,7 +37,7 @@
 |---|---|---|
 | `schema: 2`, `status: "PROPOSAL"` | NEW | |
 | `id`, `name`, `classification`, `district` | existing | |
-| `campaign.order`, `directed`, `directedLine` | existing-ish | |
+| `campaign.order`, `deskOrder`, `deskOrderLine` | **NEW name** | `deskOrder: true` means the Desk issued this job. Renamed from `directed` so it does not collide with a Directed assignment (`directedFallback`, `records.deploy.directed`). |
 | `campaign.reads[]` | **NEW** | Carry flags this mission uses (for `startFrom`, text hooks, and the deck) |
 | `campaign.prepDays`, `campaign.prepEffects[]` | **NEW** | m03: macro action → mission effect |
 | `campaign.protest` | existing card | Its effect on this mission (e.g. all-location Alert) |
@@ -150,3 +150,40 @@ The script checks that:
 - each mission has 2–4 locations.
 
 It printed "checks ok" on the last run.
+
+
+## 4. Updates (6 Dec 2026, evening)
+
+**Carry flags are prefixed.** Mission-scoped flags may stay bare (`speechGiven`). Anything written for a later mission uses `mNN.name`.
+- m02 writes `m02.poisonUsed` when Poison was used (absent means false).
+- m03 writes `m03.crate17` (NWB textHooks may still key `crate17`; treat as an alias).
+- m04 writes `m04.dossierRead`, `m04.prefiled`, `m04.photographLenz`.
+- `m04.prefiled` is declared in `flags` and is written when the claim ticket is presented to Ostrova (`t_present`) or when the claims book is amended (`p_amend`). The turn-3 tannoy is skipped if this flag is set or the dossier is already in hand.
+
+**`mNN.route` and `mNN.box`** (`carry.defaults`, written on every mission):
+- On **success**: `route` is the winning route id (`persuasion`, `documentation`, `pressure`); `box` is the display code of the operative who completed it (`roster.code`: HAL, SAR, TAM, WEL, KES, FEN, SOL).
+- On **partial or failure**: `route` is `"none"`; `box` is `"to be assigned"`.
+- NWB's T1, T7 and T8 already use these values.
+
+**Roster ids.** `STD-P` / `STD-S` / `STD-E` are remapped to **SAR** (Edith Sarne, Records, Paper), **TAM** (Josef Tamm, Intel, Scout), **WEL** (Konrad Weil, Security, Enforcer). Each start record has `replaces` for the NWB overlay, which still keys the old id. Box codes are SAR, TAM, WEL.
+
+**Standard-officer traits** at Established (existing effect types; Design 2.8 wording for Former Clerk and Unflappable):
+
+| Officer | Trait | Rule | Flavour |
+|---|---|---|---|
+| Sarne (SAR) | Former Clerk | Paper cards are one risk step better against clerks. | She has stood behind that counter. Her form is the one on top. |
+| Tamm (TAM) | Keen | Observe Closely rolls one step better, once per mission. | He has already looked. He will look again, with enthusiasm. |
+| Weil (WEL) | Unflappable | Ignores the first Hurt in each mission. | Bruises are noted. He apologises for them. |
+
+Named hires still pick +1 slot or a second trait. Recruits (not these three) gain +1 slot, not a named trait.
+
+**Fennick's photograph.** `m04.photographLenz` is a campaign flag, written when Fennick copies the dossier. m05 grants Leverage on Lenz from the flag whether or not she deploys.
+
+**Text conditions (display only), for Code Monkey 1:**
+- `deployed:HAL` — Halloway is in the deployed squad. Used by C2, C3 (Ivo and Dorota openings), C5, and Halloway's m05 speech line.
+- `rosterIncludes:HAL` — Halloway is on the campaign roster, whether or not he is deployed (including Favour-out). Used by C1, the `ivo_copy` pick-up line, and the T8 clause "He thanks Halloway separately, for the second copies."
+If a condition cannot be tested, use the hook's fixed fallback (usually no line). Lines live in `narrative/missions-redesign-01.md` §9a.
+
+**No tutorial assignment.** Do not ship `m00-test-notice`. `ash_row_archive` is a location of m05. Keep the board art file `assets/img/map-m00-office.jpg` and point the location's `board.image` at it. The m04 dossier page one (T2) is a fixed Register 9-C line and reads no earlier-mission state.
+
+**`carbon_copy`** is in `options.available` for m01–m05.

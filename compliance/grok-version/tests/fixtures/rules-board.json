@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "m00-test-notice",
-  "name": "Test Notice",
-  "classification": "Internal – Policy Alignment Section",
+  "id": "rules-board",
+  "name": "Rules board",
+  "classification": "Internal \u2013 Policy Alignment Section",
   "difficulty": "Trial",
   "description": "Get Notice 9-C acknowledged at the Records Office on Ash Row, Civic Centre. Persuade the clerk, fix the register, or take the office over. Four turns.",
   "turnLimit": 4,

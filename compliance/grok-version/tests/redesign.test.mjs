@@ -130,7 +130,7 @@ export function runRedesignTests(t) {
     const speech = freshState(m);
     speech.turn = 5;
     fireScripts(m, speech);
-    assert.equal(speech.flags['m02.speechGiven'], true);
+    assert.equal(speech.flags.speechGiven, true);
     const before = speech.compliance.petra || 0;
     assert.ok(Object.values(speech.compliance).some((n, i) => n > 0));
     speech.outcome = 'win';
@@ -173,8 +173,9 @@ export function runRedesignTests(t) {
     const photo = freshState(m);
     photo.copiedBy = { item: 'dossier', by: 'FEN' };
     fireScripts(m, photo);
-    assert.equal(photo.leverageCarry.target, 'lenz');
-    assert.equal(photo.leverageCarry.nextMission, 'm05');
+    assert.equal(photo.flags['m04.photographLenz'], true);
+    const lenz = missions['m05-exit-interview'].locations.flatMap(l => l.targets || []).find(t => t.id === 'lenz');
+    assert.equal(lenz.startFrom['m04.photographLenz'].true.leverage, 'photograph');
   });
 
   t('redesign 11: m05 coat, Lenz, Ivo, and Commended at Heat 7', () => {
@@ -194,13 +195,13 @@ export function runRedesignTests(t) {
     call.turn = 5;
     call.where.lenz = 'bar_cloakroom';
     fireScripts(m, call);
-    assert.equal(call.flags['m05.lenzCalled'], true);
+    assert.equal(call.flags.lenzCalled, true);
     const quiet = freshState(m);
     quiet.turn = 5;
     quiet.where.lenz = 'bar_cloakroom';
     quiet.quiet.lenz = true;
     fireScripts(m, quiet);
-    assert.equal(quiet.flags['m05.lenzCalled'], false);
+    assert.equal(quiet.flags.lenzCalled, false);
     assert.equal(dossierLine(), 'Page one. Register 9-C, Ash Row. Kept by I. Marek. Requesting officer: none was required.');
     assert.equal(TUNING.chapters.heat.commendedAtMost, 7);
   });

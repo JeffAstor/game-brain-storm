@@ -9,22 +9,26 @@ import { whenMet, operativeDeployed, operativeOnRoster } from './conditions.js';
 export const NARRATIVE = narrative;
 
 const officers = Object.fromEntries((narrative.campaign.roster.start || []).map(r => [r.id, r]));
+const byCode = Object.fromEntries((narrative.campaign.roster.start || []).filter(r => r.code).map(r => [r.code, r]));
 
-export function officer(id) { return officers[id] || null; }
+/** Narrative still keys STD-P/S/E. The roster id is SAR/TAM/WEL, with `replaces` pointing at the old id. */
+export function officer(id) {
+  return officers[id] || byCode[id] || null;
+}
 
 /** Display code. Roster ids STD-P/S/E stay; the screen shows SAR, TAM, WEL. */
 export function displayCode(id) {
-  const row = officers[id];
+  const row = officer(id);
   return (row && row.code) || id;
 }
 
 export function officerLine(id, kind) {
-  const row = officers[id];
+  const row = officer(id);
   return (row && row.lines && row.lines[kind]) || '';
 }
 
 export function presentOperative(op) {
-  const row = officers[op.id];
+  const row = officers[op.replaces] || officers[op.id] || byCode[op.code] || byCode[op.id];
   if (!row) return op;
   op.name = row.name;
   op.code = row.code || op.id;
@@ -47,8 +51,10 @@ function hookGate(hook, state) {
     }
     const on = c.match(/^(.+) on roster$/);
     if (on && !operativeOnRoster(state, on[1])) return false;
-    if (!hook.variants && !hook.pages && !hook.template && flagMap[c]) {
-      if (!(state.flags && state.flags[flagMap[c]])) return false;
+    const mapped = flagMap[c] || c;
+    const knownFlag = flagMap[c] || Object.values(flagMap).includes(c);
+    if (!hook.variants && !hook.pages && !hook.template && knownFlag) {
+      if (!(state.flags && state.flags[mapped])) return false;
     }
   }
   return true;
@@ -144,8 +150,10 @@ export function checkNarrativeIds(missions, campaign) {
   const byId = Object.fromEntries(missions.map(m => [m.id, m]));
   if (narrative.campaign.id !== campaign.id) errors.push('campaign id ' + narrative.campaign.id);
   const startIds = new Set((campaign.roster.start || []).map(r => r.id));
+  const replaced = new Set((campaign.roster.start || []).map(r => r.replaces).filter(Boolean));
+  const codes = new Set((campaign.roster.start || []).map(r => r.code).filter(Boolean));
   for (const row of narrative.campaign.roster.start || []) {
-    if (!startIds.has(row.id)) errors.push('roster ' + row.id);
+    if (!startIds.has(row.id) && !replaced.has(row.id) && !codes.has(row.code)) errors.push('roster ' + row.id);
   }
   for (const join of narrative.campaign.roster.joins || []) {
     const mech = (campaign.roster.joins || [])[join.index];
