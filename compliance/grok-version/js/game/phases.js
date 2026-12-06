@@ -3,12 +3,13 @@
  * Pure state transitions; the UI calls these and re-renders. No DOM.
  */
 import { logLine } from './state.js';
-import { targetsFor, allActiveOps, resolveAll, checkOutcome, computeVision, initFog, runOppositionActors } from './rules.js';
+import { targetsFor, allActiveOps, resolveAll, checkOutcome, computeVision, initFog, runOppositionActors, noteSightings, applyScript, applyAlertStep } from './rules.js';
 
 const addMinutes = (s, n) => { s.minutes += n; };
 
 export function startMission(s) {
   initFog(s);
+  applyScript(s);
   logLine(s, `Assignment opened: ${s.mission.name}.`);
   logLine(s, 'Movement Phase started.');
 }
@@ -22,6 +23,7 @@ export function endMovement(s) {
   const n = allActiveOps(s).length;
   logLine(s, 'Directive Phase started.');
   logLine(s, n ? `${n} operative${n === 1 ? '' : 's'} with a valid target.` : 'No operative has a valid target.');
+  noteSightings(s);
   s.phase = 'directive';
 }
 
@@ -51,6 +53,7 @@ export function runOpposition(s) {
   addMinutes(s, s.mission.clock.minutesPerPhase);
   logLine(s, 'Opposition Phase started.');
   const ev = runOppositionActors(s);
+  ev.push(...applyAlertStep(s));
   if (!ev.length) logLine(s, 'Opposition turn: no activity recorded.');
   s.lastOpposition = ev;
   computeVision(s);
@@ -64,5 +67,6 @@ export function nextTurn(s) {
   for (const id of s.opOrder) { const o = s.ops[id]; o.mp = o.maxMp; o.dir = null; o.targets = []; }
   s.phase = 'movement';
   computeVision(s);
+  applyScript(s);
   logLine(s, `Movement Phase started. Turn ${s.turn} of ${s.mission.turnLimit}.`);
 }

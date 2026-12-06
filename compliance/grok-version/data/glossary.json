@@ -19,7 +19,7 @@
   "po": {
     "title": "Public Order",
     "long": true,
-    "text": "How calm the district is, from 5 (Secure) down to 0 (Collapse). Failed or heavy-handed directives lower it. Reaching Unrest (2) or lower counts as a Visible Disturbance and costs 3 PC. At Collapse the mission fails."
+    "text": "How calm the district is, from 5 (Secure) down to 0 (Collapse). Failed or heavy-handed directives lower it. Reaching Disturbed (2) during play costs 3 PC, once each time the line is crossed. At Collapse the mission fails."
   },
   "po.secure": {
     "title": "5 - Secure",
@@ -33,9 +33,13 @@
     "title": "3 - Tense",
     "text": "People are talking. One more mishap and it shows."
   },
+  "po.disturbed": {
+    "title": "2 - Disturbed",
+    "text": "Visible Disturbance. Dropping to this level during play costs 3 PC, once per crossing."
+  },
   "po.unrest": {
-    "title": "2 - Unrest",
-    "text": "Visible Disturbance. Entering this level costs 3 PC."
+    "title": "2 - Disturbed",
+    "text": "Visible Disturbance. Dropping to this level during play costs 3 PC, once per crossing."
   },
   "po.critical": {
     "title": "1 - Critical",

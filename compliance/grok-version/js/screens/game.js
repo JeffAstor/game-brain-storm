@@ -8,7 +8,6 @@ import { qs, qsa, esc } from '../ui/dom.js';
 import { openModal, confirmModal } from '../ui/modal.js';
 import { RULES_HTML } from '../ui/rulesHtml.js';
 import { createBoardView } from '../ui/boardView.js';
-import { openDirectiveModal } from '../ui/directiveModal.js';
 import * as view from '../ui/sidebar.js';
 import { createState, opAt, logLine } from '../game/state.js';
 import * as R from '../game/rules.js';
@@ -17,6 +16,8 @@ import { newSeed } from '../game/seed.js';
 import * as SQ from '../game/squad.js';
 import { tipAttr, hideTips } from '../ui/tooltips.js';
 import { playResolution } from '../ui/resolutionPopup.js';
+import { renderNpcPanel, clearPanelPops } from '../ui/npcPanel.js';
+import { heatEffects } from '../game/metrics.js';
 
 const TEMPLATE = (m) => `
 <div class="app-game">
@@ -61,6 +62,10 @@ const TEMPLATE = (m) => `
         <span class="cover-blown d-none" id="pcZero">COVER BLOWN</span>
       </section>
       <section class="card2"><h6><span${tipAttr('po')}>${esc(m.scales.publicOrder.label)}</span></h6><div id="poList"></div></section>
+      <section class="panel alert-strip" id="alertCard"></section>
+      <section class="heat-warn d-none" id="heatCard"></section>
+      <section class="panel d-none" id="districtCard"></section>
+      <div id="npcDock"></div>
       <section class="card2"><h6>Operatives <span id="opCount"></span></h6><div id="opList"></div></section>
       <section class="card2"><h6><span${tipAttr('routes')}>Objective &middot; any one route</span></h6><div id="routeList"></div></section>
       <section class="card2"><h6><span${tipAttr('compliance')}>People &middot; Compliance</span></h6><div id="locList"></div></section>
@@ -91,20 +96,28 @@ const TEMPLATE = (m) => `
   </footer>
 </div>`;
 
-export function mount(root, ctx, { missionId, squad }) {
+export function mount(root, ctx, params = {}) {
+  const { missionId, squad } = params;
   const base = ctx.missions.find(x => x.id === missionId);
   // Squad missions need a confirmed selection; without one, go and choose.
   if (SQ.hasSquad(base) && !(squad && SQ.squadStatus(base, squad).valid)) { ctx.go('squad', { missionId }); return; }
   const mission = SQ.buildMission(base, squad || []);
   const seed = newSeed();
   const s = createState(mission, ctx.catalog, seed, ctx.props);
+  if (typeof params.budget === 'number') { s.pc = params.budget; s.budget = params.budget; }
+  else s.budget = s.pc;
+  if (typeof params.heat === 'number') {
+    s.heat = params.heat; s.dayStartHeat = params.dayStartHeat ?? params.heat;
+    if (!params.replay) s.alert += heatEffects(s.heat).alertAtStart;
+  }
+  s.wagesPaid = params.wages || 0;
   P.startMission(s);
   logLine(s, `Random seed ${seed}.`);
   root.innerHTML = `<div class="screen" style="overflow:hidden">${TEMPLATE(mission)}</div>`;
 
   // UI-only state (not part of the game state): which operative is selected, whether an animation is running.
   // compShown: per-target compliance to DISPLAY on the board while result pop-ups step through (null = live value).
-  const ui = { selected: null, busy: false, pos: null, timers: [], compShown: null };
+  const ui = { selected: null, busy: false, pos: null, timers: [], compShown: null, ti: 0 };
   const later = (fn, ms) => { const t = setTimeout(fn, ms); ui.timers.push(t); return t; };
   const board = createBoardView(root, s, { onCell, onToken }, ctx.props);
   let hintTimer = null;
@@ -119,6 +132,11 @@ export function mount(root, ctx, { missionId, squad }) {
     board.renderCells(ui, s.phase === 'movement' && sel ? R.reachable(s, sel) : null);
     board.renderFog();
     view.renderBottom(root, s, ui);
+    renderNpcPanel(root, s, ui, {
+      onAction: (optId, targetId) => { if (ui.selected) R.lockDirective(s, ui.selected, optId, targetId); renderAll(); },
+      onTarget: i => { ui.ti = i; renderAll(); },
+      onRefresh: () => renderAll(),
+    });
     qs('#bbPhaseBox', root).dataset.tip = 'phase.' + (s.phase === 'opposition' ? 'opposition' : s.phase);
     setHint(view.hintFor(s, ui), false);
   }
@@ -134,10 +152,10 @@ export function mount(root, ctx, { missionId, squad }) {
     const op = s.ops[id];
     if (s.phase === 'movement') { ui.selected = ui.selected === id ? null : id; renderAll(); }
     else if (s.phase === 'directive') {
-      ui.selected = id; renderAll();
-      if (!op.targets.length) setHint(`${id} has no adjacent target this turn.`, true);
+      ui.selected = id; ui.ti = 0; renderAll();
+      if (!op.targets.length) setHint(`${id} has no one in reach. The file stays empty until you move next to a person.`, true);
       else if (op.dir) setHint(`${id} has already locked a directive this turn.`, true);
-      else openDirectiveModal(s, op, (optId, targetId) => { R.lockDirective(s, id, optId, targetId); renderAll(); });
+      else setHint('The file is on the right. Choose an action, or open Basic actions.', true);
     } else { ui.selected = id; renderAll(); }
   }
   function onToken(id) { selectOp(id); }
@@ -203,7 +221,7 @@ export function mount(root, ctx, { missionId, squad }) {
   qs('#logToggle', root).addEventListener('click', () => qs('#logCard', root).classList.toggle('collapsed'));
   qsa('[data-act="rules"]', root).forEach(b => b.addEventListener('click', showRules));
   qs('#actGrid', root).addEventListener('click', () => setHint('Grid overlay: ' + board.cycleGrid(), true));
-  qs('#actRestart', root).addEventListener('click', async () => { if (await confirmModal('Restart mission', 'Restart this mission from the beginning? Progress will be lost.', 'Restart')) ctx.go('game', { missionId, squad }); });
+  qs('#actRestart', root).addEventListener('click', async () => { if (await confirmModal('Restart mission', 'Restart this mission from the beginning? Progress will be lost.', 'Restart')) ctx.go('game', { missionId, squad, budget: s.budget, heat: s.heat, wages: s.wagesPaid, replay: true }); });
   qs('#actQuit', root).addEventListener('click', async () => { if (await confirmModal('Abandon mission', 'Abandon this mission and return to the title screen?', 'Abandon')) ctx.go('title'); });
   const onKey = e => { if (e.key === 'Escape' && !document.querySelector('.modal.show') && s.phase === 'movement' && ui.selected) { ui.selected = null; renderAll(); } };
   const onResize = () => board.fit();
@@ -218,6 +236,7 @@ export function mount(root, ctx, { missionId, squad }) {
     ui.timers.forEach(clearTimeout); clearTimeout(hintTimer);
     const ov = document.getElementById('rpOverlay'); if (ov) ov.remove();
     document.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize);
+    clearPanelPops();
     delete window.__compliance;
   };
 }

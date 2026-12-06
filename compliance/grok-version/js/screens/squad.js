@@ -9,6 +9,8 @@ import { esc, qs, qsa } from '../ui/dom.js';
 import { tipAttr } from '../ui/tooltips.js';
 import { roleOptions } from '../game/optionInfo.js';
 import * as SQ from '../game/squad.js';
+import { TUNING } from '../data/tuning.js';
+import { deployBudget, wageFor, suggestedBudget } from '../game/metrics.js';
 
 const RISK = { low: 'Low', moderate: 'Moderate', high: 'High' };
 const coord = ([c, r]) => String.fromCharCode(65 + c) + (r + 1);
@@ -32,6 +34,9 @@ export function mount(root, ctx, { missionId, squad: initial }) {
   if (!SQ.hasSquad(m)) { ctx.go('game', { missionId, squad: null }); return; }   // fixed-operative mission: nothing to choose
   const sq = m.squad, sc = m.scales;
   let sel = (initial || []).filter(id => sq.pool.some(p => p.id === id)).slice(0, sq.size);
+  let take = null, loan = false;
+  const camp = ctx.campaign || { wallet: TUNING.wallet.standaloneStart, heat: 0, dayStartHeat: 0 };
+  ctx.campaign = camp;
 
   const cards = sq.pool.map(p => {
     const role = m.roles[p.role], acts = roleOptions(m, ctx.catalog, p.role, ctx.props);
@@ -70,6 +75,7 @@ export function mount(root, ctx, { missionId, squad: initial }) {
         <div class="squad-actions"><button class="btn-plain" id="btnBack" type="button">Back</button><button class="btn-main" id="btnConfirm" type="button">Confirm Squad</button></div>
       </div>
       <div class="squad-msg" id="squadMsg"></div>
+      <div class="squad-wallet" id="wallet"></div>
       <div class="opcards">${cards}</div>
     </div>
   </div>`;
@@ -94,17 +100,46 @@ export function mount(root, ctx, { missionId, squad: initial }) {
     conf.disabled = !st.valid;
     conf.textContent = st.valid ? 'Confirm Squad' : `Confirm Squad (${st.count}/${st.size})`;
     qs('#squadMsg', root).textContent = st.missing.length ? `Required: ${st.missing.map(r => m.roles[r].label).join(', ')}.` : '';
+    const ops = sel.map(id => sq.pool.find(p => p.id === id));
+    const wages = ops.reduce((n, o) => n + wageFor(o), 0);
+    const wall = camp.wallet + (loan ? TUNING.wallet.loan.pc : 0);
+    const left = wall - wages;
+    const suggested = suggestedBudget({ wallet: wall, wages, cardsPc: 0 });
+    const maxTake = Math.max(0, Math.min(TUNING.wallet.missionBudgetMax, left));
+    if (take === null || take > maxTake) take = Math.min(suggested, maxTake);
+    const neg = left < 0;
+    const box = qs('#wallet', root);
+    box.innerHTML = `<div class="wallet${neg ? ' is-neg' : ''}"><h3>PC wallet</h3>
+      <div class="flow" aria-label="Wallet ${wall}, minus wages ${wages}, equals ${left}"><div><small>Wallet</small><b>${wall}</b></div><span>−</span><div><small>Wages</small><b class="wg">${wages}</b></div><span>=</span><div><small>Left</small><b class="${neg ? 'neg' : ''}">${left}</b></div></div>
+      <div class="take"><small>Then take into the mission (max ${TUNING.wallet.missionBudgetMax})</small>
+        <div class="stepper"><button type="button" class="btn-ghost" id="dec" ${neg ? 'disabled' : ''}>−</button><output id="takeval">${neg ? 0 : take}</output><button type="button" class="btn-ghost" id="inc" ${neg ? 'disabled' : ''}>+</button><span class="t-muted">Suggested ${suggested}. Wallet after: ${neg ? 0 : left - take}</span></div></div>
+      <div class="wl-msg${neg ? ' neg' : ''}"><b>${neg ? 'Cannot pay' : 'Wages first'}</b> ${neg ? 'Dismiss someone or take a Directorate loan (+2 PC, +2 Heat).' : 'Wages come out of the wallet, then you choose the mission budget.'}</div>
+      ${neg ? '<button type="button" class="btn-main" id="loan" style="margin-top:8px">Take Directorate loan</button>' : (loan ? '<button type="button" class="btn-plain" id="loan" style="margin-top:8px">Repay loan</button>' : '')}
+    </div>`;
+    const dec = qs('#dec', root), inc = qs('#inc', root);
+    if (dec) dec.onclick = () => { take = Math.max(0, take - 1); render(); };
+    if (inc) inc.onclick = () => { take = Math.min(maxTake, take + 1); render(); };
+    const loanBtn = qs('#loan', root);
+    if (loanBtn) loanBtn.onclick = () => { loan = !loan; take = null; render(); };
+    conf.disabled = !st.valid || neg;
   }
 
   function toggle(id) {
     const can = SQ.canToggle(m, sel, id);
     if (!can.ok) { qs('#squadMsg', root).textContent = can.reason; return; }
-    sel = SQ.toggle(m, sel, id); render();
+    sel = SQ.toggle(m, sel, id); take = null; render();
   }
 
   // Whole card toggles; the button is the obvious target, tooltips inside still work on hover.
   qsa('.opcard', root).forEach(card => card.addEventListener('click', e => { if (!e.target.closest('[data-tip]') || e.target.closest('.opc-btn')) toggle(card.dataset.id); }));
   qs('#btnBack', root).addEventListener('click', () => ctx.go('briefing', { missionId }));
-  qs('#btnConfirm', root).addEventListener('click', () => { if (SQ.squadStatus(m, sel).valid) ctx.go('game', { missionId, squad: [...sel] }); });
+  qs('#btnConfirm', root).addEventListener('click', () => {
+    if (!SQ.squadStatus(m, sel).valid) return;
+    const ops = sel.map(id => sq.pool.find(p => p.id === id));
+    const dep = deployBudget({ wallet: camp.wallet, heat: camp.heat, dayStartHeat: camp.dayStartHeat ?? camp.heat, operatives: ops, budget: take, takeLoan: loan });
+    if (!dep.ok) { qs('#squadMsg', root).textContent = 'The wallet cannot cover the wages.'; return; }
+    camp.wallet = dep.wallet; camp.heat = dep.heat;
+    ctx.go('game', { missionId, squad: [...sel], budget: dep.budget, wages: dep.wages, heat: dep.heat, dayStartHeat: camp.dayStartHeat ?? 0 });
+  });
   render();
 }
