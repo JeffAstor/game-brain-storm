@@ -1,0 +1,539 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://compliance.game/schema/mission.json",
+  "title": "Compliance chapter or mission",
+  "description": "A file is either a campaign chapter (world map and sites) or one mission (mission map plus location boards). See docs/mission-format.md.",
+  "oneOf": [
+    { "$ref": "#/$defs/chapter" },
+    { "$ref": "#/$defs/mission" }
+  ],
+  "$defs": {
+    "chapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "id", "name", "days", "startDistrict", "squad", "districts", "sites"],
+      "properties": {
+        "schema": { "const": 1 },
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "days": { "type": "integer", "minimum": 1 },
+        "startDistrict": { "type": "string" },
+        "opening": { "type": "string" },
+        "goal": { "type": "string" },
+        "squad": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "districts": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/district" } },
+        "sites": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/site" } },
+        "schedule": { "type": "array", "items": { "$ref": "#/$defs/scheduleEvent" } },
+        "directed": { "type": "array", "items": { "$ref": "#/$defs/directed" } },
+        "alertRules": { "type": "array", "items": { "$ref": "#/$defs/alertRule" } }
+      }
+    },
+    "district": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "unrest", "control"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "file": { "type": "string" },
+        "unrest": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "control": { "enum": ["Hostile", "Neutral", "Cooperative", "Compliant"] }
+      }
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "district", "mission"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "district": { "type": "string" },
+        "mission": { "type": "string" },
+        "file": { "type": "string" },
+        "after": { "type": "array", "items": { "type": "string" } },
+        "endsChapter": { "type": "boolean" },
+        "receivesConsequences": { "type": "boolean" }
+      }
+    },
+    "scheduleEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "day"],
+      "properties": {
+        "id": { "type": "string" },
+        "day": { "type": "integer", "minimum": 1 },
+        "unlessFlag": { "type": "array", "items": { "type": "string" } },
+        "unrest": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "setFlag": { "type": "string" },
+        "log": { "type": "string" },
+        "elseLog": { "type": "string" }
+      }
+    },
+    "directed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["day", "site"],
+      "properties": {
+        "day": { "type": "integer", "minimum": 1 },
+        "site": { "type": "string" }
+      }
+    },
+    "alertRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flag", "district", "amount"],
+      "properties": {
+        "flag": { "type": "string" },
+        "district": { "type": "string" },
+        "amount": { "type": "integer" }
+      }
+    },
+    "mission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "id", "name", "turnLimit", "economy", "missionMap", "locations", "npcs", "win", "lose", "results"],
+      "properties": {
+        "schema": { "const": 1 },
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "classification": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "description": { "type": "string" },
+        "turnLimit": { "type": "integer", "minimum": 1 },
+        "detentionOrdered": { "type": "boolean" },
+        "sanitation": { "type": "boolean" },
+        "crisis": { "type": "boolean" },
+        "economy": { "$ref": "#/$defs/economy" },
+        "squad": { "$ref": "#/$defs/squad" },
+        "operatives": { "type": "array", "items": { "$ref": "#/$defs/operative" } },
+        "roles": { "type": "object", "additionalProperties": { "$ref": "#/$defs/role" } },
+        "briefing": { "$ref": "#/$defs/briefing" },
+        "clock": { "$ref": "#/$defs/clock" },
+        "scales": { "$ref": "#/$defs/scales" },
+        "rules": { "$ref": "#/$defs/rules" },
+        "loadout": { "type": "object", "additionalProperties": false, "properties": { "extraSlots": { "type": "integer", "minimum": 0 } } },
+        "alert": { "type": "object", "additionalProperties": false, "properties": { "start": { "type": "integer" }, "onFailure": { "type": "boolean" } } },
+        "heat": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "missionMap": { "$ref": "#/$defs/missionMap" },
+        "connections": { "type": "array", "items": { "$ref": "#/$defs/connection" } },
+        "locations": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/location" } },
+        "npcs": { "type": "array", "items": { "$ref": "#/$defs/npc" } },
+        "props": { "type": "array", "items": { "$ref": "#/$defs/prop" } },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+        "flags": { "type": "object", "additionalProperties": { "type": "boolean" } },
+        "options": { "$ref": "#/$defs/options" },
+        "objectives": { "type": "array", "items": { "$ref": "#/$defs/objective" } },
+        "win": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/condition" } },
+        "lose": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/condition" } },
+        "results": { "$ref": "#/$defs/results" },
+        "script": { "type": "array", "items": { "$ref": "#/$defs/scriptEvent" } },
+        "consequences": { "type": "array", "items": { "$ref": "#/$defs/consequence" } },
+        "personal": { "type": "object", "additionalProperties": { "type": "boolean" } },
+        "fog": { "type": "object", "additionalProperties": false, "properties": { "enabled": { "type": "boolean" }, "initiallyExplored": { "enum": ["visible", "all"] } } }
+      }
+    },
+    "economy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entryCost", "payouts"],
+      "properties": {
+        "entryCost": { "type": "integer", "minimum": 0 },
+        "payouts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": { "pc": { "type": "integer" }, "heat": { "type": "integer", "minimum": 0 } }
+          }
+        }
+      }
+    },
+    "squad": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["size", "startCells", "pool"],
+      "properties": {
+        "size": { "type": "integer", "minimum": 1 },
+        "required": { "type": "array", "items": { "type": "string" } },
+        "startCells": { "type": "array", "items": { "$ref": "#/$defs/cell" } },
+        "pool": { "type": "array", "items": { "$ref": "#/$defs/operative" } }
+      }
+    },
+    "operative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "role"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "role": { "type": "string" },
+        "hired": { "type": "string" },
+        "trait": { "type": "string" },
+        "color": { "type": "string" },
+        "mp": { "type": "integer" },
+        "vision": { "type": "integer" }
+      }
+    },
+    "role": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "properties": {
+        "label": { "type": "string" },
+        "title": { "type": "string" },
+        "portrait": { "type": "string" },
+        "figure": { "type": ["string", "null"] },
+        "zoom": { "type": "number" },
+        "description": { "type": "string" }
+      }
+    },
+    "briefing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["location", "objective", "text"],
+      "properties": {
+        "location": { "type": "string" },
+        "objective": { "type": "string" },
+        "text": { "type": "array", "items": { "type": "string" } },
+        "notes": { "type": "array", "items": { "type": "string" } },
+        "routes": { "type": "array", "items": { "$ref": "#/$defs/objective" } }
+      }
+    },
+    "clock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "day": { "type": "integer" },
+        "start": { "type": "string" },
+        "minutesPerPhase": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "scales": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pc", "publicOrder", "compliance"],
+      "properties": {
+        "pc": { "type": "object" },
+        "publicOrder": { "type": "object" },
+        "compliance": { "type": "object" }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["movementPoints", "resolutionOrder", "successChance"],
+      "properties": {
+        "movementPoints": { "type": "integer", "minimum": 1 },
+        "allowOffRole": { "type": "boolean" },
+        "resolutionOrder": { "type": "array", "items": { "type": "string" } },
+        "successChance": { "type": "object", "additionalProperties": { "type": "number" } },
+        "resources": { "type": "object", "additionalProperties": { "type": "integer" } }
+      }
+    },
+    "missionMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["places"],
+      "properties": {
+        "image": { "type": ["string", "null"] },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "places": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "at"],
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "at": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0, "maximum": 1 } }
+            }
+          }
+        }
+      }
+    },
+    "connection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "from", "to"],
+      "properties": {
+        "id": { "type": "string" },
+        "from": { "type": "string" },
+        "to": { "type": "string" },
+        "minutes": { "type": "integer", "minimum": 0 },
+        "mp": { "type": "integer", "minimum": 0 },
+        "requires": { "type": "object" }
+      }
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "map"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "start": { "type": "boolean" },
+        "map": { "$ref": "#/$defs/grid" },
+        "exits": { "type": "array", "items": { "$ref": "#/$defs/exit" } }
+      }
+    },
+    "grid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["size", "legend", "layout"],
+      "properties": {
+        "size": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cols", "rows"],
+          "properties": { "cols": { "type": "integer", "minimum": 1 }, "rows": { "type": "integer", "minimum": 1 } }
+        },
+        "legend": { "type": "object" },
+        "layout": { "type": "array", "items": { "type": "string" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+        "tiles": { "type": "array", "items": { "$ref": "#/$defs/tile" } },
+        "landmarks": { "type": "array" }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["c", "r", "side", "kind"],
+      "properties": {
+        "c": { "type": "integer", "minimum": 0 },
+        "r": { "type": "integer", "minimum": 0 },
+        "side": { "enum": ["n", "w"] },
+        "kind": { "enum": ["wall", "window", "door", "post"] },
+        "state": { "enum": ["locked", "closed", "open"] },
+        "piece": { "type": "string" },
+        "name": { "type": "string" }
+      }
+    },
+    "tile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["image", "c", "r", "w", "h"],
+      "properties": {
+        "image": { "type": "string" },
+        "c": { "type": "integer" },
+        "r": { "type": "integer" },
+        "w": { "type": "integer", "minimum": 1 },
+        "h": { "type": "integer", "minimum": 1 },
+        "px": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer" } }
+      }
+    },
+    "exit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "to", "entry"],
+      "properties": {
+        "id": { "type": "string" },
+        "edge": { "$ref": "#/$defs/edgeRef" },
+        "prop": { "type": "string" },
+        "to": { "type": "string" },
+        "entry": { "$ref": "#/$defs/cell" },
+        "minutes": { "type": "integer", "minimum": 0 },
+        "mp": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "edgeRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["c", "r", "side"],
+      "properties": {
+        "c": { "type": "integer", "minimum": 0 },
+        "r": { "type": "integer", "minimum": 0 },
+        "side": { "enum": ["n", "e", "s", "w"] }
+      }
+    },
+    "cell": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0 } },
+    "npc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "name", "location", "cell"],
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "type": "string" },
+        "name": { "type": "string" },
+        "tag": { "type": "string" },
+        "fileNo": { "type": "string" },
+        "portrait": { "type": "string" },
+        "filePortrait": { "type": "string" },
+        "location": { "type": "string" },
+        "cell": { "$ref": "#/$defs/cell" },
+        "known": { "type": "boolean" },
+        "compliance": { "type": "object", "properties": { "start": { "type": "integer", "minimum": 0, "maximum": 100 } }, "required": ["start"] },
+        "resolve": { "enum": ["L", "M", "H"] },
+        "condition": { "enum": ["fit", "hurt", "out"] },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "influence": { "type": "integer" },
+        "quietAt": { "type": "integer" },
+        "keyFor": { "type": "string" },
+        "behaviour": { "type": "object" },
+        "schedule": { "type": "array", "items": { "$ref": "#/$defs/scheduleStop" } }
+      }
+    },
+    "scheduleStop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["turn", "location", "cell"],
+      "properties": {
+        "turn": { "type": "integer", "minimum": 1 },
+        "location": { "type": "string" },
+        "cell": { "$ref": "#/$defs/cell" },
+        "unlessRemoved": { "type": "boolean" }
+      }
+    },
+    "prop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "prop", "location", "cell"],
+      "properties": {
+        "id": { "type": "string" },
+        "prop": { "type": "string" },
+        "name": { "type": "string" },
+        "location": { "type": "string" },
+        "cell": { "$ref": "#/$defs/cell" },
+        "state": { "enum": ["locked", "closed", "open"] },
+        "reveals": { "type": "array", "items": { "type": "string" } },
+        "blocksMove": { "type": "boolean" },
+        "blocksSight": { "type": "boolean" },
+        "interact": { "type": ["string", "null"] }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "in"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "short": { "type": "string" },
+        "in": { "type": "string" }
+      }
+    },
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["available"],
+      "properties": {
+        "available": { "type": "array", "items": { "type": "string" } },
+        "overrides": { "type": "object" }
+      }
+    },
+    "objective": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["route", "name", "text"],
+      "properties": {
+        "route": { "type": "string" },
+        "name": { "type": "string" },
+        "roles": { "type": "array", "items": { "type": "string" } },
+        "helpers": { "type": "array", "items": { "type": "string" } },
+        "text": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "check"],
+            "properties": {
+              "label": { "type": "string" },
+              "location": { "type": "string" },
+              "check": { "$ref": "#/$defs/condition" }
+            }
+          }
+        }
+      }
+    },
+    "condition": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["anyOf", "allOf", "flag", "targetRemoved", "targetCompliance", "propState", "itemCarried", "turnsExhausted", "pcAtMost", "publicOrderAtMost"] },
+        "of": { "type": "array", "items": { "$ref": "#/$defs/condition" } },
+        "target": { "type": "string" },
+        "atLeast": { "type": "integer" },
+        "flag": { "type": "string" },
+        "prop": { "type": "string" },
+        "state": { "type": "string" },
+        "item": { "type": "string" },
+        "value": { "type": "integer" },
+        "route": { "type": "string" },
+        "name": { "type": "string" },
+        "text": { "type": "string" }
+      }
+    },
+    "results": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["win", "lose"],
+      "properties": {
+        "win": { "$ref": "#/$defs/blurb" },
+        "lose": { "$ref": "#/$defs/blurb" }
+      }
+    },
+    "blurb": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "text"],
+      "properties": { "title": { "type": "string" }, "text": { "type": "string" } }
+    },
+    "scriptEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "on"],
+      "properties": {
+        "id": { "type": "string" },
+        "on": { "$ref": "#/$defs/trigger" },
+        "unless": { "type": "object", "additionalProperties": false, "properties": { "removed": { "type": "string" } } },
+        "log": { "type": "string" },
+        "moves": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["npc", "location", "cell"],
+            "properties": {
+              "npc": { "type": "string" },
+              "location": { "type": "string" },
+              "cell": { "$ref": "#/$defs/cell" }
+            }
+          }
+        },
+        "effects": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "turn": { "type": "integer", "minimum": 1 },
+        "flag": { "type": "string" },
+        "entered": { "type": "string" },
+        "heatAtLeast": { "type": "integer" },
+        "alertAtLeast": { "type": "integer" }
+      }
+    },
+    "consequence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["when", "id", "name"],
+      "properties": {
+        "when": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "targetRemoved": { "type": "string" },
+            "flag": { "type": "string" },
+            "poisoned": { "type": "boolean" }
+          }
+        },
+        "id": { "type": "string" },
+        "name": { "type": "string" }
+      }
+    }
+  }
+}

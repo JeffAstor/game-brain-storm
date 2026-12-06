@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "example-chapter",
+  "name": "Example chapter",
+  "days": 8,
+  "startDistrict": "civic",
+  "opening": "Circular 41 announced.",
+  "goal": "By the last day, one more district at Cooperative, with Heat below 7.",
+  "squad": ["halloway", "kessler", "fennick"],
+  "districts": [
+    { "id": "dockside", "name": "Dockside", "file": "D-03", "unrest": 3, "control": "Neutral" },
+    { "id": "tenement", "name": "Tenement Row", "file": "D-05", "unrest": 2, "control": "Hostile" },
+    { "id": "civic", "name": "Civic Centre", "file": "D-02", "unrest": 0, "control": "Cooperative" }
+  ],
+  "sites": [
+    {
+      "id": "annex",
+      "name": "Records Annex",
+      "district": "civic",
+      "mission": "example-annex",
+      "endsChapter": true
+    }
+  ],
+  "schedule": [
+    {
+      "id": "dockStrike",
+      "day": 3,
+      "unlessFlag": ["patrolledDock"],
+      "unrest": { "dockside": 1 },
+      "setFlag": "dockAlert",
+      "log": "Dock Strike Rumour. Dockside Unrest +1.",
+      "elseLog": "Dock Strike Rumour. Dockside Unrest holds."
+    }
+  ],
+  "directed": [{ "day": 4, "site": "annex" }],
+  "alertRules": [{ "flag": "dockAlert", "district": "dockside", "amount": 1 }]
+}
