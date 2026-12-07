@@ -9,6 +9,7 @@ import { TUNING } from '../data/tuning.js';
 import { alertBand, applyHeatGain, canSlotOffRole, shiftLadder, chanceOf } from './metrics.js';
 import { fireScripts, boardImage } from './mission.js';
 import { npcPlace, conditionMet as met, classify, winRoute, whenMet } from './conditions.js';
+import { partialCopy, turnsExhaustedText } from './narrative.js';
 import { standardTrait } from './roster.js';
 
 const RISK_ORDER = TUNING.risk.rungOrder;
@@ -1051,11 +1052,15 @@ export function checkOutcome(s, { loseOnly = false } = {}) {
     applyEndOfTurn(s);
     const late = liveSnap(s);
     const partial = (m.partial || []).find(c => met(late, c));
-    if (partial) return { result: 'lose', reason: partial.text || 'A partial stands.', partial: true };
+    const metersUp = (s.pc | 0) > 0 && (s.po | 0) > ((m.scales && m.scales.publicOrder && m.scales.publicOrder.collapseLevel) || 0);
+    if (partial && metersUp) {
+      const copy = partialCopy(m.id);
+      return { result: 'lose', reason: copy.text || partial.text, partial: true };
+    }
     const left = (m.lose || []).find(l => l.type === 'targetLeft' && late.left && late.left[l.target] && !(late.removed && late.removed[l.target]));
-    if (left) return { result: 'lose', reason: left.text };
+    if (left) return { result: 'lose', reason: left.text, partial: false };
     const line = (m.lose || []).find(l => l.type === 'turnsExhausted');
-    return { result: 'lose', reason: (line && line.text) || 'Time has run out.' };
+    return { result: 'lose', reason: (line && line.text) || turnsExhaustedText(m.id), partial: false };
   }
   return null;
 }

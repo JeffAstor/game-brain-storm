@@ -780,8 +780,12 @@
      "group"
     ],
     "risk": "moderate",
+    "ok": {
+     "text": "The landing register for {target} is amended. The original is withdrawn."
+    },
     "bad": {
-     "pc": 0
+     "pc": 0,
+     "text": "The amended register for {target} is queried. Someone on the stairs kept the original."
     }
    }
   }
@@ -878,7 +882,7 @@
    "type": "siteCompliance",
    "location": "block7_stairwell",
    "atLeast": 50,
-   "text": "Half the block has declared."
+   "text": "Half of Block 7 has declared. That is short of 70%. Register 9-C is unsigned, and Draskovic has given no order."
   }
  ],
  "lose": [

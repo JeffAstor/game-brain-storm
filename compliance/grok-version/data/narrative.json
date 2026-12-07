@@ -86,15 +86,15 @@
      "speech": "I did say there was a friend. I did not say he was listening.",
      "refusal": "Will not deploy where detention has been ordered.",
      "override": "Of course I'll attend. I'd rather it wasn't minuted.",
-     "assign": "I'll attend. I'd like it noted that I was asked.",
-     "success": "Everyone signed. I did not raise my voice.",
-     "failure": "They have my card. They also have my coat."
+     "assign": "I'll attend. You only had to ask.",
+     "success": "They signed. I didn't have to raise my voice.",
+     "failure": "I was very agreeable. It was not enough."
     },
     "KES": {
      "join": "I've been sent. I usually am.",
      "box": "I knock. I don't sign.",
      "speech": "He taught me to accept the tea, and to finish it.",
-     "assign": "Tell me where to stand.",
+     "assign": "Give me the address. I'll knock.",
      "success": "Done. The tea was cold.",
      "failure": "I'll file it as unfinished.",
      "oldDebtsRefuses": "Kessler finishes his tea. He does not get up.",
@@ -115,7 +115,7 @@
     {
      "index": 0,
      "before": "m02-wellness-inspection",
-     "line": "Detention has been ordered. The Desk sends a Senior Visiting Officer."
+     "line": "Detention has been ordered. The Desk sends Senior Visiting Officer Kessler."
     },
     {
      "index": 1,
@@ -134,14 +134,17 @@
    ]
   },
   "staffOffice": {
+   "newOnRoster": "New on the roster",
+   "assignedByDesk": "Assigned by the Desk. No fee.",
    "overridePrompt": "Override: once per campaign. Costs 2 PC.",
    "overrideOnce": "One override per campaign. Left: {n}.",
-   "overrideButton": "Direct him to attend anyway. Costs 2 PC. Uses the override.",
+   "overrideButton": "Direct him to attend anyway. Costs 2 PC, once per campaign.",
    "overrideSpent": "The override has been used. It is not reissued.",
-   "overrideConfirm": "This is the campaign's only override. It is not reissued.",
+   "overrideConfirm": "This is the campaign's only override. It costs 2 PC and is not reissued.",
    "m02": {
     "refusal": "Detention has been ordered: Lind, P. Halloway will not attend.",
-    "overrideWhy": "Detention is ordered for Lind, P. Halloway will not attend a custody order. He can be directed to."
+    "refusalCard": "Detention is ordered. Halloway will not attend. Override: 2 PC, once per campaign.",
+    "overrideWhy": "Detention has been ordered for Lind, P., and Halloway will not attend unless he is directed to."
    },
    "m05": {
     "refusalOverrideAvailable": "Sanitation is authorised for this assignment. Fennick will not attend. One override remains.",
@@ -335,11 +338,19 @@
      "log": "The bread line tells Stairwell C before you get back."
     }
    ],
+   "options": {
+    "overrides": {
+     "p_alter": {
+      "ok": "The landing register for {target} is amended. The original is withdrawn.",
+      "bad": "The amended register for {target} is queried. Someone on the stairs kept the original."
+     }
+    }
+   },
    "lose": [
     {
      "index": 0,
      "type": "turnsExhausted",
-     "text": "Friday passed with Form 14-B unsigned."
+     "text": "Friday passed. Block 7 has not declared, Register 9-C is not countersigned, and Draskovic gave no order."
     }
    ],
    "results": {
@@ -348,7 +359,10 @@
      "documentation": "Register 9-C is countersigned by H. Draskovic, Supervisor. Block 7 has declared its enthusiasm through him. The tenants were not troubled. They were not asked.",
      "pressure": "Draskovic orders the declaration. Block 7 is enthusiastic by instruction. The credit book goes back to the Co-op with one page missing."
     },
-    "partial": "Half of Block 7 has declared. The other half is recorded as undecided, which the Desk reads as cold.",
+    "partial": {
+     "title": "The declaration is incomplete",
+     "text": "Half of Block 7 has declared. That is short of 70%. Register 9-C is unsigned, and Draskovic has given no order."
+    },
     "failure": "Friday passes. Block 7 has declared nothing. The radiators have said nothing either."
    }
   },
@@ -407,7 +421,7 @@
        "lines": {
         "intro": "Inspectors? We weren't expecting you. We were expecting the bulletin.",
         "observed": "Her notes begin: Comrades, we owe our good health to the Directorate.",
-        "leverage": "Where did you get that book?"
+        "leverage": "That's the branch book. It doesn't leave the locker."
        },
        "schedule": [
         {
@@ -519,11 +533,11 @@
     },
     {
      "id": "tannoy",
-     "log": "Tannoy: Comrade Lind will deliver a vote of thanks to the Directorate at 13:00."
+     "log": "Tannoy: Comrade Lind will deliver a vote of thanks to the Directorate at 13:00. The bulletin has been told."
     },
     {
      "id": "speech",
-     "log": "The vote of thanks. The canteen applauds the Directorate. A bulletin reporter writes it down."
+     "log": "The vote of thanks. The canteen applauds the Directorate. The bulletin will print it."
     },
     {
      "id": "shift",
@@ -537,11 +551,19 @@
      "line": "The ward sister asks what was in the soup. She writes down the answer, and the time you gave it."
     }
    },
+   "options": {
+    "overrides": {
+     "p_alter": {
+      "ok": "The canteen roll for {target} is amended. The original is withdrawn.",
+      "bad": "The amended roll for {target} is queried. The next table kept the original."
+     }
+    }
+   },
    "lose": [
     {
      "index": 0,
      "type": "turnsExhausted",
-     "text": "The shift ended. The figure stands."
+     "text": "The shift ended. The canteen did not vote, the hygiene report is unsigned, and Lind is still in the canteen."
     }
    ],
    "results": {
@@ -554,7 +576,10 @@
       "fallback": "Petra Lind is not in the canteen. The vote of thanks is not delivered."
      }
     },
-    "partial": "The vote of thanks is postponed under Protocol 14-B. It has not been withdrawn.",
+    "partial": {
+     "title": "The inspection is incomplete",
+     "text": "The vote of thanks is postponed under Protocol 14-B. The canteen has not voted, the hygiene report is unsigned, and Lind is still in the canteen."
+    },
     "failure": "The shift ends. The thanks stand, and so does the figure."
    }
   },
@@ -1781,5 +1806,19 @@
    ],
    "fallback": "Notice without the extra sentence; Lenz uses lines.leverage."
   }
- ]
+ ],
+ "ui": {
+  "riskSteps": {
+   "highResolve": "High Resolve",
+   "observationOnFile": "Observation on file",
+   "leverage": "Leverage ignores Resolve"
+  },
+  "debrief": {
+   "fee": "Directorate fee +{n}"
+  },
+  "partialFallback": {
+   "title": "A partial stands",
+   "text": "Time has run out. The directive was not completed."
+  }
+ }
 }

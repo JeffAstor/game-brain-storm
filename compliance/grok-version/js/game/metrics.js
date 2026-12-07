@@ -311,12 +311,15 @@ export function debriefWallet({ wallet, missionPc = 0, penalties = 0, route = nu
   };
 }
 
-/** Win, partial (turn limit with PC left and Public Order above collapse), or failure. */
+/**
+ * Win, or a partial only when a mission.partial condition matched and both meters
+ * are still above collapse. Every other timeout is a plain failure.
+ */
 export function classifyOutcome(state) {
   if (state.outcome && state.outcome.result === 'win') return 'win';
-  const collapse = (state.mission.scales.publicOrder.collapseLevel ?? 0);
-  const partialWhen = (state.mission.economy && state.mission.economy.partialWhen) || 'turnLimit';
-  if (partialWhen === 'turnLimit' && state.turn >= state.mission.turnLimit && state.pc > 0 && state.po > collapse) return 'partial';
+  const collapse = (state.mission.scales && state.mission.scales.publicOrder && state.mission.scales.publicOrder.collapseLevel) ?? 0;
+  const metersUp = (state.pc | 0) > 0 && (state.po | 0) > collapse;
+  if (metersUp && state.outcome && state.outcome.partial) return 'partial';
   return 'failure';
 }
 

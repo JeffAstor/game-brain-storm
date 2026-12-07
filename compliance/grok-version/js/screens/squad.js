@@ -26,8 +26,11 @@ export function overrideBlock(camp, code) {
   const spoken = used && camp.overrideSpoken
     ? `<p class="opc-desc">${esc(hire.override || '')}</p><p class="opc-desc">${esc(office.overrideConfirm || '')}</p>` : '';
   const spent = used ? `<p class="opc-desc">${esc(office.overrideSpent || '')}</p>` : '';
-  const btn = used ? '' : `<button type="button" class="btn-main override-go">${esc(office.overrideButton || '')}</button>`;
-  return `<div class="override-block"><p class="opc-desc">${esc(why)}</p><p class="opc-desc">${esc(once)}</p>${spent}${spoken}${btn}</div>`;
+  const full = office.overrideButton || '';
+  const card = (office.m02 && office.m02.refusalCard) || '';
+  const label = full.length >= 59 ? 'Attend anyway' : full;
+  const btn = used ? '' : `<button type="button" class="btn-main override-go" title="${esc(full)}">${esc(label)}</button>`;
+  return `<div class="override-block">${card ? `<p class="opc-desc">${esc(card)}</p>` : ''}<p class="opc-desc">${esc(why)}</p><p class="opc-desc">${esc(once)}</p>${spent}${spoken}${btn}</div>`;
 }
 
 export function spendOverride(camp) {

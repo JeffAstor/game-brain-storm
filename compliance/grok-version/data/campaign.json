@@ -268,7 +268,11 @@
  "retry": "removed in campaign mode (CM1)",
  "endings": {
   "rule": "U2.8",
-  "quota": "2 districts Cooperative or better at the end of m05",
+  "quota": "Demo: one district at Cooperative or better, and both missions won",
+  "quotaRule": {
+   "districts": 1,
+   "missionsWon": 2
+  },
   "commended": "quota met and Heat <= 7",
   "reassigned": "quota met and Heat >= 8, or quota missed and Heat <= 7",
   "retired": "quota missed and Heat >= 8, or two lost Inquiries"

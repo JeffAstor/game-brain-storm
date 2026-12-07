@@ -27,12 +27,13 @@ function heatingBox(camp) {
 function newOnRoster(upcoming) {
   const lines = NARRATIVE.campaign.roster.joins || [];
   const hire = NARRATIVE.campaign.roster.hireLines || {};
+  const office = NARRATIVE.campaign.staffOffice || {};
   return (campaignDef.roster.joins || []).map((join, i) => {
     if (join.before !== upcoming) return '';
     const code = join.operative && !String(join.operative).includes('other') ? join.operative : '';
     const spoken = code && hire[code] && hire[code].join;
-    const intro = (lines[i] && lines[i].line) || '';
-    return `<section class="panel"><h3>New on the roster</h3><p>${esc(intro)}</p>${spoken ? `<p>${esc(spoken)}</p>` : ''}<p class="t-muted">Assigned by the Desk · no fee</p></section>`;
+    const intro = (lines.find(row => row.before === join.before) || lines[i] || {}).line || '';
+    return `<section class="panel"><h3>${esc(office.newOnRoster || 'New on the roster')}</h3><p>${esc(intro)}</p>${spoken ? `<p>${esc(spoken)}</p>` : ''}<p class="t-muted">${esc(office.assignedByDesk || '')}</p></section>`;
   }).join('');
 }
 

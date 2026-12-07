@@ -8,6 +8,7 @@ import { assessRisk, menuOptions, basicOptions, handOver } from '../game/rules.j
 import { effectsOf } from '../game/optionInfo.js';
 import { alertBand, heatEffects } from '../game/metrics.js';
 import { TUNING } from '../data/tuning.js';
+import { NARRATIVE } from '../game/narrative.js';
 
 let pops = [];
 export function clearPanelPops() {
@@ -41,9 +42,12 @@ function ladderHtml(lo, hi, resultId) {
 export function breakdown(s, op, opt, ent) {
   const a = assessRisk(s, op, opt, ent, { crossRole: !!opt.crossRole });
   const bits = [`Base <em>${opt.risk}</em>`];
+  const steps = (NARRATIVE.ui && NARRATIVE.ui.riskSteps) || {};
   if (a.hidden) bits.push(`<em class="unk">Resolve unknown (−1 to +1)</em>`);
+  else if (a.resolveStep > 0 && ent && ent.resolve === 'high') bits.push(`<em class="worse">${esc(steps.highResolve || 'High Resolve')}</em>`);
   else if (a.resolveStep) bits.push(`<em class="${a.resolveStep > 0 ? 'worse' : 'better'}">Resolve ${a.resolveStep > 0 ? '+' : '−'}${Math.abs(a.resolveStep)}</em>`);
-  if (a.leverage) bits.push(`<em class="better">Leverage −1</em> (applies automatically)`);
+  if (a.leverage) bits.push(`<em class="better">${esc(steps.leverage || 'Leverage')}</em> (applies automatically)`);
+  if (s.intel && ent && s.intel[ent.id]) bits.push(`<em class="better">${esc(steps.observationOnFile || 'Observation on file')}</em>`);
   if (a.supports.length) bits.push(`<em class="better">${esc(a.supports[0])}</em>`);
   if (opt.crossRole && opt.offRole) {
     const spec = opt.offRole;

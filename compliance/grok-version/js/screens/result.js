@@ -3,7 +3,7 @@ import { LOGO_SVG } from '../ui/icons.js';
 import { esc, qs } from '../ui/dom.js';
 import { tipAttr, hideTips } from '../ui/tooltips.js';
 import { debriefWallet, classifyOutcome } from '../game/metrics.js';
-import { officerLine, displayCode } from '../game/narrative.js';
+import { officerLine, displayCode, partialCopy, NARRATIVE } from '../game/narrative.js';
 import { TUNING } from '../data/tuning.js';
 import { settlePetition, advanceDay, applyMissionResult } from '../game/campaign.js';
 import { applyCarry } from '../game/mission.js';
@@ -78,16 +78,19 @@ export function mount(root, ctx, { missionId, state, squad }) {
   const chips = [['win', 'Success'], ['partial', 'Partial'], ['failure', 'Failure']];
   const scale = chips.map(([k, label]) => `<span class="stamp${k === word ? ' on' : ''}" data-outcome="${k}">${label}</span>`).join(' ');
   const plus = n => (n < 0 ? '\u2212' : '+') + Math.abs(n | 0);
-  const ledger = state.debrief ? `<ul class="w-log"><li>Returned ${plus(state.debrief.unspent || 0)} PC</li><li>Payout ${plus((state.debrief.payout && state.debrief.payout.pc) || 0)} PC</li><li>Directorate fee ${plus(state.debrief.fee || 0)} PC</li>${state.debrief.failureHeat ? '<li>Heat +' + state.debrief.failureHeat + ' on failure</li>' : ''}<li>Wallet ${state.debrief.wallet} PC</li></ul>` : '';
+  const feeTpl = (NARRATIVE.ui && NARRATIVE.ui.debrief && NARRATIVE.ui.debrief.fee) || '';
+  const feeLine = state.debrief && state.debrief.fee && feeTpl ? `<li>${esc(feeTpl.replace('{n}', String(Math.abs(state.debrief.fee | 0))))}</li>` : '';
+  const ledger = state.debrief ? `<ul class="w-log"><li>Returned ${plus(state.debrief.unspent || 0)} PC</li><li>Payout ${plus((state.debrief.payout && state.debrief.payout.pc) || 0)} PC</li>${feeLine}${state.debrief.failureHeat ? '<li>Heat +' + state.debrief.failureHeat + ' on failure</li>' : ''}<li>Wallet ${state.debrief.wallet} PC</li></ul>` : '';
   const ranks = (ctx.campaign && ctx.campaign.roster) ? ctx.campaign.roster.staff.filter(op => state.opOrder.includes(op.id)).map(op => {
     const done = op.missionsCompleted || 0;
     const goal = (op.rank || 0) >= 1 ? TUNING.rosterRules.seniorAfter : TUNING.rosterRules.establishedAfter;
     const label = (op.rank || 0) >= 2 ? 'Senior' : done + ' / ' + goal;
     return `<li>${esc(op.code || op.id)} ${esc(label)}</li>`;
   }).join('') : '';
-  const titled = m.results && (m.results[o.result] || m.results[word === 'win' ? 'success' : word]);
-  const title = (titled && titled.title) || (word === 'win' ? 'Directive fulfilled' : word === 'partial' ? 'A partial stands' : 'Directive failed');
-  const summary = (titled && titled.text) || '';
+  const partial = word === 'partial' ? partialCopy(m.id) : null;
+  const titled = (partial && partial.title) ? partial : (m.results && (m.results[o.result] || m.results[word === 'win' ? 'success' : word]));
+  const title = (titled && titled.title) || (word === 'win' ? 'Directive fulfilled' : 'Directive failed');
+  const summary = (titled && typeof titled.text === 'string' && titled.text) || '';
   const reason = o.reason || '';
   const t1 = state.targetOrder.map(id => state.targets[id]);
   root.innerHTML = `

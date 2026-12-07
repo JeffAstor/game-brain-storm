@@ -119,6 +119,19 @@ export function runLiveTests(t) {
     assert.equal(camp.done, true);
     assert.equal(camp.ending.quotaMet, true);
     assert.equal(camp.ending.id, 'commended');
+    assert.equal(camp.ending.line, 'The quota is recorded as met. Your cooperation has been noted.');
+  });
+
+  t('one loss on the demo ladder is reassigned, not commended', () => {
+    const camp = presentLadder(createLadder(read('data/campaigns.json').ladder));
+    camp.where = 'tenement';
+    applyMissionResult(camp, { missionId: 'm01-form-14b', won: true, route: 'pressure', po: 4, poStart: 4, heat: 0, operatives: [] });
+    applyMissionResult(camp, { missionId: 'm02-wellness-inspection', won: false, route: null, po: 4, poStart: 4, heat: 0, operatives: [] });
+    assert.equal(camp.done, true);
+    assert.equal(camp.wins, 1);
+    assert.equal(camp.ending.quotaMet, false);
+    assert.equal(camp.ending.id, 'reassigned');
+    assert.equal(camp.ending.line, 'Your cooperation is noted. You are required elsewhere.');
   });
 
   t('the demo ladder ends after m02 and keeps the day inside its cap', () => {

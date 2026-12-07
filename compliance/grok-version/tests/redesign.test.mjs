@@ -205,7 +205,7 @@ export function runRedesignTests(t) {
     assert.equal(quiet.flags.lenzCalled, false);
     assert.equal(dossierLine(), 'Page one. Register 9-C, Ash Row. Kept by I. Marek. Requesting officer: none was required.');
     const ending = tally({
-      heat: 7, lostInquiries: 0,
+      heat: 7, lostInquiries: 0, wins: 2,
       districts: { dockside: { control: 'Cooperative' }, tenement: { control: 'Compliant' }, civic: { control: 'Neutral' } },
     });
     assert.equal(ending.id, 'commended');

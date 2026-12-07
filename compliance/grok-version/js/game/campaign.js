@@ -376,6 +376,7 @@ export function applyMissionResult(camp, report) {
     slot.condition = op.condition || slot.condition;
     slot.exhausted = { ...(op.exhausted || {}) };
   }
+  if (report.won) camp.wins = (camp.wins || 0) + 1;
   if (report.missionId && !(camp.doneMissions || []).includes(report.missionId)) {
     camp.doneMissions = camp.doneMissions || [];
     camp.doneMissions.push(report.missionId);
@@ -395,7 +396,10 @@ export function applyMissionResult(camp, report) {
 
 export function tally(camp) {
   const coop = districtList(camp).filter(d => d.control === 'Cooperative' || d.control === 'Compliant').length;
-  const quotaMet = coop >= TUNING.chapters.quotaDistricts;
+  const rule = chapter.endings && chapter.endings.quotaRule;
+  const needDistricts = rule && rule.districts != null ? rule.districts : TUNING.chapters.quotaDistricts;
+  const needWins = rule && rule.missionsWon != null ? rule.missionsWon : 0;
+  const quotaMet = coop >= needDistricts && (camp.wins || 0) >= needWins;
   const ending = chapterEnding({ quotaMet, heat: camp.heat, lostInquiries: camp.lostInquiries || 0 });
   return { quotaMet, coop, heat: camp.heat, id: ending.id, line: ending.line };
 }

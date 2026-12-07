@@ -15,6 +15,7 @@ import { roleOptions } from '../js/game/optionInfo.js';
 import { presentLadder, createLadder, heatingPending, answerHeating } from '../js/game/campaign.js';
 import { breakdown } from '../js/ui/npcPanel.js';
 import { officerLine } from '../js/game/narrative.js';
+import { classifyOutcome } from '../js/game/metrics.js';
 import { overrideBlock, spendOverride } from '../js/screens/squad.js';
 import { recordMissionCarry } from '../js/screens/result.js';
 import { play } from '../tools/walkthrough/play.mjs';
@@ -313,7 +314,7 @@ export function runWalkthroughTests(t) {
   t('the override block uses the narrative and costs 2 PC once', () => {
     const camp = { wallet: 20 };
     const open = overrideBlock(camp, 'HAL');
-    assert.ok(open.includes('Detention is ordered for Lind, P.'));
+    assert.ok(open.includes('Detention has been ordered for Lind, P.'));
     assert.ok(open.includes('Left: 1.'));
     assert.ok(open.includes('Costs 2 PC'));
     assert.ok(open.includes('override-go'));
@@ -328,9 +329,9 @@ export function runWalkthroughTests(t) {
   });
 
   t('hired officers have assign lines', () => {
-    assert.equal(officerLine('HAL', 'assign'), "I'll attend. I'd like it noted that I was asked.");
-    assert.equal(officerLine('KES', 'assign'), 'Tell me where to stand.');
-    assert.equal(officerLine('HAL', 'success'), 'Everyone signed. I did not raise my voice.');
+    assert.equal(officerLine('HAL', 'assign'), "I'll attend. You only had to ask.");
+    assert.equal(officerLine('KES', 'assign'), "Give me the address. I'll knock.");
+    assert.equal(officerLine('HAL', 'success'), "They signed. I didn't have to raise my voice.");
     assert.equal(officerLine('KES', 'failure'), "I'll file it as unfinished.");
   });
 
@@ -469,5 +470,33 @@ export function runWalkthroughTests(t) {
     assert.equal(r.outcome.route, 'documentation');
     assert.ok(r.turn <= 8, 'won on turn ' + r.turn);
     assert.ok(r.turn <= 7, 'one miss should leave a spare turn, won on T' + r.turn);
+  });
+
+  t('a timeout is a partial only when a partial condition is met and the meters hold', () => {
+    const prepared = prepareMission(read('missions/m01-form-14b.json'));
+    const open = () => {
+      const s = createState(SQ.buildMission(prepared, ['SAR', 'WEL']), catalog, 1, props);
+      P.startMission(s);
+      s.turn = s.mission.turnLimit;
+      s.pc = 4;
+      s.po = 3;
+      return s;
+    };
+    const met = open();
+    for (const id of ['vey', 'landing3', 'landing5']) met.targets[id].compliance = 55;
+    met.outcome = R.checkOutcome(met);
+    assert.equal(met.outcome.partial, true);
+    assert.equal(classifyOutcome(met), 'partial');
+    assert.ok(met.outcome.reason.includes('short of 70%'));
+    const missed = open();
+    missed.outcome = R.checkOutcome(missed);
+    assert.equal(!!missed.outcome.partial, false);
+    assert.equal(classifyOutcome(missed), 'failure');
+    assert.ok(/Friday passed/.test(missed.outcome.reason));
+    const broke = open();
+    for (const id of ['vey', 'landing3', 'landing5']) broke.targets[id].compliance = 55;
+    broke.pc = 0;
+    broke.outcome = R.checkOutcome(broke);
+    assert.equal(classifyOutcome(broke), 'failure');
   });
 }

@@ -925,6 +925,7 @@ t('final UI-gap art is on disk', () => {
 t('chapter tally uses the quota and the Heat band separately', () => {
   const camp = campOf();
   camp.heat = 7;
+  camp.wins = 2;
   camp.districts.dockside.control = 'Cooperative';
   camp.districts.tenement.control = 'Compliant';
   assert.equal(tally(camp).id, 'commended');

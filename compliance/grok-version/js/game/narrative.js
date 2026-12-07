@@ -13,13 +13,33 @@ const byCode = Object.fromEntries((narrative.campaign.roster.start || []).filter
 
 /** Roster and narrative ids are SAR, TAM and WEL. */
 export function officer(id) {
-  return officers[id] || byCode[id] || null;
+  const known = officers[id] || byCode[id];
+  if (known) return known;
+  const hire = (narrative.campaign.roster.hireLines || {})[id];
+  if (!hire) return null;
+  return { id, code: id, lines: hire };
 }
 
 /** Display code. The screen shows SAR, TAM, WEL. */
 export function displayCode(id) {
   const row = officer(id);
   return (row && row.code) || id;
+}
+
+/** Timeout line from the mission overlay, then the last-resort sentence. */
+export function turnsExhaustedText(missionId) {
+  const row = ((narrative.missions || {})[missionId] || {}).lose;
+  const hit = (row || []).find(l => l && (l.type === 'turnsExhausted' || l.index === 0));
+  return (hit && hit.text) || (narrative.ui && narrative.ui.partialFallback && narrative.ui.partialFallback.text) || '';
+}
+
+/** Partial debrief copy. A string partial is only the body. */
+export function partialCopy(missionId) {
+  const block = (((narrative.missions || {})[missionId] || {}).results || {}).partial;
+  const fallback = (narrative.ui && narrative.ui.partialFallback) || { title: '', text: '' };
+  if (block && typeof block === 'object') return { title: block.title || fallback.title, text: block.text || '' };
+  if (typeof block === 'string') return { title: fallback.title, text: block };
+  return { title: '', text: '' };
 }
 
 export function officerLine(id, kind) {

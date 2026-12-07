@@ -817,8 +817,12 @@
      "group"
     ],
     "risk": "moderate",
+    "ok": {
+     "text": "The canteen roll for {target} is amended. The original is withdrawn."
+    },
     "bad": {
-     "pc": 0
+     "pc": 0,
+     "text": "The amended roll for {target} is queried. The next table kept the original."
     }
    }
   }
@@ -840,7 +844,7 @@
    "turn": 3,
    "allLocations": true,
    "setFlag": "twistPublic",
-   "log": "TWIST (tannoy): Comrade Lind will deliver the vote of thanks to the Directorate at 13:00."
+   "log": "Tannoy: Comrade Lind will deliver a vote of thanks to the Directorate at 13:00. The bulletin has been told."
   },
   {
    "id": "speech",
@@ -917,7 +921,7 @@
   {
    "type": "flag",
    "flag": "speechPostponed",
-   "text": "The vote of thanks is postponed."
+   "text": "The vote of thanks is postponed under Protocol 14-B. The canteen has not voted, the hygiene report is unsigned, and Lind is still in the canteen."
   }
  ],
  "lose": [
