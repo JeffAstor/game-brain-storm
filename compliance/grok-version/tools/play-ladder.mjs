@@ -88,6 +88,34 @@ for (let step = 0; step < 48 && !chapter; step++) {
   } else if (screen === 'game') {
     await page.waitForSelector('#board');
     gameN++;
+    const fitOf = () => page.evaluate(() => {
+      const stage = document.querySelector('.stage').getBoundingClientRect();
+      const board = document.querySelector('#board').getBoundingClientRect();
+      const banner = document.querySelector('#scriptBanner');
+      const legend = document.querySelector('.board-legend').getBoundingClientRect();
+      const shown = banner && !banner.classList.contains('d-none') ? banner.getBoundingClientRect() : null;
+      const overlap = shown && !(shown.right <= legend.left + 1 || legend.right <= shown.left + 1 || shown.bottom <= legend.top + 1 || legend.bottom <= shown.top + 1);
+      return {
+        mission: document.querySelector('#hMis').textContent,
+        boardX: Math.round(board.x - stage.x),
+        boardW: Math.round(board.width),
+        stageW: Math.round(stage.width),
+        boardRight: Math.round(board.right - stage.right),
+        boardBottom: Math.round(board.bottom - stage.bottom),
+        overlap: !!overlap,
+      };
+    });
+    const fit = await fitOf();
+    console.log('fit', JSON.stringify(fit));
+    if (fit.boardX < -1 || fit.boardRight > 1 || fit.boardBottom > 1 || fit.overlap) throw new Error('board does not fit ' + JSON.stringify(fit));
+    if (gameN >= 4) {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.waitForTimeout(100);
+      const wide = await fitOf();
+      console.log('fit-1920', JSON.stringify(wide));
+      await page.setViewportSize({ width: 1280, height: 800 });
+      if (wide.boardX < -1 || wide.boardRight > 1 || wide.boardBottom > 1 || wide.overlap) throw new Error('board does not fit at 1920 ' + JSON.stringify(wide));
+    }
     if (gameN === 3) {
       await page.evaluate(() => window.__tester && window.__tester.split && window.__tester.split());
       await page.waitForTimeout(200);

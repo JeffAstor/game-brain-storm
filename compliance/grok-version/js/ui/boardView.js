@@ -153,11 +153,18 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
   });
   tokEl.addEventListener('click', e => { const t = e.target.closest('.optok'); if (t) handlers.onToken(t.dataset.id); });
 
-  /** Size the board to the stage, keeping square cells. --u scales tokens/text with the board. */
+  /** Fit the board inside its frame, square cells, contained on both axes. */
   function fit() {
-    const pad = 14, w = stageEl.clientWidth - pad * 2, h = stageEl.clientHeight - pad * 2, ar = cols / rows;
-    const bw = Math.max(50, Math.min(w, h * ar)), bh = bw / ar;
-    board.style.width = bw + 'px'; board.style.height = bh + 'px';
+    const box = board.parentElement;
+    const pad = 8;
+    const w = box.clientWidth - pad * 2;
+    const h = box.clientHeight - pad * 2;
+    if (w < 40 || h < 40) return;
+    const ar = cols / rows;
+    let bw = w, bh = w / ar;
+    if (bh > h) { bh = h; bw = h * ar; }
+    board.style.width = bw + 'px';
+    board.style.height = bh + 'px';
     board.style.setProperty('--u', (bw / cols / 4.1667) + 'px');   // one cell = 4.1667u (as in the 24-column mock-up)
   }
 

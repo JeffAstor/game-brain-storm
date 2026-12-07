@@ -209,7 +209,7 @@ class ValidatorTests(unittest.TestCase):
     def test_legacy_board_reports_lock_warning(self):
         legacy = {
             "schema": 1,
-            "id": "m00-tiny",
+            "id": "sample-tiny",
             "name": "Tiny",
             "turnLimit": 2,
             "map": {
@@ -231,9 +231,9 @@ class ValidatorTests(unittest.TestCase):
             root = Path(tmp)
             game = write_game(root, legacy)
             (game / "missions" / "m01-sample.json").unlink()
-            (game / "missions" / "m00-tiny.json").write_text(json.dumps(legacy), encoding="utf-8")
+            (game / "missions" / "sample-tiny.json").write_text(json.dumps(legacy), encoding="utf-8")
             (game / "missions" / "index.json").write_text(
-                json.dumps({"schema": 1, "missions": ["m00-tiny.json"]}),
+                json.dumps({"schema": 1, "missions": ["sample-tiny.json"]}),
                 encoding="utf-8",
             )
             schema, defs = vm.load_schema()

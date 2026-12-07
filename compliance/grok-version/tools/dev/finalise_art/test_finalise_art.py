@@ -82,6 +82,40 @@ class CheckTests(unittest.TestCase):
         body = art.extract_section_f(README)
         self.assertIn("tile_partition_*", art.globs_from_section_f(body))
 
+    def test_jpeg_export_matches_pixels_not_encoder_bytes(self):
+        from PIL import Image
+        import io
+        image = Image.new("RGB", (8, 6), (40, 80, 120))
+        source = io.BytesIO()
+        image.save(source, "PNG")
+        encoded = io.BytesIO()
+        image.save(encoded, "JPEG", quality=90)
+        # A comment marker changes the file bytes and not the picture.
+        dest = encoded.getvalue() + b"\xff\xfe\x00\x04ok"
+        ok, detail = art.jpeg_export_matches(source.getvalue(), dest, 90)
+        self.assertTrue(ok, detail)
+        other = io.BytesIO()
+        Image.new("RGB", (8, 6), (1, 2, 3)).save(other, "JPEG", quality=90)
+        bad, why = art.jpeg_export_matches(source.getvalue(), other.getvalue(), 90)
+        self.assertFalse(bad)
+        self.assertIn("pixels", why)
+
+    def test_mission_node_file_is_owned_by_the_mission(self):
+        body = b'{"links":[{"from":"a","to":"b","turns":1}]}'
+        root = repo_with({
+            "compliance/grok-version/assets/map/map-mission-m01-nodes.json": body,
+            "art-drafts/phase2/redesign/maps-props/nodes/m01_nodes.json": b'{"links":[]}',
+        })
+        tsv = root / "manifest.tsv"
+        tsv.write_text(
+            "src\tdest\tnote\n"
+            "art-drafts/phase2/redesign/maps-props/nodes/m01_nodes.json\t"
+            "grok-version/assets/map/map-mission-m01-nodes.json\trenamed on copy\n",
+            encoding="utf-8",
+        )
+        (root / "art-drafts/phase2/README.md").write_text(README, encoding="utf-8")
+        self.assertEqual(art.main(["--root", str(root), "--ref", "HEAD", "--tsv", str(tsv)]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

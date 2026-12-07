@@ -36,6 +36,16 @@ const TEMPLATE = (m) => `
 
   <div class="play">
     <main class="stage" id="stage">
+      <div class="stage-bar" id="stageBar">
+        <div id="scriptBanner" class="d-none"></div>
+        <div class="board-legend" aria-label="Map key">
+          <span class="lg-chip"${tipAttr('fog')}><i class="lg-fog"></i>Fog of war</span>
+          <span class="lg-chip"${tipAttr('adjacency')}><i class="lg-adj"></i>Adjacent</span>
+          <span class="lg-chip"${tipAttr('terrain')}><i class="lg-terr"></i>Difficult terrain</span>
+          <span class="lg-chip"${tipAttr('los')}><i class="lg-los"></i>Line of sight</span>
+        </div>
+      </div>
+      <div class="board-fit">
       <div class="board grid-sub" id="board">
         <div class="map-art"></div>
         <div class="props" id="props"></div>
@@ -45,13 +55,8 @@ const TEMPLATE = (m) => `
         <div class="fog"><div class="fog-dim" id="fogDim" style="position:absolute"></div><div class="fog-dark" id="fogDark" style="position:absolute"></div></div>
         <div class="optokens" id="optokens"></div>
       </div>
-      <div class="hint" id="hint"></div>
-      <div class="board-legend" aria-label="Map key">
-        <span class="lg-chip"${tipAttr('fog')}><i class="lg-fog"></i>Fog of war</span>
-        <span class="lg-chip"${tipAttr('adjacency')}><i class="lg-adj"></i>Adjacent</span>
-        <span class="lg-chip"${tipAttr('terrain')}><i class="lg-terr"></i>Difficult terrain</span>
-        <span class="lg-chip"${tipAttr('los')}><i class="lg-los"></i>Line of sight</span>
       </div>
+      <div class="hint" id="hint"></div>
     </main>
 
     <aside class="sidebar">
@@ -250,13 +255,7 @@ export function mount(root, ctx, params = {}) {
   }
 
   function paintBanner() {
-    let el = qs('#scriptBanner', root);
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'scriptBanner';
-      const stage = qs('.stage', root);
-      if (stage) stage.prepend(el);
-    }
+    const el = qs('#scriptBanner', root);
     const ev = (s.mission.script || []).find(e => e.turn === s.turn && !(s.bannerOff && s.bannerOff[e.id]));
     if (!el) return;
     if (!ev) { el.classList.add('d-none'); el.innerHTML = ''; return; }
@@ -267,7 +266,7 @@ export function mount(root, ctx, params = {}) {
     if (ev.compliance) chips.push('Compliance');
     el.classList.remove('d-none');
     el.innerHTML = `<p>${esc(String(ev.log || ev.id).replace(/\[NWB\]\s*/g, ''))}</p>${chips.length ? `<div class="banner-chips">${chips.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>` : ''}<button type="button" id="bannerDismiss">Dismiss</button>`;
-    qs('#bannerDismiss', el).onclick = () => { s.bannerOff[ev.id] = true; paintBanner(); };
+    qs('#bannerDismiss', el).onclick = () => { s.bannerOff[ev.id] = true; paintBanner(); board.fit(); };
   }
 
   function paintTravel() {
@@ -311,6 +310,7 @@ export function mount(root, ctx, params = {}) {
     hideTips();                                        // the hovered element is about to be replaced
     view.renderHeader(root, s); view.renderPhase(root, s); view.renderPC(root, s); view.renderPO(root, s);
     view.renderOps(root, s, ui); view.renderTargets(root, s); view.renderRoutes(root, s); view.renderLog(root, s);
+    board.fit();
     board.renderTokens(ui);
     const sel = ui.selected ? s.ops[ui.selected] : null;
     board.renderCells(ui, s.phase === 'movement' && sel ? R.reachable(s, sel) : null);

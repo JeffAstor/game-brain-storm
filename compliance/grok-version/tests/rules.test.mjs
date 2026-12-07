@@ -18,6 +18,7 @@ import { prepareMission } from '../js/game/mission.js';
 import { runRedesignTests } from './redesign.test.mjs';
 import { runNarrativeTests } from './narrative.test.mjs';
 import { runLiveTests } from './live.test.mjs';
+import { runWalkthroughTests } from './walkthrough.test.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = f => JSON.parse(readFileSync(new URL(f, root)));
@@ -935,5 +936,6 @@ t('chapter tally uses the quota and the Heat band separately', () => {
 runRedesignTests(t);
 runNarrativeTests(t);
 runLiveTests(t);
+runWalkthroughTests(t);
 
 console.log(`\n${n} tests passed`);

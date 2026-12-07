@@ -384,7 +384,7 @@ export function tickCards(s) {
     if (t.poisonAt != null && s.turn >= t.poisonAt && t.condition !== 'out') {
       t.condition = 'out';
       t.tags = [...(t.tags || []), 'Hospitalised'];
-      t.removed = true;
+      noteRemoval(s, t);
       logLine(s, `${t.name} is Hospitalised.`, 'bad');
     }
   }
@@ -527,7 +527,7 @@ function resolveOne(s, op) {
   if (res.pc) changePC(s, res.pc, opt.title, res.pc < 0 ? 'penalty' : undefined);
   if (res.po && (res.poChance === undefined || nextRandom(s) < res.poChance)) changePO(s, res.po, t.name);
   if (ok && res.poUp && nextRandom(s) < res.poUp) changePO(s, 1, t.name);
-  if (ok && res.remove && !isProp) { t.removed = true; logLine(s, `${t.name} removed from the board.`, 'good'); }
+  if (ok && res.remove && !isProp) { noteRemoval(s, t); logLine(s, `${t.name} removed from the board.`, 'good'); }
   if (ok && res.intel && !isProp) s.intel[t.id] = true;
   if (ok && res.revealResolve && !isProp) { t.resolveRevealed = true; t.tagsRevealed = true; }
   if (ok && res.revealTags && !isProp) t.tagsRevealed = true;
@@ -713,6 +713,14 @@ export function runOppositionActors(s) {
 
 const WIN_TYPES = new Set(['flag', 'siteCompliance', 'targetCompliance', 'targetRemoved', 'targetLeft', 'itemAtExit', 'itemCarried', 'itemCarriedAnyOf', 'pcAtMost', 'publicOrderAtMost', 'turnsExhausted', 'propState', 'anyOf', 'allOf']);
 
+/** Record the turn a person leaves the board. A beforeTurn win reads this, and only the first removal counts. */
+export function noteRemoval(s, t) {
+  if (!t) return;
+  s.removedTurn = s.removedTurn || {};
+  if (s.removedTurn[t.id] == null) s.removedTurn[t.id] = s.turn;
+  t.removed = true;
+}
+
 /**
  * One win condition. Returns the condition that was met
  * (for anyOf: the first met child, so its route and name can be reported) or null.
@@ -740,6 +748,7 @@ export function conditionMet(s, w) {
  */
 export function liveSnap(s) {
   const compliance = {}, atExit = {}, left = {}, removed = {}, sites = {}, where = {}, guards = {}, propStates = {};
+  const removedTurn = { ...(s.removedTurn || {}) };
   for (const id of s.targetOrder) {
     const t = s.targets[id];
     compliance[id] = t.compliance;
@@ -762,7 +771,7 @@ export function liveSnap(s) {
     if (atExit[it.holder.op]) atExit[it.id] = atExit[it.holder.op];
   }
   return {
-    compliance, atExit, left, removed, sites, where, guards, propStates, flags: s.flags, deployed: s.opOrder.slice(),
+    compliance, atExit, left, removed, removedTurn, sites, where, guards, propStates, flags: s.flags, deployed: s.opOrder.slice(),
     roster: (s.campaign && s.campaign.roster && s.campaign.roster.staff) || s.opOrder.map(id => ({ id })),
     penalties: s.stats.pcPenalties | 0, pc: s.pc, po: s.po, turn: s.turn, turnLimit: s.mission.turnLimit,
     itemPicked: held, carried: held, poisonUsed: !!(s.poisonUsed || s.flags.poisonUsed),
@@ -869,7 +878,7 @@ export function applyScript(s) {
     if (snap.compliance && snap.compliance[id] != null && s.targets[id]) s.targets[id].compliance = snap.compliance[id];
     const place = npcPlace(s.mission, id, s.turn);
     if (!place || !s.targets[id]) continue;
-    if (place.left) { s.targets[id].removed = true; s.flags[id + 'Left'] = true; }
+    if (place.left) { noteRemoval(s, s.targets[id]); s.flags[id + 'Left'] = true; }
     else if (place.cell) { s.targets[id].c = place.cell[0]; s.targets[id].r = place.cell[1]; s.targets[id].location = place.location; }
   }
   for (const mv of snap.scriptMoves || []) {
@@ -881,13 +890,13 @@ export function applyScript(s) {
     if (!t || t.removed) continue;
     const keep = (row.unless || []).some(f => s.flags[f]) || (row.unlessCompliance != null && t.compliance >= row.unlessCompliance);
     if (keep) continue;
-    t.removed = true;
+    noteRemoval(s, t);
     if (row.flag) s.flags[row.flag] = true;
     if (row.lose) { s.outcome = { result: 'lose', reason: row.lose }; logLine(s, row.lose, 'bad'); }
   }
   for (const id of snap.departs || []) {
     const t = s.targets[id];
-    if (t && !t.removed) { t.removed = true; logLine(s, `${t.name} boards the train. That route closes.`, 'bad'); }
+    if (t && !t.removed) { noteRemoval(s, t); logLine(s, `${t.name} boards the train. That route closes.`, 'bad'); }
   }
   for (const row of snap.influenceDeltas || []) {
     const t = s.targets[row.target];
