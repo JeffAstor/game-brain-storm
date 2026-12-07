@@ -1,0 +1,150 @@
+{
+ "mission": "m03",
+ "district": "Dockside",
+ "image": "map-mission-m03-dockside.png",
+ "image_920": "map-mission-m03-dockside-920.png",
+ "size": [
+  1840,
+  1080
+ ],
+ "size_920": [
+  920,
+  540
+ ],
+ "units": "pixels at 1840x1080; divide by 2 for the 920x540 copy",
+ "node_marker_note": "x,y is the centre of each site; draw markers centred here",
+ "nodes": {
+  "the_tally": {
+   "x": 269,
+   "y": 684,
+   "x920": 134,
+   "y920": 342,
+   "frac": [
+    0.146,
+    0.633
+   ],
+   "bgd_proposed_frac": [
+    0.2,
+    0.7
+   ]
+  },
+  "registry": {
+   "x": 419,
+   "y": 188,
+   "x920": 210,
+   "y920": 94,
+   "frac": [
+    0.228,
+    0.174
+   ],
+   "bgd_proposed_frac": [
+    0.2,
+    0.25
+   ]
+  },
+  "warehouse3": {
+   "x": 1310,
+   "y": 403,
+   "x920": 655,
+   "y920": 202,
+   "frac": [
+    0.712,
+    0.373
+   ],
+   "bgd_proposed_frac": [
+    0.65,
+    0.4
+   ]
+  },
+  "quay": {
+   "x": 1272,
+   "y": 947,
+   "x920": 636,
+   "y920": 474,
+   "frac": [
+    0.691,
+    0.877
+   ],
+   "bgd_proposed_frac": [
+    0.7,
+    0.85
+   ]
+  }
+ },
+ "links": [
+  {
+   "from": "the_tally",
+   "to": "quay",
+   "turns": 1
+  },
+  {
+   "from": "the_tally",
+   "to": "registry",
+   "turns": 1
+  },
+  {
+   "from": "the_tally",
+   "to": "warehouse3",
+   "turns": 1
+  },
+  {
+   "from": "the_tally",
+   "to": "warehouse3",
+   "turns": 2,
+   "waypoints_px": [
+    [
+     522,
+     866
+    ],
+    [
+     879,
+     866
+    ],
+    [
+     879,
+     403
+    ]
+   ]
+  },
+  {
+   "from": "registry",
+   "to": "quay",
+   "turns": 1
+  },
+  {
+   "from": "warehouse3",
+   "to": "quay",
+   "turns": 1
+  },
+  {
+   "from": "registry",
+   "to": "the_tally",
+   "turns": 1
+  },
+  {
+   "from": "warehouse3",
+   "to": "the_tally",
+   "turns": 1
+  },
+  {
+   "from": "warehouse3",
+   "to": "the_tally",
+   "turns": 2
+  },
+  {
+   "from": "quay",
+   "to": "the_tally",
+   "turns": 1
+  },
+  {
+   "from": "quay",
+   "to": "warehouse3",
+   "turns": 1
+  },
+  {
+   "from": "quay",
+   "to": "registry",
+   "turns": 1
+  }
+ ]
+}

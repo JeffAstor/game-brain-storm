@@ -1,0 +1,9 @@
+HAL+KES talker+enforcer  best 70.0%
+    persuasion            70.0%  order KES>HAL  wins by {"pressure":14}  avg turn 3.21 PC 9.8 PO 3.5
+    pressure              70.0%  order KES>HAL  wins by {"pressure":14}  avg turn 3.21 PC 9.8 PO 3.5
+    documentation         70.0%  order KES>HAL  wins by {"pressure":14}  avg turn 3.21 PC 9.8 PO 3.5
+HAL+FEN talker+scout     best 0.0%
+    persuasion             0.0%  order HAL>FEN  wins by {}  avg turn 0.00 PC 0.0 PO 0.0
+    documentation          0.0%  order HAL>FEN  wins by {}  avg turn 0.00 PC 0.0 PO 0.0
+KES+FEN enforcer+scout   best 80.0%
+    pressure              80.0%  order KES>FEN  wins by {"pressure":16}  avg turn 3.00 PC 10.0 PO 3.6

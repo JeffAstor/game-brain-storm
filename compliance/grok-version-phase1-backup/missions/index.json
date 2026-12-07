@@ -1,7 +1,0 @@
-{
-  "schema": 1,
-  "optionsFile": "options.json",
-  "missions": [
-    "m00-test-notice.json"
-  ]
-}

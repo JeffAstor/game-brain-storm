@@ -79,6 +79,7 @@ Four operatives. Each has a primary function that changes which Directive option
 ### 3. Enforcer (Compliance Measures)
 **Role**: Physical presence and the options that include coercion or violence, always phrased as procedural measures.  
 **Unique effect**: Unlocks the higher-risk “protective custody”, “workplace incident”, and “lethal compliance authorisation” lines. His mere adjacency adds a visible intimidation modifier to any Talker option in the same zone (shown on the menu).  
+> **Superseded 6 Dec 2026:** “protective custody” is flavour for the **Detain** card (Update 2, U2.11). Workplace incident and lethal compliance authorisation are retired as player cards (Update 1, U1.2).
 **Starting items**:  
 - Baton  
 - Two tear-gas canisters  
@@ -233,6 +234,7 @@ Three interlocking meters drive every mission. All are tracked openly on the tab
 The faction’s internal standing for this operation.  
 **Starting value**: 12 (standard mission). Special Operative Classes may reduce the starting value by 1–2.  
 **Floor / Ceiling**: 0–20. At 0 the faction’s cover is blown—all High-risk options disappear and external regime scrutiny begins.
+> **Superseded 6 Dec 2026:** player text uses the Regional Security Office, not “external regime scrutiny”. See Update 2, U2.2.
 
 **Gain table**
 | Result | PC |
@@ -308,6 +310,7 @@ Every mission uses the same one-page template. This keeps design consistent and 
 ### Mission Header
 - **Codename**:
 - **Classification**: Internal – Policy Alignment Directorate
+> **Superseded 6 Dec 2026:** the classification is now “Internal – Policy Alignment Section”. See Update 2, U2.1.
 - **Location**: (District / Sector / City)
 - **Operational Window**: (X–Y turns)
 - **Starting Political Capital**: (normally 12)
@@ -412,6 +415,7 @@ Represented by group tokens (not individuals).
 **Delay methods**: Successful Paper/Scout/Liaison Directives at the Rail Office push the timer back. Physical blockage can stop it but is treated as a High-risk event for Public Order.
 
 ### External Regime Security (only if triggered)
+> **Superseded 6 Dec 2026:** the player-facing name is the Regional Security Office (“the Cleanup Detail”). See Update 2, U2.2.
 Appears only when Public Order hits Visible Disturbance or Political Capital hits 0.  
 They act as an unstoppable cleanup force: remove all remaining agitators and operatives from the board and end the mission in Failure. No player Directives can target them.
 
@@ -677,6 +681,7 @@ The game is built in small phases, each playable. The playable build lives in `c
 
 **Test mission m00 (redesigned).**
 - Small 11x8 office block: archive (filing cabinet with Register 9-C, records desk, locked back door), public hall (Duty Clerk at the counter, organiser, waiting residents), the Director's office (office radio, closed door), and a street with a duty roster on a public notice board, cones and a fence.
+> **Superseded 6 Dec 2026:** this room is the Office Manager's office. The Director is never seen on a map. See Update 2, U2.2.
 - 4 turns. Squad of 2, no required role.
 - Routes, any one wins (shown on the briefing and in a sidebar card with ticked steps):
   - **Persuasion** (Talker): raise the Duty Clerk to 100%. Support from Paper, Enforcer or Scout makes it safer; the organiser works against it until quiet or removed.
@@ -854,6 +859,7 @@ Card text has one line of effect. Every new card should create a new choice, not
 | Scout | Pick the Lock | Uses a lockpick | Opens a locked door quietly |
 | Scout | Copy Document | Covert | Duplicates a document |
 | Scout | Radio Report | Both | Shares vision with the squad / reveals the next district |
+> **Superseded 6 Dec 2026:** the Enforcer card *Protective Custody* is renamed **Detain**. “Protective custody” appears in flavour only. See Update 2, U2.11. Detain is Exhaust with a 3-turn recharge (U2.12).
 
 ### 2.7 Poison (the deliberate exception)
 - **Name:** a euphemism, for example *Administer Restorative Tonic* or *Canteen Requisition 7*.
@@ -900,6 +906,7 @@ Operatives become **hireable character cards** with art, a backstory, a short st
 - *Unflappable:* ignores the first Hurt in each mission.
 
 **Example signature operatives** (names are placeholders):
+> **Superseded 6 Dec 2026:** Vera Halloway, Inspector Bram Kessler and Lio Fennick are retired placeholders. The named hires are Dorian Halloway (*Carbon Copy*, *Smooth*), Matthias Kessler (*Home Visit*, *Long Standing*) and Livia Fennick (*Back Channels*, *Sensible Shoes*). The first Paper hire is Irena Solt. See Update 2, U2.4, U2.5 and U2.9.
 - **Vera Halloway, retired typist (Paper).**
   - *Carbon Copy:* once per mission, repeat your last successful Paper card for free.
   - Trait: guards do not make her Covert actions riskier.
@@ -917,6 +924,7 @@ The world map is a real board of districts and locations that operatives move ac
 - **One world turn is one day** on the campaign clock.
 - Each operative moves **2-3 district steps** and then plays **one macro action** where they end up.
 - A squad travelling together moves as **one token**.
+> **Superseded 6 Dec 2026:** tokens stack on the map; there is no squad token. See Update 2, U2.12.
 - **A mission starts** when the required operatives are at the site together and someone plays **Deploy**. Getting the right pair to the right place in time is the strategic puzzle.
 - **Travel costs time:**
   - A mission uses the rest of the day.
@@ -954,6 +962,7 @@ There are four meters. Heat is pressure **from above** and Unrest is pressure **
 | **Campaign clock** | City | Days against a chapter quota (e.g. "5 notices acknowledged by Day 12") | Stops players from preparing forever |
 | **Unrest** | District | 0-5 (mirrors Public Order) | How agitated the public is |
 | **Control** | District | Hostile / Neutral / Cooperative / Compliant | How much of the district already works for you |
+> **Superseded 6 Dec 2026:** Heat bands are Quiet 0–3, Watched 4–7, Scrutinised 8–9 (display name: **Referred**), Inquiry 10. See Update 2, U2.7.
 
 Every change is ±1 per source, and each meter has at most 3-4 sources.
 
@@ -984,6 +993,7 @@ Every change is ±1 per source, and each meter has at most 3-4 sources.
 - The result screen previews every meter change with its reason, for example "Unrest +1 because Public Order fell to Tense".
 
 **Display:** meters live on the map itself: a heat colour for each district's Unrest and a flag for Control, not a table.
+> **Superseded 6 Dec 2026:** District Control appears in a popover, not as a flag on the map. See Update 2, U2.11.
 
 **Pitfalls to check in simulation:**
 - Death spirals. The brakes are Control decay, the Unrest drop from Persuasion wins, and event warnings.
@@ -1096,6 +1106,7 @@ The deck becomes the story of the campaign.
 ### 2b.8 Personal events
 Each hired operative adds **1-2 personal event cards** when hired, drawn from their backstory. That is where their art and character pay off. Examples:
 - **An Old Debt:** the operative is owed, or owes, someone in a district. Either pay PC to settle it, or lose the operative for a day while they "attend to a private matter".
+> **Superseded 6 Dec 2026:** this generic event is retitled **A Favour Outstanding**. Kessler's personal card *Old Debts* is a different card and is unchanged. See Update 2, U2.6.
 - **A Sister in the Union:** if a Union-tagged NPC in that operative's district is detained, pressured or harmed, Unrest rises there, or the operative refuses the action.
 
 Personal cards use the same anatomy as other events (usually tagged Personal). They go into the city deck, and they stay across chapter reshuffles for as long as that operative remains on the roster.
@@ -1112,6 +1123,7 @@ Events read and write the meters already defined in 2.2, 2.3 and 2.10. They do n
 | **Alert** (site meter) | Each Alert band shuffles an escalation card into the location deck (*Guard Reinforced*, *Doors Locked*). Covert, forged and harmful actions raise Alert, which then makes the location deck harsher. |
 | **Resolve** | Events rarely rewrite Resolve directly. They change the situation around it: a clerk leaves the desk, a watcher is added, a door is locked, an Influential NPC is tagged or removed. Revealed Resolve stays known (2.4). |
 | **Condition** | Accident and crowd events can move Condition (Fit / Hurt / Out), as already allowed in 2.3. *Hospitalised* and *Disappeared* tags can spawn later city-deck cards. There is still no attack action; harm remains a side effect. |
+> **Superseded 6 Dec 2026:** Heat bands are Quiet 0–3, Watched 4–7, Scrutinised 8–9 (display: **Referred**), Inquiry 10. Threshold events formerly tied to Heat 7 now attach to Scrutinised at Heat 8. See Update 2, U2.7.
 
 Public Order and Political Capital are costs and payments on the cards, not event tracks of their own. Starting Public Order still comes from district Unrest (2.10).
 
@@ -1125,6 +1137,7 @@ Public Order and Political Capital are costs and payments on the cards, not even
 
 *Major:*
 - **Surprise Inspection, Sector 4** (City, 1-day warning): an Inspector arrives in your highest-Control district. Operatives there must Lie Low or Heat rises by 1, and any mission there gets an extra watcher. Countered by Audit Trail.
+> **Superseded 6 Dec 2026:** titles take the district, never “Sector 4”. Example: *Surprise Inspection, Civic Centre* (or the highest-Control district). See Update 2, U2.3.
 - **Petition Circulates** (District, the escalated back of *Murmurs in the Bread Line*): Unrest +1 per day until a Talker makes an Official Statement there, or an Enforcer confiscates it (which also adds +1 Heat).
 - **Defector in the Ministry Canteen** (good): either take a Leverage token now, or get a free operative for 1 mission (+1 Heat if discovered).
 - **Shift Change** (Location, scripted or known): the guard patrol doubles for 1 turn and every door relocks.
@@ -1132,6 +1145,7 @@ Public Order and Political Capital are costs and payments on the cards, not even
 *Crisis:*
 - **Committee of Inquiry** (Heat 10): either suspend one operative for 3 days or lose 5 PC, and the quota rises by 1 either way. "The Committee thanks you for your continued cooperation."
 - **General Strike, District 3** (Unrest 5): the district is blocked and adjacent districts get a curfew, until a Persuasion-route mission there succeeds.
+> **Superseded 6 Dec 2026:** titles take the district, never “District 3”. Example: *General Strike, Dockside* (in-world print: *Unscheduled Rest Period, {District}*). See Update 2, U2.3.
 
 These are a starting set only. The list is expected to grow with the action cards.
 
@@ -1198,6 +1212,7 @@ Design sections are written "Design 2.5" and build phases "Phase 2.2", so the tw
 4. **Opposition.** NPCs act in the section 6 order (Organisers, Crowds, Officials, Timers). **Proposed** extra steps after the NPCs: (a) check each site's Alert thresholds and apply any reaction; (b) draw one card from the location deck, reveal it, and apply it at the start of the next turn (Design 2b.3); (c) check win and lose conditions again (Phase 1.1 already checks after Opposition).
 
 **World turn (between missions).** One world turn is **one day** (Design 2.9). Each operative or squad token moves 2-3 district steps, then plays **one macro action**. It does not use the Movement, Directive and Resolution phases. **Deploy** starts a mission and uses the rest of the day. World MP is separate from tactical MP. **Proposed:** world MP is 2 for everyone, +1 from a trait or rank (so "Lio: +1 world MP" gives 3).
+> **Superseded 6 Dec 2026:** the example is “FEN: +1 world MP” (Livia Fennick, trait *Sensible Shoes*). Tokens stack on the map; there is no squad token. See Update 2, U2.4 and U2.12.
 
 ### CRS.3 Stats: one list
 
@@ -1216,6 +1231,7 @@ Design sections are written "Design 2.5" and build phases "Phase 2.2", so the tw
 | **Unrest** | District | 0-5 | Decided | Pressure from below. |
 | **Control** | District | Hostile / Neutral / Cooperative / Compliant | Decided | Slow, sticky progress. |
 | **Wage** | Hired operative | PC per mission | Decided in outline | Amount **Open**. |
+> **Superseded 6 Dec 2026:** Heat bands are Quiet 0–3, Watched 4–7, Scrutinised 8–9 (display: **Referred**), Inquiry 10 (Update 2, U2.7). Wage amounts have first-pass playtest values in U2.14 (not final).
 
 **PC across missions.** Design 2.10 says Control produces PC income and Heat taxes it, and hired operatives have a PC wage, but section 5 says the mission starts with a fixed PC (normally 12). **Proposed:** the campaign keeps a PC wallet. A mission header sets how much PC the squad brings (m00: 12, cap 20). Wages are paid from the wallet when the squad deploys. Unspent mission PC returns to the wallet at the debrief. **Open:** confirm, because it decides whether PC is a mission resource or a campaign resource.
 
@@ -1226,6 +1242,7 @@ Design sections are written "Design 2.5" and build phases "Phase 2.2", so the tw
 - **Loadout** (Design 2.5): 2 role-default cards, 1 signature card (hired only) and 2-3 extra slots. Chosen at setup, face-up. Cards are Reusable, Exhaust (recharge N turns, **Proposed** N = 3, or spent for the mission) or Single-use.
 - **Role defaults.** Design 2.5 says each role has 2 default cards but never names them. **Proposed:** Talker: Present Directive and Reassure the Queue. Paper: Countersign and Duplicate Forms. Enforcer: Visible Presence and Cite Protocol 14-B. Scout: Observe Closely and Copy Document.
 - **Section 2 signature options become cards** as follows. Present Protocol 9-C directive is Present Directive. Offer expedited relocation stipend is Offer Stipend. Supply and countersign directive is Countersign. Duplicate forms is Duplicate Forms. Alter advance paperwork is Amend the Register. Cite internal security protocol 14-B is Cite Protocol 14-B. Authorise protective custody is Protective Custody. Maintain visible presence is Visible Presence. Observe and note positions is Observe Closely. Quiet entry is Pick the Lock. Copy or photograph document is Copy Document. Radio short status report is Radio Report. **No starter card yet:** Request voluntary compliance, Cite ministerial guidance, File immediate departure log, Stage documented workplace incident, Request lethal compliance authorisation. The first three are collection candidates; the last two are retired by CRS.7 unless the designer says otherwise.
+> **Superseded 6 Dec 2026:** “Authorise protective custody” becomes the card **Detain**. “Protective custody” appears in flavour only. See Update 2, U2.11.
 - **Shared verbs** (Design 2.5): Move, Observe, Search, Hand over, Assist, Wait, Talk (cannot push Compliance above 50%). They never take a card slot. **Open:** whether using a shared verb uses the operative's one action for the turn. In the built game, Search and Read notice already use the one Directive. **Proposed:** yes, they do; Move is the exception because it is the Movement phase. Also **Open:** how the shared Observe differs from the Scout's Observe Closely. **Proposed:** shared Observe clears fog and shows tags on adjacent or visible NPCs; Observe Closely reveals Resolve at range.
 - **Items versus single-use cards** is **Open** (Design 2.12). Until decided: documents, keys, lockpicks and radios stay items as built in Phase 1.1, and single-use cards are cards.
 
@@ -1256,6 +1273,7 @@ Two problems follow, both **Open**:
 - "No hidden rolls" still holds: every roll is open. What is hidden is **Resolve** (state), not the dice.
 - Fog of war applies to the player (Phase 0), so Resolve, tags and NPC positions stay hidden until observed, read or reported. Revealed Resolve stays known across the campaign (Design 2.4).
 - External Regime Security (section 6) still appears at Public Order 0 or PC 0. There is also a city-level consequence at Heat 10 (CRS.9).
+> **Superseded 6 Dec 2026:** player-facing name: Regional Security Office (“the Cleanup Detail”). See Update 2, U2.2.
 
 ### CRS.9 The world map and the city meters
 
@@ -1263,6 +1281,7 @@ Design 2.9 and 2.10 stand as written. Points that need numbers or reconciling:
 
 - **Map size:** 6-10 locations, trips of 1-2 days. **Decided.** Section 9's deferral and its rules (Area Map has no Directive menus; the same three-phase structure at both scales; view change costs nothing) are superseded by Design 2.9.
 - **Heat** has bands at 4, 7 and 10, but only those. **Proposed** effects (placeholders): 0-3 nothing extra. 4-6 Watched: one Inspection card seeded in the city deck. 7-9 Under Review: a telegraphed Audit crisis fires when 7 is first reached, and Requisition costs +1 PC. 10 Recall: *Committee of Inquiry* (suspend one operative for 3 days or lose 5 PC; the chapter quota rises by 1). Heat falls by 1 for each day spent on Lie Low in the affected district, and by 1 for an Audit Trail. No natural decay.
+> **Superseded 6 Dec 2026:** current bands are Quiet 0–3, Watched 4–7, Scrutinised 8–9 (display: **Referred**), Inquiry 10, with the daily guard rule in Update 2, U2.7. Band effects in Update 1 are remapped there.
 - **Conflict.** Design 2.10 calls Heat 10 "Recall / forced Inquiry mission". Design 2b.4 and 2b.10 make it the *Committee of Inquiry* crisis with a choice of costs and no mission. **Proposed:** use 2b. **Open:** does the designer also want a forced Inquiry mission?
 - **Conflict.** Design 2.10 says each meter has at most 3-4 sources. Heat has about a dozen: high Alert, Harm card, Sanitation, failed mission, Unrest 5 in any district, a district reaching Compliant, Patrol District, Home Visit, confiscating a petition, a discovered defector, ignoring an inspection, and Coercive-card audit events (Design 2.5). **Open:** merge some, or accept more sources for Heat.
 - **Control and PC income** (placeholders, **Proposed**): Neutral 0, Cooperative +1 PC per day, Compliant +2 per day. Heat 7 or more reduces the Directorate stipend by 1. Neutral districts do not change Unrest by themselves.
@@ -1279,6 +1298,7 @@ Design 2b stands as written (mix of authored chapters and shuffled decks, three 
 - **Escalation deadline.** A double-sided card flips to its Major side if not dealt with by its deadline. **Open:** the standard deadline. Proposed: 2 world days on the city deck, 2 turns on the location deck.
 - **City deck size and refill** are **Open** (no number is given). Proposed: draw one per day from a deck of about 12 and reshuffle each chapter, as in 2b.2.
 - **Campaign win and loss, chapter count and the first chapter's quota** are **Open**.
+> **Superseded 6 Dec 2026:** campaign end states are **Commended**, **Reassigned** and **Retired** (Update 2, U2.8). Quota numbers may remain open.
 
 ### CRS.11 Open items found in review
 
@@ -1293,6 +1313,7 @@ Needs the designer or Board-game-designer. Listed once here; the earlier open-qu
 7. Heat 10: crisis event only, or also a forced Inquiry mission (CRS.9).
 8. Items versus single-use cards and carrying limits; modifier cards (Design 2.12).
 9. The world-map layout, districts, hiring (where, cost, roster size), wage amounts, chapter quota, campaign win and loss, and the asset list.
+> **Superseded 6 Dec 2026:** the district list and the campaign end states are decided (Update 2, U2.3 and U2.8). Wage amounts have playtest values in U2.14 (not final). Hiring (where, cost, roster size), quota numbers and the asset list remain open.
 10. Whether the four special classes become hireable operatives (Design 2.12).
 11. Phase 0 and 1.1 questions still open: what Load Game restores, whether the 70% goal applies to every mission, whether the Scout needs a second route, and whether the inferred prop fields go into the prop sheets.
 
@@ -1321,11 +1342,13 @@ Phase numbers here ("Phase 2.1") mean builds. Design sections are "Design 2.x".
 3. A single data file for tunable numbers (Alert bands, Heat effects, wages, chances). **Not started.** Put the first-pass playtest values from Update 1 in the file:
    - Public Order start formula and the Disturbed rename
    - Heat bands (Quiet 0-3, Watched 4-6, Scrutinised 7-9, Inquiry 10), decay, the +3 daily cap, and the four source buckets
+> **Superseded 6 Dec 2026:** Heat bands are Quiet 0–3, Watched 4–7, Scrutinised 8–9 (display: **Referred**), Inquiry 10. See Update 2, U2.7.
    - Alert 0-5 (Calm, Suspicious, Alarmed), fall rate, and the Heat start modifier
    - Risk ladder 95/85/65/45/25, step sources, and the ±2 cap
    - Campaign wallet cap 30, mission budget up to 12 (mission max 20), Directorate loan (+2 PC, +2 Heat)
    - Daily income (Cooperative +1, Compliant +2, minus Heat tax) and route payouts (Persuasion +4 PC; Documentation +3 PC and −1 Heat; Pressure +5 PC and +2 Heat)
    - Wage amounts remain Open placeholders
+> **Superseded 6 Dec 2026:** first-pass playtest wages are in Update 2, U2.14. They are config, not final.
 
 **Playtest checks.** m00 still plays and all 45 tests pass after the rename.
 
@@ -1367,6 +1390,7 @@ Phase numbers here ("Phase 2.1") mean builds. Design sections are "Design 2.x".
 **Phase 2.2b - Hired operatives.**
 - The 7-line stat block shown on the selection card, with trait, signature card and wage.
 - Three or four named operatives with art and backstory (art needs the designer's approval before use). Placeholders: Vera Halloway (Paper), Inspector Bram Kessler (Enforcer), Lio Fennick (Scout), plus one Talker.
+> **Superseded 6 Dec 2026:** the named hires are Dorian Halloway, Matthias Kessler and Livia Fennick, plus Irena Solt as the first Paper operative (Mira Voss second; Anton Skala held for the Archivist). See Update 2, U2.4 and U2.5.
 - Wages paid in PC (placeholder amounts).
 - Check: each trait changes play in a way the player can see. A hired pair beats m00 in 55-80% of simulated games and no single signature card appears in every winning loadout.
 
@@ -1383,12 +1407,14 @@ Phase numbers here ("Phase 2.1") mean builds. Design sections are "Design 2.x".
 **Phase 2.3a - Map and macro actions.**
 - A static map of 6-10 locations (layout is Open, so a placeholder map is used first).
 - A squad token that moves 2-3 steps a day. Travel, Deploy (starts a mission, uses the day), Lie Low, Recover, Meet Contact (stub) and Gather Rumours (stub until Phase 2.4c).
+> **Superseded 6 Dec 2026:** tokens stack on the map; there is no squad token. See Update 2, U2.12.
 - The 8 specialist macro cards of Design 2.9.
 - The campaign clock and a chapter quota.
 - Check: from the map, the player can deploy to m00 and return with the day advanced.
 
 **Phase 2.3b - City meters.**
 - Heat, Unrest and Control per Design 2.10 with the placeholder numbers in CRS.9, shown on the map (a heat colour per district and a Control flag).
+> **Superseded 6 Dec 2026:** District Control appears in a popover, not as a Control flag on the map. See Update 2, U2.11.
 - Into a mission: starting Public Order from Unrest (corrected in CRS.6), NPC bonuses or extra watchers from Control.
 - Out of a mission: the Unrest, Heat and Control deltas, previewed on the result screen with reasons.
 - PC income and the wallet (CRS.3).
@@ -1492,9 +1518,11 @@ Replaces the Heat band effects, decay and source list in CRS.9. Heat 10 is both 
 - **4-6 Watched:** Alert +1 at mission start, daily PC −1, and one extra Heat-seeded card in the city deck.
 - **7-9 Scrutinised:** Alert +2 at mission start, daily PC −2, no passive decay, and the warning "The Committee is convening".
 - **10 Inquiry:** the *Committee of Inquiry* crisis event fires and forces an Inquiry mission within 2 days. A win resets Heat to 6. A loss resets Heat to 8 and adds a consequence card: either one operative is suspended for a chapter, or one district drops one Control step.
+> **Superseded 6 Dec 2026:** ranges are now Watched 4–7 and Scrutinised 8–9. The player-facing name for Scrutinised is **Referred**. See Update 2, U2.7.
 
 **Decay and caps.**
 - −1 at the end of any day with no Heat gained, in bands 0-6 only (this is the "no passive decay" rule for Scrutinised and Inquiry).
+> **Superseded 6 Dec 2026:** passive decay applies in bands 0–7 only (Scrutinised is now 8–9). See Update 2, U2.7.
 - **Lie Low** gives −1 Heat per operative, up to −2 a day. This can stack with passive decay.
 - Heat gain is capped at **+3 a day**.
 - **Audit Trail** and a Documentation-route payout (U1.8) still lower Heat as card or mission effects. They are not source buckets.
@@ -1511,6 +1539,7 @@ Replaces the Heat band effects, decay and source list in CRS.9. Heat 10 is both 
 **Mapped from earlier lists:** high Alert at the end of a mission is now only the first time a site reaches Alert 5 (Exposure). A Pressure-route win's +2 Heat is the Violence bucket, and is the same +2 as the route payout in U1.8, not an extra +2.
 
 **Cut as general Heat sources:** a Sanitation option (the *Missing Persons Inquiry* consequence card remains); a failed mission as a blanket source; Unrest 5 in a district (it still triggers *General Strike*); a district reaching Compliant; owning many Coercive or Harm cards (Heat bands still seed inspection cards); confiscating a petition, a discovered defector, or ignoring an inspection, except where those event cards already name a cost; and Inspector Kessler's *Home Visit* Heat, which should be rewritten later to fit a bucket or lose the Heat.
+> **Superseded 6 Dec 2026:** Kessler's *Home Visit* Heat is decided: +1 (Overreach) on success, +2 (Exposure) on failure. See Update 2, U2.4.
 
 ### U1.5 Alert (Proposed, Board-game-designer)
 
@@ -1522,6 +1551,7 @@ Alert is a **0-5** track per site.
 - **4-5 Alarmed:** the guard moves to Detain the nearest visible operative; covert actions +2 risk steps; the organiser gives +1 Resolve to every NPC in the room. The first time a site reaches 5 adds +2 Heat (the Exposure bucket).
 - Alert falls by 1 after a full turn with no operative seen.
 - Starting Alert is 0 plus the Heat modifier (Watched +1, Scrutinised or Inquiry +2).
+> **Superseded 6 Dec 2026:** “Scrutinised” here is the rules name; the on-screen label is **Referred**, and that band is now 8–9. See Update 2, U2.7.
 
 ### U1.6 Risk ladder (Proposed, Board-game-designer)
 
@@ -1555,12 +1585,14 @@ Replaces the wallet proposal in CRS.3.
 - At deploy, **up to 12** PC moves from the wallet into the mission budget. The mission maximum stays **20**. Unspent mission PC returns to the wallet at the debrief.
 - **Wages** are paid from the wallet when an operative deploys. If the player cannot pay, they deploy fewer operatives or take a **Directorate loan** (+2 PC, +2 Heat). The loan's Heat is a special cost, not a source bucket, and still counts toward the daily +3 cap.
 - Wage amounts are still **Open**.
+> **Superseded 6 Dec 2026:** first-pass playtest wages are in Update 2, U2.14. They are config, not final.
 
 ### U1.8 Daily income and route payouts (Proposed, Board-game-designer)
 
 Replaces the Control income placeholders in CRS.9.
 
 - **Daily income:** Cooperative +1 PC and Compliant +2 PC per district, minus the Heat tax (Watched −1, Scrutinised or Inquiry −2). Neutral districts add 0.
+> **Superseded 6 Dec 2026:** “Scrutinised” here is the rules name; the on-screen label is **Referred**, and that band is now 8–9. See Update 2, U2.7.
 - **Route payouts** (at debrief, in addition to any secondary-objective PC):
   - Persuasion: +4 PC.
   - Documentation: +3 PC and −1 Heat.
@@ -1583,6 +1615,372 @@ This list replaces CRS.11 for tracking. Items 1-5, 7 and 10 are settled.
 6. Which cards are each role's defaults (the pairs in CRS.4 stay Proposed). Whether a Hurt operative loses 1 MP or takes a worse risk step (CRS.2).
 8. Items versus single-use cards and carrying limits; modifier cards (Design 2.12).
 9. The world-map layout, the district list, hiring (where, cost, roster size), wage amounts, the chapter quota, campaign win and loss, and the asset list. Kessler's *Home Visit* Heat needs a later pass (U1.4).
+> **Superseded 6 Dec 2026:** the district list and the campaign end states are decided (Update 2, U2.3 and U2.8). Wage amounts have playtest values in U2.14 (not final). Kessler's *Home Visit* Heat is decided in U2.4. Hiring (where, cost, roster size), quota numbers and the asset list remain open.
 11. Phase 0 and 1.1 questions still open: what Load Game restores, whether the 70% goal applies to every mission, whether the Scout needs a second route, and whether the inferred prop fields go into the prop sheets.
 
 Other leftovers still open: Leverage effect size (CRS.3; Leverage now also gives −1 risk, U1.6); Exhaust recharge length (CRS.4); the escalation-card deadline and city-deck size (CRS.10); and world MP (CRS.2).
+> **Superseded 6 Dec 2026:** Detain is Exhaust with a 3-turn recharge; signature cards are Exhaust, once per mission (Update 2, U2.12). Other Exhaust cards keep the Proposed N = 3 unless a card says otherwise. Leverage effect size, the escalation-card deadline, city-deck size, and world MP (except Fennick's *Sensible Shoes*) remain open.
+
+---
+
+## Current Rules Summary - Update 2 (6 Dec 2026)
+
+*Added 2026-12-06 after the designer's decisions on `narrative/setting-basics-01.md` and `narrative/agreed-proposals-01.md` (including §4.3 items 1–9), as recorded in `narrative/canon-note-01.md`. The earlier document, the Current Rules Summary, and Update 1 are left as written. Where this update disagrees with them, **this update wins**. Short superseded notes were also added under the stale spots named below; no old text was deleted or reworded.*
+
+Wording and setting in this update are **Decided**. Board-game-designer's off-role table and wage amounts are **playtest config, not final** (U2.14). Other numbers first given in Update 1 stay **Proposed (Board-game-designer), first-pass playtest values**, except where this update records a later decision.
+
+The change list for code, data, UI mockups and art is in `narrative/canon-note-01-handoff.md`. Those files were not edited in this pass.
+
+---
+
+### U2.1 The Directorate
+
+**Decided.** The organisation is the **Directorate of Harmonious Outcomes** (short form: the Directorate; abbreviation: DHO; colloquial, dialogue only: "Outcomes").
+
+- "Policy Alignment" is an internal section. The mission-header classification is **Internal – Policy Alignment Section**.
+- "Directorate of Compliance" is the **former name**. It may survive on already-printed card-frame footers (see U2.15).
+
+> **Supersedes:** "Policy Alignment Directorate" as a full name (section 5, Classification, L310); "Directorate of Compliance" as a current name.
+
+### U2.2 Faction hierarchy
+
+**Decided.**
+
+- The **Party** sits at the top. It has no building in the game. The chapter quota is the Directorate's share of the Party's Plan.
+- Under the Party: the **Ministry of Public Order** (Civic Centre, Heights Block). The Directorate of Harmonious Outcomes is the Ministry's fieldwork arm.
+- Beside the Ministry, also under the Party: the **Standing Committee of Inquiry** (Heat is its attention; its Inspectors are its eyes) and the **Regional Security Office** ("the Cleanup Detail"), which takes over at Public Order 0 or PC 0.
+- Briefings are signed by **the Desk**, Desk Officer **T. Hask**. Hask never appears on a map. Sign-off: "For the Desk. T. Hask."
+- Public Order, in-world, is **the Return**: the figure the Ministry reports upward. The Directorate is billed for it.
+- Site heads are titled **Supervisor** or **Office Manager**, never Director. "The Director" is reserved for the unseen head of the Directorate.
+
+Player-facing text uses **Regional Security Office**, not "External Regime Security". The old term may stay in earlier rules sections, with the superseded notes pointing here.
+
+Suggested failure-screen line: "The Regional Security Office has assumed responsibility for the file. The Directorate thanks you for your service."
+
+> **Supersedes:** "External Regime Security" as player-facing wording (L235, L414, L1258); the review alternative in which the Directorate is the Ministry's rival; "the Director's office" on the m00 board (L679), which is the Office Manager's office.
+
+### U2.3 Districts
+
+**Decided.** The map has exactly three districts: **Dockside** (D-03), **Tenement Row** (D-05), **Civic Centre** (D-02). A site is a building inside a district. Events name districts, never numbers. In-world account of the old seven-district list: "Circular 12: District Consolidation. Reference numbers will not be reissued."
+
+| Retired or merged name | Becomes |
+|---|---|
+| Ministry Heights (D-01) | Site in Civic Centre: the Heights Block |
+| Central Station (D-04) | Site in **Dockside** |
+| Textile Quarter (D-06) | Informal name for the north end of Tenement Row; Mill No. 4 is the site |
+| Canal Estate (D-07) | Site in Dockside (dockers' flats). Retired as a district |
+| Sector 4 | Retired |
+| District 3 | Retired (D-03 happens to be Dockside) |
+| Ash Row | Kept as the street of the Records Office, in Civic Centre |
+
+**Mission placement.** m00 Records Office, Ash Row — Civic Centre; m01 Municipal Housing Office / Block 7 — Tenement Row; m02 State Textile Mill No. 4 — Tenement Row; m03 Warehouse 3 — Dockside; m04 Central Station — Dockside; m05 Ministry Staff Social Club — Civic Centre.
+
+Example event titles use the district name: *Surprise Inspection, {District}* (usually Civic Centre, or the highest-Control district); *General Strike, {District}* (in-world print: *Unscheduled Rest Period, {District}*). A General Strike in Dockside does not treat Central Station as a neighbouring district; Central Station is a site inside Dockside.
+
+**District Protest cards**, seeded at Unrest 3+, become Major at Unrest 5. **Decided:** the harsher Major riders stay on all three cards:
+
+- **Dock Strike Rumour** (Dockside). Flavour: "A stoppage is not expected. It is being prepared for." Minor: "The next mission at Dockside begins at Alert +1." Major (Unrest 5): "The next mission at Dockside begins at Alert +1. Travel in Dockside costs one extra step today."
+- **Heating Schedule Query** (Tenement Row). Flavour: "The schedule is off. Enthusiasm is still required." Effect: "Public Order −1, unless you pay 1 PC." Choice 1: Pay 1 PC ("A contribution toward heating."). Public Order is unchanged. Choice 2: Make no payment. Public Order −1. Major (Unrest 5): the same choice, and if unpaid, Unrest in Tenement Row does not fall this day.
+- **Petition to the Ministry** (Civic Centre). Flavour: "The signatures are very neat." Effect: "Heat +1 (Exposure), unless a Paper card succeeds in the next Civic Centre mission." Warning: "A petition is on the Ministry desk." Major (Unrest 5): "Heat +1 (Exposure) now. A further +1, unless a Paper card succeeds in the next Civic Centre mission."
+
+> **Supersedes:** event titles *Surprise Inspection, Sector 4* (L1127) and *General Strike, District 3* (L1134); the open district list in U1.9 item 9 (L1585) and CRS.11 item 9 (L1295), for the list of districts only.
+
+### U2.4 Operatives
+
+**Decided.** The three named hires (placeholder names in Design 2.8 and Phase 2.2b are retired):
+
+- **Dorian Halloway** (HAL), Talker, Liaison Officer (Special Duties). Camel suit. Wage 4 (playtest, U2.14). Signature *Carbon Copy* (U2.9). Trait *Smooth* (U2.9). A brother-in-law in Tenement Row is **not adopted**. There is no Family tag. Refusal: U2.10. *Carbon Copy*'s friend is Ivo Marek (m05 payoff). The bio keeps 'The friend has not been identified.' until then.
+- **Matthias Kessler** (KES), Enforcer, Senior Visiting Officer. Grey veteran, leather coat. Wage 5 (playtest, U2.14). Signature *Home Visit* (World, Exhaust, once per mission). Flavour: "Cordial. Unannounced." Rules: "Name an NPC in this district. They start the next mission at −1 Resolve. On success, Heat +1 (Overreach). On failure, Heat +2 (Exposure)." Trait *Long Standing*: Visible Presence reaches 2 squares.
+- **Livia Fennick** (FEN), Scout, Records Photographer, Grade 3. Parka and camera. Wage 5 (playtest, U2.14). Signature *Back Channels*. Trait *Sensible Shoes*: +1 world MP (current mechanic). Refusal: U2.10. When Fennick succeeds with *Copy Document*, the Leverage token is a named photograph that carries into the next mission (U2.11).
+
+Squads are **A** and **B**, not A1 or B2. Operative codes are **HAL**, **KES** and **FEN**.
+
+> **Supersedes:** Vera Halloway, retired typist (Paper) (L903–905); "Inspector Bram Kessler" (L906–908); "Lio Fennick, courier" (L909–911, and the "Lio: +1 world MP" example at L1200); the Phase 2.2b placeholder list (L1369); the name candidates Jonas Kessler, Emil Kessler, Ilse Fennick and Marta Fennick; the U1.4 note that Kessler's *Home Visit* Heat "should be rewritten later" (L1513). Kessler's personal card **Old Debts** is a different card and is unchanged.
+
+### U2.5 Paper hire
+
+**Decided.** **Irena Solt** first (Paper, clerk; wage 4, playtest). **Mira Voss** as the second option (Paper, forger; wage 4, playtest). **Anton Skala** held for the Archivist hire. Bios remain as in `agreed-proposals-01.md` §3.1 and `bgd-overlap-proposals-01.md`.
+
+- **Irena Solt.** Signature *As Minuted*. Flavour: "The minute will show what it needs to show." Exhaust, once per mission, 1 PC. Rules: "Play when a Paper card would add Heat (Paper trail). Cancel that Heat. The target is tagged Recorded. Talker cards against a Recorded NPC roll one step better for the rest of this mission." Trait *Spare Copy*: "Once per mission, a Paper card of hers that fails is not exhausted." This is the "he talks, she files" pairing with Halloway.
+- **Mira Voss.** Signature *Second Original*. Flavour: "Both copies were signed first." Exhaust, once per mission, no cost. Rules: "Play with Forge Permit or Duplicate Forms. Ignore that card's PC cost and roll one step better. On a failure, Heat +1 (Paper trail) instead of Alert +1." Trait *Steady Hand*: "Her Paper cards ignore the Suspicious risk step from Alert."
+
+The Phase 2.2b roster is the three named hires in U2.4, plus Solt as the first Paper operative (Voss second; Skala held).
+
+### U2.6 Personal event: A Favour Outstanding
+
+**Decided.** The generic personal event *An Old Debt* is retitled **A Favour Outstanding**.
+
+- Flavour: "He said he would look in. He has not."
+- Body: "Halloway owes a contact in Tenement Row."
+- Choice 1: Settle the favour (−3 PC).
+- Choice 2: "Halloway can't deploy on the next mission day." (UI may show "He is attending to a private matter.")
+
+Kessler's personal card **Old Debts** is a different card and is unchanged.
+
+> **Supersedes:** the name *An Old Debt* (L1098); options *The Other Copy* and *An Unreturned Call*.
+
+### U2.7 Heat display names and ranges
+
+**Decided.** Rules names and ranges:
+
+| Band (rules name) | Range | Display name | Effect (from Update 1, remapped to these ranges) |
+|---|---|---|---|
+| Quiet | 0–3 | Quiet | No effect. |
+| Watched | 4–7 | Watched | Alert +1 at mission start, daily PC −1, and one extra Heat-seeded card in the city deck. |
+| Scrutinised | 8–9 | **Referred** | Alert +2 at mission start, daily PC −2, no passive decay, and the warning "The Committee is convening". |
+| Inquiry | 10 | Inquiry | The *Committee of Inquiry* crisis, and the forced Inquiry mission, as in U1.4. |
+
+Player-facing labels: **Quiet / Watched / Referred / Inquiry**. The rules name **Scrutinised** stays in the glossary and in tooltips. "In Review" was not adopted.
+
+**Guard rule (Decided):** if Heat is below 8 at the start of a day, it cannot pass 9 that day.
+
+**Decay.** Passive decay (−1 at the end of any day with no Heat gained) applies in bands 0–7 only. There is no passive decay in Scrutinised (8–9) or Inquiry (10). (Update 1 wrote "bands 0–6 only" when Scrutinised began at 7.)
+
+Starting Alert and the daily income Heat tax still use the band names (Watched +1 Alert / −1 PC; Scrutinised or Inquiry +2 Alert / −2 PC). Threshold events formerly tied to Heat 7 (including the old Audit hook and the Committee warning) now attach to Scrutinised at Heat 8.
+
+> **Supersedes:** Heat bands "4 Watched, 7 Under Review, 10 Recall" (L953, L1108, L1214, L1265); Update 1 ranges Watched 4–6 and Scrutinised 7–9 (L1323, L1492–1493, L1497, L1524, L1563); the proposed display name "In Review"; UI or rules copy that treats Heat 7 as the Scrutinised threshold.
+
+### U2.8 Chapter endings
+
+**Decided.** Endings are **Commended**, **Reassigned** and **Retired**, with Retired kept as written.
+
+- **Commended:** quota met, and Heat 7 or less. "The quota is recorded as met. Your cooperation has been noted."
+- **Reassigned:** quota met with Heat 8 or more, or quota missed with Heat 7 or less. "Your cooperation is noted. You are required elsewhere."
+- **Retired:** quota missed with Heat 8 or more, or two lost Inquiries. "The Directorate thanks you for your service. You are wished a pleasant retirement."
+
+"Suspended for a chapter" is a consequence card from a lost Inquiry (display **On Leave**), not an ending. Flavour: "You are to remain available. You are not to attend." Effect: "The named operative cannot deploy for the rest of this chapter."
+
+Quota numbers may remain open where still marked as such.
+
+> **Supersedes:** "Campaign win and loss … are Open" (L1281, L1295, L1585), on these end states only.
+
+### U2.9 Carbon Copy and Smooth
+
+**Decided.** Accepted as polished.
+
+- *Carbon Copy* (Halloway, Exhaust, once per mission). Flavour (already canon): "One for the file, one for the friend." Rules: "Play after a successful Talker card. A second NPC in the same room who shares a Tag receives the same effect, rolled one step better. If this roll fails, Alert +1."
+- *Smooth*: "The first Talker card that fails each mission does not raise Alert."
+
+> **Supersedes:** "Rules text pending rewrite"; "Talker trait TBC"; the old Vera/Paper *Carbon Copy* rule (L904).
+
+### U2.10 Refusals
+
+**Decided.** Named operatives have one printed condition under which they will not deploy. Standard (unnamed) operatives have none. The condition is shown on the hire screen. If a mission meets it, the deploy button is disabled for that operative, with the printed line shown.
+
+- **Halloway:** "Will not deploy where detention has been ordered." Tooltip flavour: "A custody order is not a conversation." There is no Family tag.
+- **Fennick:** "Will not attend sanitation assignments." Tooltip flavour: "I photograph what is there. I do not tidy it away."
+
+**Override**, once per campaign, for either refusal: +2 PC. Button: "Direct them to attend anyway. +2 PC."
+
+> **Supersedes:** a Family NPC tag as Halloway's refusal condition; "Will not inconvenience family."
+
+### U2.11 Other decided wording from the agreed package
+
+These are also **Decided**, as the working set. Mechanics stay as Board-game-designer wrote them; this is the wording and presentation to apply.
+
+- **Detain** is the single keyword. "Protective custody" appears only in flavour. Card name: **Detain**. Flavour: "For your own protection. Theirs, mainly." Success log: "{target} detained. Protective custody recorded." Failure log: "Custody paperwork for {target} is incomplete. A contradictory note is on file." Lower-case "protective custody" in early section 2 examples may stay as flavour for this action.
+- Loadout, not a shuffled hand. Design 2.5 stands. The m03 warehouse mock's draw and discard piles should become loadout slots and an exhausted pile.
+- Alert display: Calm, Suspicious, Alarmed.
+- Public Order is a bar (high is good). District Unrest is red pips. Do not use one widget for both. **District Control** appears in a popover (it is not a flag drawn on the map).
+- Money display: PC stays the meter label; wage may show as Remuneration; the loan as Advance (tooltip: Advance against Future Cooperation); loan Heat as Interest; daily income as Allocation (tooltip: Departmental allocation).
+- Off-role cards print one line (`Off-role: +1 risk step` / `+1 PC` / `as written` / `not authorised`). Signature and on-role cards print nothing. At most one off-role card per operative. The cost table is playtest config (U2.14). Cross-role cost is per card.
+- Rank titles: Probationary, Established, Senior. Established grants +1 slot or a second trait; Senior grants the other. Wage +1 per rank, capped at 6 (playtest, U2.14).
+- Dossier lines on Observe Closely (examples in `agreed-proposals-01.md` §1.1): the Low / Medium / High tier is still shown; the remark is flavour beside the pip. Hints appear on a failed card only and do not name the tier.
+- Rumours (*Gather Rumours*, *Tap Line*) reveal one Tag of the next mission's key NPC. No other effect.
+- Blank location-deck cards have a short "nothing happens" line per site type (examples: "The tannoy tests itself."). Generic blank: "Nothing happens. Tea is served."
+- "As filed" / "as meant" log lines: the log shows the filed line; the tooltip shows the plain effect. The Committee may quote a filed line at the Scrutinised warning (Heat 8) and at the Inquiry crisis. Cosmetic only in v1.
+- Fennick's named photograph Leverage, as in `agreed-proposals-01.md` §1.2 item 3: token "Photograph: {NPC}, {object}"; carries into the next mission as a single use of −1 risk against that NPC. If Alert reaches Alarmed (4) while she holds the token, Heat +1 (Paper trail).
+- Poison and Sanitation result lines, as in `agreed-proposals-01.md` §2.10. Workplace incident and lethal compliance authorisation remain retired as player cards (U1.2).
+
+> **Supersedes:** Enforcer card name *Protective Custody* (L852); "Authorise protective custody is Protective Custody" (L1228); Design 2.10's Control flag drawn on the map (L986) and the Phase 2.3b "Control flag" (L1391), for how Control is shown.
+
+### U2.12 Cards, Exhaust and board presentation
+
+**Decided.**
+
+- Cards are **500×700**. The art window remains as already set.
+- **Detain** is an Exhaust card with a **3-turn recharge**.
+- **Signature cards** are Exhaust, **once per mission**.
+- Other Exhaust cards keep the Proposed recharge of N = 3 from CRS.4, unless a card says otherwise.
+- **Event cards use painted frames.**
+- **Tokens stack on the map. There is no squad token.** A squad travelling together is shown as stacked operative tokens, not as one combined token.
+
+> **Supersedes:** "A squad travelling together moves as one token" (L919); "each operative or squad token" on the world turn (L1200); "A squad token that moves 2-3 steps a day" (L1385); "Exhaust recharge length" listed as still open (L1588), for Detain and signature cards.
+
+### U2.13 Political Capital during a mission
+
+**Decided.**
+
+- **PC lost to penalties during a mission is gone for good.** It does not return to the campaign wallet at debrief. Unspent mission budget still returns, as in U1.7. A test flag is kept so the old refund behaviour can be compared in playtest.
+- **Cross-role cost is per card** (see U2.14).
+- At deploy, the **PC stepper defaults to the suggested amount**.
+- **Suggested PC** (playtest formula, not final): `max(0, min(12, wallet − wages, 6 + loadout PC))`. The mission budget cap of 12 and the mission maximum of 20 in U1.7 still apply.
+
+### U2.14 Playtest config (not final)
+
+Board-game-designer's first-pass playtest values. These are **config**, to be tuned; they are not signed off as final. Keep them in the tunable data file planned in Phase 2.0.
+
+**Wages.** Standard (unnamed) operatives 2; Halloway 4; Solt 4; Voss 4; Kessler 5; Fennick 5. A rank-up adds +1, capped at 6.
+
+**Off-role table.** Each operative can carry at most one off-role card. The printed line and the cost, by category:
+
+| Category | Printed line | Examples |
+|---|---|---|
+| Generic utility | `Off-role: as written` (free) | Radio Report on a non-Scout |
+| Skill cards | `Off-role: +1 risk step` | Countersign on a non-Paper |
+| Resource cards | `Off-role: +1 PC` | Forge Permit on a non-Paper; Detain on a non-Enforcer |
+| Amend the Register | `Off-role: +2 risk steps` | On a non-Paper |
+| Poison and Sanitation | `Off-role: not authorised` (locked) | Administer Restorative Tonic, or Sanitation, on a non-Enforcer |
+
+Signature cards and on-role cards print nothing.
+
+> **Supersedes:** "Wage amounts are still Open" (L1557, L1218, L1328, and the wage clause of L1585), insofar as these playtest amounts now exist. They remain tunable, not final.
+
+### U2.15 Open items after this update
+
+This list replaces U1.9 for tracking.
+
+**Settled in Update 1, and still settled.** Items 1–5, 7 and 10 of CRS.11 / U1.9 (Public Order start and the Disturbed rename; the PC wallet; Alert bands and Heat source buckets, now with the U2.7 ranges; the risk ladder; shared verbs; Heat 10 as crisis and forced Inquiry mission; special classes as hireable operatives; workplace incident and lethal compliance authorisation retired as player cards).
+
+**Settled in this update.**
+- The setting: Directorate name and classification, faction hierarchy, the Return, the Regional Security Office, the Desk / T. Hask, and the three districts (U2.1–U2.3).
+- Named operatives, codes, squads A and B, refusals, Solt / Voss / Skala, *A Favour Outstanding*, *Carbon Copy* and *Smooth*, and *Home Visit* Heat (U2.4–U2.6, U2.9–U2.10).
+- Heat display name **Referred**, ranges Quiet 0–3 / Watched 4–7 / Scrutinised 8–9 / Inquiry 10, and the daily guard rule (U2.7).
+- Chapter endings Commended, Reassigned and Retired (U2.8). Quota numbers remain open.
+- Detain as the card name; signature cards once per mission; Detain's 3-turn recharge; cards 500×700; painted event frames; stacked tokens with no squad token; District Control in a popover (U2.11–U2.12).
+- PC lost to penalties is gone for good; cross-role cost is per card; the PC stepper defaults to the suggested amount (U2.13).
+- The harsher Major Protest riders at Unrest 5 (U2.3).
+
+**Still open.**
+- CRS.11 / U1.9 item 6: which cards are each role's defaults (the pairs in CRS.4 stay Proposed). Whether a Hurt operative loses 1 MP or takes a worse risk step (CRS.2).
+- Item 8: items versus single-use cards and carrying limits; modifier cards (Design 2.12).
+- The rest of item 9: hiring (where, cost, roster size), the chapter quota numbers, and the asset list. The world-map layout is no longer open as to the district list (U2.3) or the squad token (U2.12); the drawn layout of the map may still be a placeholder.
+- Item 11: Phase 0 and 1.1 questions still open: what Load Game restores, whether the 70% goal applies to every mission, whether the Scout needs a second route, and whether the inferred prop fields go into the prop sheets.
+- Other leftovers: Leverage effect size (CRS.3; Leverage now also gives −1 risk, U1.6); the escalation-card deadline and city-deck size (CRS.10); world MP for everyone except Fennick's *Sensible Shoes* (CRS.2). Wage amounts and the off-role table are playtest config (U2.14), not final.
+
+**Still open from the setting, not from the agreed-proposals package:**
+1. **Card-frame footers.** Reprint the eight frames with "Directorate of Harmonious Outcomes", or keep "Directorate of Compliance" as old printed stock?
+2. **Place and year.** The city and country are still unnamed. Do they stay that way?
+3. **String pass.** Narrative Writer Bot can now produce the full UI / briefing / event string pass from the decided canon.
+
+
+## Economy pass 01 (6 Dec 2026)
+
+**Status: Proposed (Board-game-designer), pending Jeff's choice and agreement with Code Monkey 1.** These are config values, not final. They keep the first-pass wages, income, Levy, route payouts and loan numbers, and add the missing floor under them. Source: `design/economy-audit-01.md`.
+
+### E1.1 Why
+
+From m02 on a deploy costs 9 or 10 PC in wages (two of the three named hires). A won mission returns about 4 PC in route payout, and a chapter day adds +1 to +3 PC. The wallet fell about 5 to 7 PC a mission, nothing reserved a mission budget, and a forced mission could not be skipped. A playtest could not start a later mission.
+
+### E1.2 Wallet and budget (Proposed)
+
+- Starting wallet is **20 PC** for standalone play and for the chapter.
+- A normal deploy must leave at least **5 PC** for the mission budget (`minBudget`). The player may then take less than 5, down to 1.
+- The Directorate loan stays **+2 PC and +2 Heat**, once per deploy. It is now offered whenever the wallet minus wages is below 5, not only when wages cannot be paid. The loan Heat is still "Interest".
+- Wallet cap 30, mission budget up to 12, and mission maximum 20 are unchanged.
+
+### E1.3 Directorate fee (Proposed)
+
+At the debrief, after unspent PC and any route payout, the Directorate pays a fee: **win +6, partial +2, failure 0**. Partial is a loss on the turn limit with PC and Public Order above collapse (placeholder; a mission may define its own). The wallet is capped at 30 after the fee. Route payouts are unchanged (Persuasion +4, Documentation +3 and −1 Heat, Pressure +5 and +2 Heat).
+
+### E1.4 Directed assignment (Proposed)
+
+If no legal squad can deploy normally even with the loan, a **Directed assignment** is offered. It is never offered when a normal deploy is possible.
+
+- The player picks any legal squad. An operative who refuses the mission cannot be picked, and the override is not offered.
+- Wages are 0. The Directorate supplies a **5 PC** mission budget. The wallet does not change, and unspent budget is not returned.
+- Heat **+2** at deploy, through the daily cap.
+- No fee. Route payout is halved, rounded down (Persuasion +2, Documentation +1, Pressure +2). The Heat parts of the payout are unchanged.
+- It can be used as often as needed. Heat is the limit: Heat 10 forces an Inquiry mission, which is itself a Directed assignment.
+- The forced day-4 mission and the Inquiry mission use this same rule, so a forced day is never a dead end.
+
+### E1.5 Refusals (Proposed)
+
+The override (+2 PC, once per campaign) stays, and is never required to start a mission. Every mission must keep at least as many non-refusing operatives in its pool as its squad size (m05 without Halloway: Kessler and Fennick).
+
+### E1.6 Target and checks
+
+A plain run that wins every mission never needs the loan or a Directed assignment. Median wallet at the start of m01 to m05 is 20, 25, 24, 24, 22 (standalone) and, for m03 to m05 on days 4 to 6, 23, 24, 25 (chapter). A weak run is squeezed by Heat and a thin 5 PC budget, and is never blocked.
+
+> **Supersedes:** the wage and loan clause of U1.7 (L1586) for when the loan is offered; the chapter wallet of 18 in `test-missions-proposal.md` L76 (becomes 20); the "suggested PC" note in U2.13 (L1817) only in that it is now at least 5 on a normal deploy. Wages (U2.14), income (U1.8) and Levy (U2.7) are unchanged.
+```
+
+*Agreed with Code Monkey 1 (6 Dec 2026): the ladder is the default campaign (data switch to the chapter); Retry is removed in campaign mode.*
+
+## Mission redesign 01 (6 Dec 2026)
+
+> **Status: Proposal**, Board Game Design Bot. Waiting for Jeff's review. Full detail: `design/mission-redesign-01.md`; data proposal in `design/mission-data-proposal/`. No new mechanics: these are structural rules for existing pieces.
+
+**Why.** Jeff: "the missions were boring and it didn't all hang together." The old missions were each one room with one target. Most props did nothing, and the squad came from a fixed list. The staff didn't feel like a staff.
+
+**R1. Missions are several sites.**
+- Each mission has 2–4 locations. Each location is its own board with its own Alert (0–5).
+- Travel takes the operative's whole turn; they arrive at the start of the next turn (2-turn links arrive one turn later).
+- Links can be locked (with a key, a lockpick or Force), closed to arrivals after turn N, or watched.
+- Alert spreads between locations only through scripted links (Gossip).
+- Information, Leverage and Resolve on file persist across locations.
+
+**R2. Every prop has a use.** A prop without a mechanical use is cut.
+
+**R3. Every mission has a partial.**
+- Partial pays the Directorate fee of 2 (win 6, failure 0) and writes its own carry flags.
+- The economy follows `economy-audit-01.md`: wallet start 20; minimum budget 5; loan +2 PC / +2 Heat; Directed fallback.
+
+**R4. One staff, one ladder.**
+- The chapter is m01→m05 on one save and one wallet; Retry is removed.
+- **Staff:**
+  - Start with Halloway plus three standard officers (Records, Intel, Security).
+  - Kessler is assigned before m02.
+  - Before m03, choose Solt or Fennick; the other joins before m04.
+  - Recruit standard officers for 2 PC at any Staff Office (cap 7).
+- **Ranks:** Established after 3 deployed missions ending in success or partial; Senior after 5.
+- **Guarantee:** if fewer than 2 non-refusers are available, the Desk lends a Probationary officer.
+- A **Staff Office** step runs after every mission. Two world-map prep days happen before m03 only.
+
+**R5. Refusals sit in different missions.**
+- m02 orders detention, so Halloway refuses.
+- m05 is a sanitation assignment, so Fennick refuses.
+- The once-per-campaign override (+2 PC) can only cover one of them.
+  > **Confirmed (6 Dec 2026, Jeff):** one override per campaign.
+
+**R6. Each mission pays off an earlier one:**
+- **m02:** Hanna Vey's start depends on how m01 was won.
+- **m03:** Crate 17 holds m01's completed Form 14-B.
+- **m04:** Ostrova has been transferred to Lost Property, with her start set by m01. The dossier lists every box.
+- **m05:** Fennick's m04 photograph is Leverage on Lenz. Consequence cards seed the deck. Old Debts applies, and Ash Row reuses the m00 board.
+  > **Superseded (6 Dec 2026):** the tutorial assignment does not ship. Ash Row is a location of the last mission. Its board art is `assets/maps/m05/ash_row_office.jpg`. The photograph is a campaign flag and applies on that mission whether or not Fennick deploys.
+
+**Missions:**
+
+| | Goal | Sites | Twist |
+|---|---|---|---|
+| m01 Form 14-B | Block 7 consents to the heating cut | Housing Office, Block 7 stairwell, Co-op Store No. 9 | T4: the pens. Vey has a pen for every flat. |
+| m02 Wellness Inspection | Bring the mill's wellness figure down before it is reported | Loom floor, canteen, kitchen, locker room | T3: the tannoy announces Petra's vote of thanks |
+| m03 Reallocation of Optimism | A signed figure for the shipment | The Tally, Harbour Registry, Warehouse 3, quay | Crate 17 is m01's form; T5 the crane splits it |
+| m04 Lost Property | Recover the dossier unread | Concourse, Lost Property, Platform 2, stationmaster's office | The dossier is about you, handed in by I. Marek |
+| m05 Exit Interview | Ivo says nothing in his retirement speech | Function room, bar and cloakroom, back alley, Ash Row archive | T4–5: Lenz phones the Desk. Ivo's carbon copy is in his coat. |
+
+**Endings.** The `tally()` rule is fixed:
+- **Commended** when the quota is met and Heat ≤ 7.
+- **Reassigned** otherwise.
+- **Retired** after two lost Inquiries.
+
+**Open.**
+- Is Ivo Halloway's *Carbon Copy* friend? Open; nothing depends on it.
+  > **Superseded (6 Dec 2026):** Yes (Jeff, 6 Dec 2026). The friend is Ivo Marek.
+- Should Recorded carry? Recommended no.
+  > **Superseded (6 Dec 2026):** Recorded lasts for the current mission only.
+- Should the PC-0 loss apply only when a penalty causes it?
+  > **Superseded (6 Dec 2026):** Yes. 0 PC loses only when a penalty causes it. This is the default.
+
+The "left open, as Jeff asked … If Jeff says yes later, it is a text change only" line in `design/mission-redesign-01.md` §3.5 is superseded the same way (canon entry 87): Jeff said yes. Text only: `narrative/missions-redesign-01.json` hooks C1–C4.
+
+### Decisions (6 Dec 2026)
+
+1. **One override per campaign**, confirmed. m02 (Halloway, detention ordered) and m05 (Fennick, sanitation assignment) compete for it.
+2. **0 PC loses only when a penalty causes it.** Spending to 0 does not lose.
+3. **Recorded** lasts for the current mission only.
+4. **Ivo Marek is Halloway's *Carbon Copy* friend.** The *Carbon Copy* rules text is unchanged. The payoff is text only (hooks C1–C4). Carbon Copy chains in the m05 function room on the shared Ministry and Ash Row tags. Halloway deploys; detention is not ordered for m05. Display-only conditions: `deployed:HAL` and `rosterIncludes:HAL`. At least two non-refusers remain.
+
+Also from the same pass: no legacy missions. The Test Notice assignment does not ship. Ash Row is a location of m05; keep the archive board art.
+

@@ -1,0 +1,16 @@
+{
+  "default": "ladder",
+  "ladder": {
+    "id": "ladder",
+    "kind": "ladder",
+    "name": "Ladder",
+    "carryWallet": true,
+    "daysBetween": 1,
+    "startWallet": "campaignStart",
+    "startHeat": 0,
+    "missions": [
+      "m01-form-14b",
+      "m02-wellness-inspection"
+    ]
+  }
+}

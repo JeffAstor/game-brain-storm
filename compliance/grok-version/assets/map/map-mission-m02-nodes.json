@@ -1,0 +1,126 @@
+{
+ "mission": "m02",
+ "district": "Mill No. 4 site plan",
+ "image": "map-mission-m02-mill-no4.png",
+ "image_920": "map-mission-m02-mill-no4-920.png",
+ "size": [
+  1840,
+  1080
+ ],
+ "size_920": [
+  920,
+  540
+ ],
+ "units": "pixels at 1840x1080; divide by 2 for the 920x540 copy",
+ "node_marker_note": "x,y is the centre of each site; draw markers centred here",
+ "nodes": {
+  "loom_floor": {
+   "x": 569,
+   "y": 403,
+   "x920": 284,
+   "y920": 202,
+   "frac": [
+    0.309,
+    0.373
+   ],
+   "bgd_proposed_frac": [
+    0.3,
+    0.55
+   ]
+  },
+  "canteen": {
+   "x": 1451,
+   "y": 572,
+   "x920": 726,
+   "y920": 286,
+   "frac": [
+    0.789,
+    0.53
+   ],
+   "bgd_proposed_frac": [
+    0.72,
+    0.55
+   ]
+  },
+  "kitchen": {
+   "x": 1329,
+   "y": 188,
+   "x920": 664,
+   "y920": 94,
+   "frac": [
+    0.722,
+    0.174
+   ],
+   "bgd_proposed_frac": [
+    0.75,
+    0.2
+   ]
+  },
+  "locker_room": {
+   "x": 219,
+   "y": 141,
+   "x920": 110,
+   "y920": 70,
+   "frac": [
+    0.119,
+    0.131
+   ],
+   "bgd_proposed_frac": [
+    0.25,
+    0.2
+   ]
+  }
+ },
+ "links": [
+  {
+   "from": "loom_floor",
+   "to": "canteen",
+   "turns": 1
+  },
+  {
+   "from": "loom_floor",
+   "to": "locker_room",
+   "turns": 1
+  },
+  {
+   "from": "loom_floor",
+   "to": "kitchen",
+   "turns": 1
+  },
+  {
+   "from": "canteen",
+   "to": "kitchen",
+   "turns": 1
+  },
+  {
+   "from": "canteen",
+   "to": "locker_room",
+   "turns": 1
+  },
+  {
+   "from": "canteen",
+   "to": "loom_floor",
+   "turns": 1
+  },
+  {
+   "from": "kitchen",
+   "to": "loom_floor",
+   "turns": 1
+  },
+  {
+   "from": "kitchen",
+   "to": "canteen",
+   "turns": 1
+  },
+  {
+   "from": "locker_room",
+   "to": "loom_floor",
+   "turns": 1
+  },
+  {
+   "from": "locker_room",
+   "to": "canteen",
+   "turns": 1
+  }
+ ]
+}

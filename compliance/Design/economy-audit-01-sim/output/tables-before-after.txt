@@ -1,0 +1,110 @@
+
+######## RULES: before ########
+
+## Chapter m03-m05, normal
+m03 day 4  start 21  HAL+KES normal   wages 9 budget  6 after-deploy  6 | WIN  pressure      spent 2 left 4 payout 5 fee 0 | end 17 heat 3 (band in: Quiet heat 0)
+m04 day 5  start 17  HAL+FEN normal   wages 9 budget  6 after-deploy  2 | WIN  documentation spent 5 left 1 payout 3 fee 0 | end  8 heat 4 (band in: Quiet heat 3)
+m05 day 6  start  8  KES+FEN loan     wages 10 budget  0 after-deploy  0 | LOSE -             spent 0 left 0 payout 0 fee 0 | end  0 heat 7 (band in: Watched heat 4)
+   day 1->2: wallet 18 -> 20 (alloc 1, levy 0, base 0) heat 2
+   day 2->3: wallet 20 -> 21 (alloc 1, levy 0, base 0) heat 1
+   day 3->4: wallet 21 -> 21 (alloc 1, levy 0, base 0) heat 0
+   day 4->5: wallet 6 -> 8 (alloc 2, levy 0, base 0) heat 1
+   day 5->6: wallet 2 -> 4 (alloc 3, levy -1, base 0) heat 4
+   day 5->6: wallet 0 -> 0 (alloc 3, levy -1, base 0) heat 7
+
+## Chapter m03-m05, weak
+m03 day 4  start 21  KES+FEN normal   wages 10 budget  6 after-deploy  5 | LOSE -             spent 6 left 0 payout 0 fee 0 | end  6 heat 3 (band in: Quiet heat 0)
+m04 day 5  start 6  KES+FEN  BLOCKED: wages 10, wallet 6, needs 10 after loans
+>>> SOFT LOCK at m04
+   day 1->2: wallet 18 -> 20 (alloc 1, levy 0, base 0) heat 2
+   day 2->3: wallet 20 -> 21 (alloc 1, levy 0, base 0) heat 1
+   day 3->4: wallet 21 -> 21 (alloc 1, levy 0, base 0) heat 0
+   day 4->5: wallet 5 -> 6 (alloc 1, levy 0, base 0) heat 3
+
+## Chapter m03-m05, strong
+m03 day 4  start 21  HAL+FEN normal   wages 9 budget  4 after-deploy  8 | WIN  persuasion    spent 1 left 3 payout 4 fee 0 | end 17 heat 1 (band in: Quiet heat 0)
+m04 day 5  start 17  HAL+FEN normal   wages 9 budget  4 after-deploy  4 | WIN  persuasion    spent 1 left 3 payout 4 fee 0 | end 14 heat 2 (band in: Quiet heat 1)
+m05 day 6  start 14  HAL+FEN normal   wages 9 budget  3 after-deploy  0 | WIN  documentation spent 1 left 2 payout 3 fee 0 | end  5 heat 3 override -2 (band in: Quiet heat 2)
+   day 1->2: wallet 18 -> 20 (alloc 1, levy 0, base 0) heat 2
+   day 2->3: wallet 20 -> 21 (alloc 1, levy 0, base 0) heat 1
+   day 3->4: wallet 21 -> 21 (alloc 1, levy 0, base 0) heat 0
+   day 4->5: wallet 8 -> 10 (alloc 2, levy 0, base 0) heat 1
+   day 5->6: wallet 4 -> 7 (alloc 3, levy 0, base 0) heat 2
+   day 5->6: wallet 0 -> 0 (alloc 4, levy 0, base 0) heat 3
+
+## Ladder m01-m05 (standalone wallet), normal
+m01  start 20  C3+D4   normal   wages 4 budget  6 after-deploy 10 | WIN  documentation spent 0 left 6 payout 3 fee 0 | end 19 heat 0
+m02  start 19  HAL+KES normal   wages 9 budget  6 after-deploy  4 | WIN  pressure      spent 3 left 3 payout 5 fee 0 | end 12 heat 2
+m03  start 12  HAL+KES normal   wages 9 budget  3 after-deploy  0 | WIN  pressure      spent 2 left 1 payout 5 fee 0 | end  6 heat 4
+m04  start 6  HAL+FEN  BLOCKED (wages 9, need 9, wallet 6 +loan)
+>>> SOFT LOCK at m04
+
+## Ladder m01-m05 (standalone wallet), weak
+m01  start 20  C3+D4   normal   wages 4 budget  6 after-deploy 10 | LOSE(partial) -             spent 0 left 6 payout 0 fee 0 | end 16 heat 1
+m02  start 16  KES+FEN normal   wages 10 budget  6 after-deploy  0 | LOSE -             spent 6 left 0 payout 0 fee 0 | end  0 heat 2
+m03  start 0  KES+FEN  BLOCKED (wages 10, need 10, wallet 0 +loan)
+>>> SOFT LOCK at m03
+
+## Ladder m01-m05 (standalone wallet), strong
+m01  start 20  C3+D4   normal   wages 4 budget  4 after-deploy 12 | WIN  documentation spent 0 left 4 payout 3 fee 0 | end 19 heat 0
+m02  start 19  KES+FEN normal   wages 10 budget  6 after-deploy  3 | WIN  pressure      spent 1 left 5 payout 5 fee 0 | end 13 heat 2
+m03  start 13  HAL+FEN normal   wages 9 budget  4 after-deploy  0 | WIN  persuasion    spent 1 left 3 payout 4 fee 0 | end  7 heat 2
+m04  start  7  HAL+FEN loan     wages 9 budget  0 after-deploy  0 | LOSE -             spent 0 left 0 payout 0 fee 0 | end  0 heat 5
+m05  start 0  HAL+FEN  BLOCKED (wages 9, need 9, wallet 0 +loan)
+>>> SOFT LOCK at m05
+
+######## RULES: after (Economy pass 01) ########
+
+## Chapter m03-m05, normal
+m03 day 4  start 23  HAL+KES normal   wages 9 budget  6 after-deploy  8 | WIN  pressure      spent 2 left 4 payout 5 fee 6 | end 25 heat 3 (band in: Quiet heat 0)
+m04 day 5  start 25  HAL+FEN normal   wages 9 budget  6 after-deploy 10 | WIN  documentation spent 5 left 1 payout 3 fee 6 | end 22 heat 4 (band in: Quiet heat 3)
+m05 day 6  start 22  KES+FEN normal   wages 10 budget  6 after-deploy  6 | WIN  documentation spent 4 left 2 payout 3 fee 6 | end 17 heat 6 (band in: Watched heat 4)
+   day 1->2: wallet 20 -> 22 (alloc 1, levy 0, base 0) heat 2
+   day 2->3: wallet 22 -> 23 (alloc 1, levy 0, base 0) heat 1
+   day 3->4: wallet 23 -> 23 (alloc 1, levy 0, base 0) heat 0
+   day 4->5: wallet 8 -> 10 (alloc 2, levy 0, base 0) heat 1
+   day 5->6: wallet 10 -> 12 (alloc 3, levy -1, base 0) heat 4
+   day 5->6: wallet 6 -> 6 (alloc 4, levy -1, base 0) heat 6
+
+## Chapter m03-m05, weak
+m03 day 4  start 23  KES+FEN normal   wages 10 budget  6 after-deploy  7 | LOSE -             spent 6 left 0 payout 0 fee 0 | end  8 heat 3 (band in: Quiet heat 0)
+m04 day 5  start  8  KES+FEN DIRECTED wages 0 budget  5 after-deploy  8 | LOSE -             spent 5 left 0 payout 0 fee 0 | end  7 heat 9 (band in: Quiet heat 3)
+m05 day 6  start  7  KES+FEN DIRECTED wages 0 budget  5 after-deploy  7 | WIN  documentation spent 3 left 2 payout 1 fee 0 | end  8 heat 10 (band in: Referred heat 9)
+   day 1->2: wallet 20 -> 22 (alloc 1, levy 0, base 0) heat 2
+   day 2->3: wallet 22 -> 23 (alloc 1, levy 0, base 0) heat 1
+   day 3->4: wallet 23 -> 23 (alloc 1, levy 0, base 0) heat 0
+   day 4->5: wallet 7 -> 8 (alloc 1, levy 0, base 0) heat 3
+   day 5->6: wallet 8 -> 7 (alloc 1, levy -2, base 0) heat 9
+   day 5->6: wallet 7 -> 7 (alloc 2, levy -2, base 0) heat 10
+
+## Chapter m03-m05, strong
+m03 day 4  start 23  HAL+FEN normal   wages 9 budget  4 after-deploy 10 | WIN  persuasion    spent 1 left 3 payout 4 fee 6 | end 25 heat 1 (band in: Quiet heat 0)
+m04 day 5  start 25  HAL+FEN normal   wages 9 budget  4 after-deploy 12 | WIN  persuasion    spent 1 left 3 payout 4 fee 6 | end 28 heat 2 (band in: Quiet heat 1)
+m05 day 6  start 28  HAL+FEN normal   wages 9 budget  4 after-deploy 13 | WIN  documentation spent 1 left 3 payout 3 fee 6 | end 25 heat 3 override -2 (band in: Quiet heat 2)
+   day 1->2: wallet 20 -> 22 (alloc 1, levy 0, base 0) heat 2
+   day 2->3: wallet 22 -> 23 (alloc 1, levy 0, base 0) heat 1
+   day 3->4: wallet 23 -> 23 (alloc 1, levy 0, base 0) heat 0
+   day 4->5: wallet 10 -> 12 (alloc 2, levy 0, base 0) heat 1
+   day 5->6: wallet 12 -> 15 (alloc 3, levy 0, base 0) heat 2
+   day 5->6: wallet 13 -> 13 (alloc 4, levy 0, base 0) heat 3
+
+## Ladder m01-m05 (standalone wallet), normal
+m01  start 20  C3+D4   normal   wages 4 budget  6 after-deploy 10 | WIN  documentation spent 0 left 6 payout 3 fee 6 | end 25 heat 0
+m02  start 25  HAL+KES normal   wages 9 budget  6 after-deploy 10 | WIN  pressure      spent 3 left 3 payout 5 fee 6 | end 24 heat 2
+m03  start 24  HAL+KES normal   wages 9 budget  6 after-deploy  9 | WIN  pressure      spent 2 left 4 payout 5 fee 6 | end 24 heat 4
+m04  start 24  HAL+FEN normal   wages 9 budget  6 after-deploy  9 | WIN  documentation spent 5 left 1 payout 3 fee 6 | end 19 heat 4
+m05  start 19  KES+FEN normal   wages 10 budget  6 after-deploy  3 | WIN  documentation spent 4 left 2 payout 3 fee 6 | end 14 heat 4
+
+## Ladder m01-m05 (standalone wallet), weak
+m01  start 20  C3+D4   normal   wages 4 budget  6 after-deploy 10 | LOSE(partial) -             spent 0 left 6 payout 0 fee 2 | end 18 heat 1
+m02  start 18  KES+FEN normal   wages 10 budget  6 after-deploy  2 | LOSE -             spent 6 left 0 payout 0 fee 0 | end  2 heat 2
+m03  start  2  KES+FEN DIRECTED wages 0 budget  5 after-deploy  2 | WIN  pressure      spent 1 left 4 payout 2 fee 0 | end  4 heat 6
+m04  start  4  KES+FEN DIRECTED wages 0 budget  5 after-deploy  4 | LOSE(partial) -             spent 3 left 2 payout 0 fee 0 | end  4 heat 9
+m05  start  4  KES+FEN DIRECTED wages 0 budget  5 after-deploy  4 | WIN  documentation spent 3 left 2 payout 1 fee 0 | end  5 heat 9
+
+## Ladder m01-m05 (standalone wallet), strong
+m01  start 20  C3+D4   normal   wages 4 budget  4 after-deploy 12 | WIN  documentation spent 0 left 4 payout 3 fee 6 | end 25 heat 0
+m02  start 25  KES+FEN normal   wages 10 budget  6 after-deploy  9 | WIN  pressure      spent 1 left 5 payout 5 fee 6 | end 25 heat 2
+m03  start 25  HAL+FEN normal   wages 9 budget  4 after-deploy 12 | WIN  persuasion    spent 1 left 3 payout 4 fee 6 | end 25 heat 2
+m04  start 25  HAL+FEN normal   wages 9 budget  4 after-deploy 12 | WIN  persuasion    spent 1 left 3 payout 4 fee 6 | end 25 heat 2
+m05  start 25  HAL+FEN normal   wages 9 budget  4 after-deploy 12 | WIN  documentation spent 1 left 3 payout 3 fee 6 | end 24 heat 2

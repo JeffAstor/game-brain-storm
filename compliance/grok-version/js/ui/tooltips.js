@@ -16,7 +16,7 @@ export function initTooltips(g) {
   document.addEventListener('focusin', onEnter);
   document.addEventListener('mouseout', e => { if (active && !active.el.contains(e.relatedTarget)) hideTips(); });
   document.addEventListener('focusout', () => hideTips());
-  document.addEventListener('pointerdown', () => hideTips(), true);   // clicking re-renders; drop the tip first
+  document.addEventListener('click', () => hideTips());
 }
 
 /** Glossary entry for a key ("po.Secure" also matches "po.secure"). */
@@ -26,7 +26,7 @@ function onEnter(e) {
   const el = e.target.closest && e.target.closest('[data-tip]');
   if (!el || (active && active.el === el)) return;
   const g = entry(el.dataset.tip);
-  if (!g) return;
+  if (!g || g.title == null || g.text == null) return;
   hideTips();
   const extra = el.dataset.tipExtra ? `<span class="tip-extra">${esc(el.dataset.tipExtra)}</span>` : '';
   const placement = el.dataset.tipPlace || 'auto';

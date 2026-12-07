@@ -1,0 +1,106 @@
+{
+ "mission": "m04",
+ "district": "Central Station plan",
+ "image": "map-mission-m04-central-station.png",
+ "image_920": "map-mission-m04-central-station-920.png",
+ "size": [
+  1840,
+  1080
+ ],
+ "size_920": [
+  920,
+  540
+ ],
+ "units": "pixels at 1840x1080; divide by 2 for the 920x540 copy",
+ "node_marker_note": "x,y is the centre of each site; draw markers centred here",
+ "nodes": {
+  "concourse": {
+   "x": 522,
+   "y": 356,
+   "x920": 261,
+   "y920": 178,
+   "frac": [
+    0.284,
+    0.33
+   ],
+   "bgd_proposed_frac": [
+    0.45,
+    0.5
+   ]
+  },
+  "lost_property": {
+   "x": 804,
+   "y": 853,
+   "x920": 402,
+   "y920": 426,
+   "frac": [
+    0.437,
+    0.79
+   ],
+   "bgd_proposed_frac": [
+    0.4,
+    0.85
+   ]
+  },
+  "platform2": {
+   "x": 1269,
+   "y": 649,
+   "x920": 634,
+   "y920": 324,
+   "frac": [
+    0.69,
+    0.601
+   ],
+   "bgd_proposed_frac": [
+    0.85,
+    0.5
+   ]
+  },
+  "stationmaster_office": {
+   "x": 1469,
+   "y": 206,
+   "x920": 734,
+   "y920": 103,
+   "frac": [
+    0.798,
+    0.191
+   ],
+   "bgd_proposed_frac": [
+    0.8,
+    0.15
+   ]
+  }
+ },
+ "links": [
+  {
+   "from": "concourse",
+   "to": "lost_property",
+   "turns": 1
+  },
+  {
+   "from": "concourse",
+   "to": "platform2",
+   "turns": 1
+  },
+  {
+   "from": "lost_property",
+   "to": "stationmaster_office",
+   "turns": 1
+  },
+  {
+   "from": "lost_property",
+   "to": "concourse",
+   "turns": 1
+  },
+  {
+   "from": "platform2",
+   "to": "concourse",
+   "turns": 1
+  },
+  {
+   "from": "stationmaster_office",
+   "to": "lost_property",
+   "turns": 1
+  }
+ ]
+}

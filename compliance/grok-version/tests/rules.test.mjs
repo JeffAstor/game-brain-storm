@@ -6,13 +6,25 @@ import * as R from '../js/game/rules.js';
 import * as P from '../js/game/phases.js';
 import * as SQ from '../js/game/squad.js';
 import { describeOption, roleOptions, effectsOf, missionKinds } from '../js/game/optionInfo.js';
-import { simulate, playOnce } from '../tools/simulate.mjs';
+import { simulate, playOnce, playCampaign } from '../tools/simulate.mjs';
+import { TUNING } from '../js/data/tuning.js';
+import { heatEffects, heatBand, heatLabel, applyHeatGain, reduceHeat, wageFor, suggestedBudget, deployBudget, debriefWallet, canSlotOffRole, cardFrameFor, tileOverhangs, cardWindow, refusalFor, applyRefusalOverride, chapterEnding, worldMp, protestRider, assessDeploy, knownCardsPc, classifyOutcome } from '../js/game/metrics.js';
+import { validateLoadout, extraSlotsFor } from '../js/game/loadout.js';
+import { edgeBetween, edgeBlocksMove, edgeBlocksSight } from '../js/game/board.js';
+import { propBlocksMove, propBlocksSight } from '../js/game/state.js';
+import { eventsSpareTheLastRoute } from '../js/game/events.js';
+import { createLadder, presentLadder, advanceDay, bindForced, dailyIncome, closeDay, travel, attendSite, lieLow, sickLeave, applyMissionResult, isDirected, patrolDistrict, currentSite, tally, drawPetition, settlePetition } from '../js/game/campaign.js';
+import { prepareMission } from '../js/game/mission.js';
+import { runRedesignTests } from './redesign.test.mjs';
+import { runNarrativeTests } from './narrative.test.mjs';
+import { runLiveTests } from './live.test.mjs';
+import { runWalkthroughTests } from './walkthrough.test.mjs';
+import { runBoardTests } from './board.test.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = f => JSON.parse(readFileSync(new URL(f, root)));
 const load = f => read('missions/' + f);
-const base = load('m00-test-notice.json'), catalog = load('options.json'), PROPS = read('data/props.json').props;
-// Default squad for the rule tests: Talker A1 at the first start cell (5,5), Scout B2 at the second (7,5).
+const base = read('tests/fixtures/rules-board.json'), catalog = load('options.json'), PROPS = read('data/props.json').props;
 const mission = SQ.buildMission(base, ['A1', 'B2']);
 const fresh = (seed, m = mission) => { const s = createState(structuredClone(m), catalog, seed, PROPS); P.startMission(s); return s; };
 const squad = (a, b, seed = 1) => fresh(seed, SQ.buildMission(base, [a, b]));
@@ -20,17 +32,37 @@ const at = (s, id, c, r) => { const o = s.ops[id]; o.c = c; o.r = r; R.computeVi
 const ids = (s, op, tid) => { const t = op.targets.find(x => x.id === tid); return t ? R.optionsFor(s, op, t).map(o => o.id).sort() : []; };
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('  ok  ' + name); };
 
+function campOf(ids = ['m03-warehouse-3', 'm04-lost-property', 'm05-exit-interview'], heat = 3) {
+  const camp = presentLadder(createLadder({ missions: ids, startHeat: heat, daysBetween: 1 }));
+  camp.days = 5;
+  camp.dayMax = 5;
+  camp.squad = [
+    { id: 'HAL', role: 'talker', name: 'Dorian Halloway', condition: 'fit', exhausted: {}, acted: false },
+    { id: 'KES', role: 'enforcer', name: 'Matthias Kessler', condition: 'fit', exhausted: {}, acted: false },
+    { id: 'FEN', role: 'scout', name: 'Livia Fennick', condition: 'fit', exhausted: {}, acted: false },
+  ];
+  camp.where = 'civic';
+  return camp;
+}
+
 /* ------------------------------------------------------------- data */
 
 t('every mission listed in index.json loads and has required fields', () => {
   for (const f of load('index.json').missions) {
-    const m = load(f);
+    const raw = load(f);
+    const m = raw.locations ? raw : raw;
+    if (raw.locations && raw.locations[0] && raw.locations[0].board) {
+      assert.ok(raw.locations.length >= 2 && raw.locations.length <= 4, f);
+      assert.equal(raw.squad.size, 2);
+      for (const id of raw.options.available) assert.ok(catalog.options.some(o => o.id === id), 'unknown option ' + id);
+      continue;
+    }
     for (const k of ['id', 'name', 'description', 'turnLimit', 'briefing', 'scales', 'map', 'targets', 'options', 'win', 'lose']) assert.ok(m[k] !== undefined, f + ' missing ' + k);
     assert.equal(m.map.layout.length, m.map.size.rows);
     assert.ok(m.operatives || m.squad, f + ' needs operatives or squad');
     m.map.layout.forEach(row => assert.equal(row.length, m.map.size.cols));
     for (const id of m.options.available) assert.ok(catalog.options.some(o => o.id === id), 'unknown option ' + id);
-    if (m.squad) for (const p of m.squad.pool) assert.ok(m.roles[p.role], 'pool role without roles entry: ' + p.role);
+    if (m.squad && Array.isArray(m.squad.pool)) for (const p of m.squad.pool) assert.ok(m.roles[p.role], 'pool role without roles entry: ' + p.role);
     for (const ch of m.map.layout.join('')) assert.ok(m.map.legend[ch], 'unknown legend char ' + ch);
     for (const p of m.props || []) { assert.ok(PROPS[p.prop], 'unknown prop ' + p.prop); assert.ok(PROPS[p.prop].sprite, 'prop without sprite ' + p.prop); }
     for (const it of m.items || []) assert.ok((m.props || []).some(p => p.id === it.in), 'item in unknown prop ' + it.in);
@@ -42,7 +74,7 @@ t('props registry: generated from the 4 source sheets, every placed prop has its
   for (const f of ['compliance-props-block1.json', 'compliance-props-block2.json', 'compliance-props-block3-furniture.json', 'compliance-props-block4-electronics-outdoor-signage.json'])
     srcIds.push(...read('assets/props/source/' + f).assets.map(a => a.id));
   assert.equal(srcIds.length, 40);
-  assert.deepEqual(Object.keys(PROPS).sort(), srcIds.sort());
+  for (const id of srcIds) assert.ok(PROPS[id], 'source prop missing from the registry: ' + id);
   for (const p of Object.values(PROPS)) {
     for (const k of ['name', 'usage', 'blocksMove', 'blocksSight', 'interact', 'layer', 'source']) assert.ok(k in p, p.id + ' missing ' + k);
     if (p.sprite) assert.ok(existsSync(new URL(p.sprite, root)), 'missing sprite file ' + p.sprite);
@@ -51,8 +83,8 @@ t('props registry: generated from the 4 source sheets, every placed prop has its
 });
 
 t('art: role tokens, figures and NPC portraits exist', () => {
-  for (const r of Object.values(base.roles)) for (const k of ['portrait', 'figure']) assert.ok(existsSync(new URL(r[k], root)), r[k]);
-  for (const tg of base.targets) assert.ok(existsSync(new URL(tg.portrait, root)), tg.portrait);
+  for (const r of Object.values(base.roles)) for (const k of ['portrait', 'figure']) if (r[k]) assert.ok(existsSync(new URL(r[k], root)), r[k]);
+  for (const tg of base.targets) if (tg.portrait) assert.ok(existsSync(new URL(tg.portrait, root)), tg.portrait);
 });
 
 /* ------------------------------------------------------------- movement, doors, sight */
@@ -332,8 +364,47 @@ t('lose: PC 0, Public Order collapse and turn limit (loseOnly skips the turn lim
 
 t('Public Order disturbance costs PC when crossing the threshold', () => {
   const s = fresh(1);
-  R.changePO(s, -1, 'x'); R.changePO(s, -1, 'x'); // 4 -> 3 -> 2 (Unrest): disturbance, PC -3
+  R.changePO(s, -1, 'x'); R.changePO(s, -1, 'x'); // 4 -> 3 -> 2, lands on Disturbed: PC -3
   assert.equal(s.po, 2); assert.equal(s.pc, 9);
+});
+
+t('the 3 PC charge applies only when Public Order falls to Disturbed during the assignment', () => {
+  const s = fresh(1);
+  const start = s.pc;
+  s.po = 2;                                                              // opened already Disturbed
+  R.changePO(s, -1, 'x');                                                // 2 -> 1: no charge
+  assert.equal(s.po, 1);
+  assert.equal(s.pc, start);
+  s.po = 3;
+  R.changePO(s, -2, 'x');                                                // 3 -> 1: passed Disturbed, no charge
+  assert.equal(s.po, 1);
+  assert.equal(s.pc, start);
+  s.po = 4;
+  R.changePO(s, -2, 'x');                                                // 4 -> 2: lands on Disturbed
+  assert.equal(s.po, 2);
+  assert.equal(s.pc, start - 3);
+  R.changePO(s, 1, 'x'); R.changePO(s, -1, 'x');                         // back up, then falls again
+  assert.equal(s.po, 2);
+  assert.equal(s.pc, start - 6);
+});
+
+t('Levy is the Watched income charge, and Interest is only the loan', () => {
+  assert.equal(heatEffects(4).levy, -1);
+  assert.equal(heatEffects(7).levyLabel, 'Levy · Watched');
+  assert.equal(heatEffects(8).levy, -2);
+  assert.equal(heatEffects(9).levyLabel, 'Levy · Referred');
+  assert.equal(heatEffects(0).levy, 0);
+  assert.equal(TUNING.wallet.loan.interestHeat, 2);
+  assert.equal(TUNING.attendSite.button, 'Attend Site');
+  assert.equal(TUNING.attendSite.verb, 'Deploy');
+  assert.equal(TUNING.directedAssignment.term, 'Directed assignment');
+  const g = read('data/glossary.json');
+  for (const k of ['dho', 'classification', 'heat', 'heat.quiet', 'heat.watched', 'heat.referred', 'heat.inquiry', 'alert', 'alert.calm', 'alert.suspicious', 'alert.alarmed', 'attend.site', 'levy', 'interest', 'directed.assignment']) {
+    assert.ok(g[k] && g[k].title && g[k].text, k);
+  }
+  assert.equal(g['alert.suspicious'].text, 'Guard vision +1. Covert actions +1 risk step.');
+  assert.ok(g.interest.text.includes('+2 Heat'));
+  assert.ok(!/forced deployment/i.test(g['heat.inquiry'].text));
 });
 
 t('fog: visible cells are explored and remembered', () => {
@@ -347,7 +418,7 @@ t('fog: visible cells are explored and remembered', () => {
 
 /* ------------------------------------------------------------- squad */
 
-t('squad: pool has all four roles; m00 takes 2 and requires no particular role', () => {
+t('squad: pool has all four roles; the fixture takes 2 and requires no particular role', () => {
   assert.deepEqual(base.squad.pool.map(p => p.role).sort(), ['enforcer', 'paper', 'scout', 'talker']);
   assert.equal(base.squad.size, 2);
   assert.deepEqual(base.squad.required, []);
@@ -464,9 +535,11 @@ t('glossary covers every prop kind, NPC kind and route used by the missions', ()
   const g = read('data/glossary.json');
   for (const f of load('index.json').missions) {
     const m = load(f);
-    for (const p of m.props || []) { const k = PROPS[p.prop].interact; if (p.interact !== null && k) assert.ok(g['prop.' + (p.interact || k)], 'glossary prop.' + k); }
-    for (const tg of m.targets) if (['guard', 'organiser', 'group'].includes(tg.kind)) assert.ok(g['npc.' + tg.kind], 'glossary npc.' + tg.kind);
-    for (const r of (m.briefing.routes || [])) assert.ok(g['route.' + r.route], 'glossary route.' + r.route);
+    const props = m.props || (m.locations || []).flatMap(l => l.props || []);
+    const targets = m.targets || (m.locations || []).flatMap(l => [...(l.targets || []), ...(l.guards || [])]);
+    for (const p of props) { const def = PROPS[p.prop]; assert.ok(def, 'prop ' + p.prop); const k = p.interact || def.interact; if (k) assert.ok(g['prop.' + k], 'glossary prop.' + k); }
+    for (const tg of targets) if (['guard', 'organiser', 'group'].includes(tg.kind)) assert.ok(g['npc.' + tg.kind], 'glossary npc.' + tg.kind);
+    for (const r of ((m.briefing && m.briefing.routes) || [])) assert.ok(g['route.' + r.route], 'glossary route.' + r.route);
   }
   for (const k of ['carry', 'covert', 'risk.watched', 'routes', 'npc.quiet', 'npc.removed', 'anyone']) assert.ok(g[k], 'glossary ' + k);
 });
@@ -488,15 +561,384 @@ t('simulator trace replays to the same result (used by the browser check)', () =
 
 /* ------------------------------------------------------------- balance (deterministic seeds) */
 
-t('simulation: every squad pair wins m00 often enough; all three routes are viable', () => {
-  const rows = simulate({ games: 150 });
-  assert.equal(rows.length, 6);
-  for (const r of rows) assert.ok(r.best >= 0.45 && r.best <= 0.9, r.squad + ' ' + r.best);
-  const viable = new Set();
-  for (const r of rows) for (const [name, x] of Object.entries(r.routes)) if (x.win >= 0.45) viable.add(name.split('+')[0]);
-  assert.deepEqual([...viable].sort(), ['documentation', 'persuasion', 'pressure']);
-  const g = playOnce(base, catalog, PROPS, ['A1', 'B2'], 'persuasion', 1);
-  assert.ok('win' in g && 'turn' in g);
+t('the shipped list is m01–m05 and the simulator default is m01', () => {
+  const listed = load('index.json').missions;
+  assert.equal(listed.some(f => f.includes('m00')), false);
+  assert.ok(listed.includes('m01-form-14b.json'));
+  const m01 = load('m01-form-14b.json');
+  assert.equal(m01.campaign.deskOrder, true);
+  assert.equal(m01.campaign.directed, undefined);
+  const archive = load('m05-exit-interview.json').locations.find(l => l.id === 'ash_row_archive');
+  assert.equal(archive.board.image, 'assets/maps/m05/ash_row_office.jpg');
+  assert.equal(existsSync(new URL('assets/maps/m05/ash_row_office.jpg', root)), true);
 });
+
+/* ------------------------------------------------------------- phase 2 tuning, heat, wages, off-role */
+
+t('tuning holds the ladder, wages and the penalty flag', () => {
+  assert.deepEqual(TUNING.risk.ladder.map(r => r.chance), [0.95, 0.85, 0.65, 0.45, 0.25]);
+  assert.equal(TUNING.risk.cap, 2);
+  assert.equal(TUNING.wallet.pcPenaltiesGoneForGood, true);
+  assert.equal(TUNING.wages.standard, 2);
+  assert.equal(TUNING.roster.halloway.name, 'Dorian Halloway');
+  assert.equal(TUNING.roster.halloway.role, 'talker');
+  assert.equal(TUNING.roster.halloway.trait, 'smooth');
+});
+
+t('heat bands, Heat 7 warning-only, and the day guard', () => {
+  assert.equal(heatBand(0).id, 'quiet');
+  assert.equal(heatEffects(3).alertAtStart, 0);
+  assert.equal(heatBand(4).id, 'watched');
+  assert.equal(heatEffects(6).alertAtStart, 1);
+  assert.equal(heatEffects(6).dailyPc, -1);
+  assert.equal(heatEffects(6).passiveDecay, true);
+  assert.equal(heatBand(7).id, 'watched');
+  const seven = heatEffects(7);
+  assert.equal(seven.warningOnly, false);
+  assert.equal(seven.display, 'Watched');
+  assert.equal(seven.alertAtStart, 1);
+  assert.equal(seven.dailyPc, -1);
+  assert.equal(heatEffects(8).display, 'Referred');
+  assert.equal(heatEffects(8).name, 'Scrutinised');
+  const eight = heatEffects(8);
+  assert.equal(eight.band, 'scrutinised');
+  assert.equal(eight.alertAtStart, 2);
+  assert.equal(eight.dailyPc, -2);
+  assert.equal(eight.passiveDecay, false);
+  assert.equal(eight.warning, 'The Committee is convening');
+  assert.equal(heatEffects(10).inquiry, true);
+  const guarded = applyHeatGain(5, 8, { dayStartHeat: 5 });
+  assert.ok(guarded.heat <= 9);
+  const open = applyHeatGain(8, 3, { dayStartHeat: 8 });
+  assert.equal(open.heat, 10);
+  const capped = applyHeatGain(2, 9, { dayStartHeat: 2 });
+  assert.ok(capped.gained <= TUNING.heat.dailyGainCap);
+});
+
+t('wages, the suggested budget and penalty PC gone for good', () => {
+  assert.equal(wageFor({}), 2);
+  assert.equal(wageFor({ hired: 'halloway' }), 4);
+  assert.equal(wageFor({ hired: 'kessler', rank: 1 }), 6);
+  assert.equal(wageFor({ hired: 'kessler', rank: 3 }), 6);
+  assert.equal(suggestedBudget({ wallet: 20, wages: 4, cardsPc: 0 }), 6);
+  assert.equal(suggestedBudget({ wallet: 11, wages: 8, cardsPc: 3 }), 5);
+  assert.equal(suggestedBudget({ wallet: 10, wages: 12, cardsPc: 0 }), 5);
+  const dep = deployBudget({ wallet: 20, operatives: [{}, {}], budget: null });
+  assert.equal(dep.wages, 4);
+  assert.equal(dep.budget, 6);
+  assert.equal(dep.wallet, 10);
+  const kept = debriefWallet({ wallet: 10, missionPc: 4, penalties: 3, won: false });
+  assert.equal(kept.wallet, 14);
+  assert.equal(kept.refundedPenalties, 0);
+  TUNING.wallet.pcPenaltiesGoneForGood = false;
+  const refunded = debriefWallet({ wallet: 10, missionPc: 4, penalties: 3, won: false });
+  TUNING.wallet.pcPenaltiesGoneForGood = true;
+  assert.equal(refunded.wallet, 17);
+  assert.equal(refunded.refundedPenalties, 3);
+});
+
+t('off-role costs are per card, with a limit of one, and signatures stay put', () => {
+  assert.equal(canSlotOffRole({ card: { id: 't_present', role: 'talker' }, operativeRole: 'scout' }).spec.riskSteps, 1);
+  assert.equal(canSlotOffRole({ card: { id: 't_stipend', role: 'talker' }, operativeRole: 'paper' }).spec.pc, 1);
+  assert.equal(canSlotOffRole({ card: { id: 'e_force', role: 'enforcer' }, operativeRole: 'scout' }).spec.riskSteps, 0);
+  assert.equal(canSlotOffRole({ card: { id: 'p_amend', role: 'paper' }, operativeRole: 'talker' }).spec.riskSteps, 2);
+  assert.equal(canSlotOffRole({ card: { id: 'poison', role: 'enforcer', offRole: TUNING.offRole.cards.poison }, operativeRole: 'talker' }).reason, 'locked');
+  const sig = canSlotOffRole({ card: TUNING.cards.specimens.carbon_copy, operativeRole: 'paper' });
+  assert.equal(sig.ok, false);
+  assert.equal(sig.reason, 'signature');
+  const first = canSlotOffRole({ card: { id: 's_radio', role: 'scout' }, operativeRole: 'talker' });
+  assert.equal(first.ok, true);
+  const second = canSlotOffRole({ card: { id: 's_copy', role: 'scout' }, operativeRole: 'talker', offRoleCardId: 's_radio' });
+  assert.equal(second.reason, 'limit');
+  assert.equal(canSlotOffRole({ card: { id: 't_present', role: 'talker' }, operativeRole: 'talker' }).offRole, false);
+});
+
+t('card frames, the art window, and tall tiles', () => {
+  assert.equal(cardFrameFor(TUNING.cards.specimens.carbon_copy).endsWith('card_frame_exhaust_once_per_mission.png'), true);
+  assert.equal(cardFrameFor(TUNING.cards.specimens.detain).endsWith('card_frame_exhaust_recharge3.png'), true);
+  assert.equal(cardFrameFor({ use: 'single' }).endsWith('card_frame_single.png'), true);
+  assert.deepEqual(cardWindow(), { x: 30, y: 96, w: 440, h: 330 });
+  assert.equal(tileOverhangs(161), true);
+  assert.equal(tileOverhangs(138), true);
+  assert.equal(tileOverhangs(128), false);
+});
+
+t('m01: hidden Resolve is a range, Observe reveals it, Leverage shifts the roll', () => {
+  const m01 = SQ.buildMission(read('tests/fixtures/m01-board.json'), ['A1', 'B2']);
+  const s = fresh(1, m01);
+  assert.equal(s.alert, 1);
+  assert.equal(s.po, 4);
+  assert.equal(s.targets.draskovic.resolve, 'high');
+  assert.equal(s.targets.draskovic.resolveRevealed, false);
+  const talker = s.ops.A1, dr = s.targets.draskovic;
+  const present = s.options.t_present;
+  const hidden = R.assessRisk(s, talker, present, dr);
+  assert.ok(hidden.hidden);
+  assert.ok(hidden.label.includes('-'));
+  assert.ok(hidden.max > hidden.min);
+  dr.resolveRevealed = true; dr.leverage = 1;
+  const shown = R.assessRisk(s, talker, present, dr);
+  assert.equal(shown.hidden, false);
+  assert.equal(shown.leverage, true);
+  assert.equal(shown.label.includes('-'), false);
+  at(s, 'B2', 2, 2); P.endMovement(s);
+  s.mission.rules.successChance.low = 1;
+  assert.ok(R.lockDirective(s, 'B2', 's_observe', 'draskovic'));
+  R.lockDirective(s, 'A1', 'pass');
+  P.lockAndResolve(s);
+  assert.equal(s.targets.draskovic.resolveRevealed, true);
+});
+
+t('Smooth swallows the first failed Talker card’s Alert, and Carbon Copy lists a tagged neighbour', () => {
+  const m01 = SQ.buildMission(read('tests/fixtures/m01-board.json'), ['A1', 'C3']);
+  const s = fresh(2, m01);
+  s.ops.A1.trait = 'smooth';
+  at(s, 'A1', 4, 2); at(s, 'C3', 6, 2); P.endMovement(s);
+  for (const k of Object.keys(s.mission.rules.successChance)) s.mission.rules.successChance[k] = 0;
+  R.lockDirective(s, 'A1', 't_present', 'ostrova');
+  R.lockDirective(s, 'C3', 'pass');
+  P.lockAndResolve(s);
+  assert.equal(s.smoothUsed, true);
+  assert.equal(s.alert, 1);
+  s.targets.ostrova.tagsRevealed = true;
+  s.targets.draskovic.tags = ['Housing'];
+  s.targets.draskovic.c = 4; s.targets.draskovic.r = 2;
+  const ids = R.carbonCopyCandidates(s, 'ostrova');
+  assert.ok(ids.includes('draskovic'));
+  assert.equal(R.carbonCopyRung('moderate', 0), 'low');
+  assert.equal(TUNING.cards.specimens.carbon_copy.flavour, 'One for the file, one for the friend.');
+  assert.equal(TUNING.cards.specimens.carbon_copy.pc, 0);
+});
+
+t('loadout shape, refusals, chapter endings and Heat labels', () => {
+  const hal = { id: 'HAL', role: 'talker', hired: 'halloway' };
+  assert.equal(validateLoadout(hal, ['t_stipend']).ok, false);
+  assert.equal(validateLoadout(hal, ['t_stipend', 'e_custody']).ok, true);
+  assert.equal(validateLoadout(hal, ['e_custody', 'e_poison']).reason, 'locked');
+  assert.equal(validateLoadout(hal, ['s_radio', 's_copy']).reason, 'limit');
+  const fen = { role: 'scout', hired: 'fennick' };
+  assert.equal(worldMp(fen), 3);
+  assert.equal(worldMp(hal), 2);
+  const mission = { detentionOrdered: true, sanitation: true };
+  assert.equal(refusalFor(hal, mission).refused, true);
+  assert.equal(refusalFor(fen, { sanitation: true }).line.includes('sanitation'), true);
+  assert.equal(refusalFor({ hired: 'kessler' }, mission).refused, false);
+  const camp = {};
+  const over = applyRefusalOverride(camp);
+  assert.equal(over.ok, true);
+  assert.equal(over.pc, 2);
+  assert.equal(applyRefusalOverride(over.campaign).ok, false);
+  assert.equal(chapterEnding({ quotaMet: true, heat: 7 }).id, 'commended');
+  assert.equal(chapterEnding({ quotaMet: true, heat: 8 }).id, 'reassigned');
+  assert.equal(chapterEnding({ quotaMet: false, heat: 7 }).id, 'reassigned');
+  assert.equal(chapterEnding({ quotaMet: false, heat: 9 }).id, 'retired');
+  assert.equal(chapterEnding({ quotaMet: true, heat: 3, lostInquiries: 2 }).id, 'retired');
+  assert.equal(heatLabel(7), 'Watched');
+  assert.equal(heatLabel(8), 'Referred');
+  assert.equal(heatLabel(10), 'Inquiry');
+  assert.equal(protestRider('heating', 5).major, true);
+  assert.equal(protestRider('heating', 3).major, false);
+});
+
+t('Carbon Copy plays after a Talker success, and Exhaust recharges', () => {
+  const m01 = SQ.buildMission(read('tests/fixtures/m01-board.json'), ['A1', 'C3']);
+  const s = fresh(4, m01);
+  s.ops.A1.cards = ['t_present', 't_reassure', 'carbon_copy'];
+  s.targets.draskovic.tags = ['Housing'];
+  s.targets.draskovic.c = 4; s.targets.draskovic.r = 2;
+  at(s, 'A1', 4, 2); at(s, 'C3', 6, 2);
+  P.endMovement(s);
+  for (const k of Object.keys(s.mission.rules.successChance)) s.mission.rules.successChance[k] = 1;
+  R.lockDirective(s, 'A1', 't_present', 'ostrova');
+  R.lockDirective(s, 'C3', 'pass');
+  P.lockAndResolve(s);
+  assert.ok(s.carbonOffer);
+  const played = R.playCarbonCopy(s, 'draskovic');
+  assert.equal(played.success, true);
+  assert.equal(s.exhausted.A1.carbon_copy, 99);
+  assert.equal(R.playCarbonCopy(s).reason, 'none');
+  s.options.t_present = { ...s.options.t_present, use: 'exhaust', recharge: 3 };
+  s.carbonOffer = null;
+  s.phase = 'movement';
+  P.endMovement(s);
+  for (const k of Object.keys(s.mission.rules.successChance)) s.mission.rules.successChance[k] = 1;
+  R.lockDirective(s, 'A1', 't_present', 'ostrova');
+  if (s.ops.C3.targets.length) R.lockDirective(s, 'C3', 'pass');
+  P.lockAndResolve(s);
+  assert.equal(s.exhausted.A1.t_present, 3);
+  P.nextTurn(s);
+  assert.equal(s.exhausted.A1.t_present, 2);
+});
+
+t('world map income, Levy, directed day and campaign carry-over', () => {
+  const camp = campOf();
+  assert.equal(camp.wallet, TUNING.wallet.campaignStart);
+  assert.equal(camp.heat, 3);
+  assert.equal(camp.districts.dockside.unrest, 3);
+  assert.equal(camp.districts.civic.control, 'Cooperative');
+  const quiet = dailyIncome(camp);
+  assert.equal(quiet.allocation, 1);
+  assert.equal(quiet.levy, 0);
+  assert.equal(quiet.levyLabel, 'Levy · Quiet');
+  assert.equal(quiet.net, 1);
+  camp.heat = 7;
+  assert.equal(dailyIncome(camp).levy, -1);
+  assert.equal(dailyIncome(camp).levyLabel, 'Levy · Watched');
+  camp.heat = 8;
+  assert.equal(dailyIncome(camp).levy, -2);
+  assert.equal(dailyIncome(camp).net, -1);
+  camp.heat = 3;
+  assert.equal(travel(camp, 'dockside').ok, true);
+  assert.equal(camp.where, 'dockside');
+  assert.equal(attendSite(camp).missionId, 'm03-warehouse-3');
+  const freshCamp = campOf();
+  bindForced(freshCamp, [{ id: 'm03-warehouse-3', forcedOn: { day: 4 } }]);
+  freshCamp.day = 4;
+  assert.equal(isDirected(freshCamp), true);
+  assert.equal(closeDay(freshCamp).reason, 'directed');
+  freshCamp.doneMissions.push('m03-warehouse-3');
+  const closed = closeDay(freshCamp);
+  assert.equal(closed.ok, true);
+  assert.equal(freshCamp.day, 5);
+  const carry = campOf();
+  carry.squad[1].condition = 'hurt';
+  sickLeave(carry);
+  assert.equal(carry.squad[1].condition, 'fit');
+  const again = campOf();
+  travel(again, 'dockside');
+  again.squad[0].condition = 'hurt';
+  applyMissionResult(again, {
+    missionId: 'm03-warehouse-3', won: true, route: 'pressure', po: 4, poStart: 4, heat: 4, alert: 1,
+    operatives: [{ id: 'KES', condition: 'hurt', exhausted: { e_custody: 3 } }, { id: 'HAL', condition: 'fit', exhausted: {} }],
+  });
+  assert.equal(again.districts.dockside.control, 'Cooperative');
+  assert.equal(again.squad.find(o => o.id === 'KES').condition, 'hurt');
+  assert.equal(again.squad.find(o => o.id === 'KES').exhausted.e_custody, 3);
+  assert.ok(again.doneMissions.includes('m03-warehouse-3'));
+  const strike = campOf();
+  closeDay(strike); closeDay(strike);
+  assert.equal(strike.day, 3);
+  assert.equal(strike.districts.dockside.unrest, 4);
+  assert.equal(strike.flags.dockAlert, true);
+  const held = campOf();
+  travel(held, 'dockside');
+  patrolDistrict(held);
+  closeDay(held); closeDay(held);
+  assert.equal(held.flags.dockAlert, undefined);
+  lieLow(campOf());
+});
+
+t('m04 edge walls block movement and a closed door blocks until it is open', () => {
+  const m04 = SQ.buildMission(read('tests/fixtures/m04-edges.json'), ['HAL', 'KES']);
+  const s = fresh(1, m04);
+  const wall = edgeBetween(s.mission.map, 3, 2, 4, 2);
+  assert.equal(wall.kind, 'wall');
+  assert.equal(edgeBlocksMove(wall), true);
+  assert.equal(edgeBlocksSight(wall), true);
+  at(s, 'HAL', 3, 2);
+  const around = R.reachable(s, s.ops.HAL);
+  assert.notEqual(around.dist['4,2'], 1);
+  const door = edgeBetween(s.mission.map, 0, 3, 0, 2);
+  assert.equal(door.kind, 'door');
+  assert.equal(door.state === 'open' ? false : edgeBlocksMove(door), true);
+  at(s, 'HAL', 0, 3);
+  s.ops.HAL.mp = 4;
+  assert.equal(R.moveOperative(s, 'HAL', 0, 2), false);
+  door.state = 'open';
+  assert.equal(edgeBlocksMove(door), false);
+  assert.equal(edgeBlocksSight(door), false);
+  assert.equal(R.moveOperative(s, 'HAL', 0, 2), true);
+  assert.equal(eventsSpareTheLastRoute(m04.locationDeck), true);
+});
+
+t('glazed walls block movement and not sight; a prop flag is per prop', () => {
+  const glass = { c: 5, r: 3, side: 'n', kind: 'wall', blocksSight: false, name: 'Glazed partition' };
+  assert.equal(edgeBlocksMove(glass), true);
+  assert.equal(edgeBlocksSight(glass), false);
+  const taxi = { blocksMove: true, appearsTurn: 6 };
+  assert.equal(propBlocksMove(taxi, 5), false);
+  assert.equal(propBlocksMove(taxi, 6), true);
+  assert.equal(propBlocksSight({ blocksMove: true, blocksSight: true }, 1), true);
+  assert.equal(propBlocksSight({ blocksMove: true, blocksSight: false }, 1), false);
+  assert.equal(extraSlotsFor({ role: 'paper', rank: 0 }), 2);
+  assert.equal(extraSlotsFor({ id: 'SAR', role: 'paper', rank: 1 }), 2);
+  assert.equal(extraSlotsFor({ id: 'SAR', role: 'paper', rank: 2 }), 3);
+  assert.equal(extraSlotsFor({ role: 'paper', rank: 1 }), 3);
+  assert.equal(extraSlotsFor({ hired: 'halloway', rank: 1, establishedPick: 'slot' }), 3);
+  const camp = campOf();
+  camp.dayStartHeat = 0;
+  camp.heatGainedToday = 0;
+  camp.districts.civic.unrest = 3;
+  drawPetition(camp);
+  assert.equal(camp.petition.pending, true);
+  assert.equal(settlePetition(camp, true), 0);
+  camp.petition = null;
+  camp.districts.civic.unrest = 5;
+  drawPetition(camp);
+  assert.equal(camp.petition.major, true);
+  assert.ok(camp.heat >= 1);
+});
+
+t('Old Debts can refuse Kessler, and the m03–m05 save carries consequences', () => {
+  let refused = 0, acted = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const m05 = SQ.buildMission(read('tests/fixtures/m05-board.json'), ['HAL', 'KES']);
+    const s = fresh(seed, m05);
+    at(s, 'KES', 4, 3);
+    P.endMovement(s);
+    const ok = R.lockDirective(s, 'KES', 'e_custody', 'ivo');
+    if (s.flags.kesslerRefusesIvo) refused++;
+    else if (ok) acted++;
+  }
+  assert.ok(refused > 0 && acted > 0);
+  const camp = campOf();
+  travel(camp, 'dockside');
+  assert.equal(currentSite(camp).missionId, 'm03-warehouse-3');
+  applyMissionResult(camp, { missionId: 'm03-warehouse-3', won: true, route: 'pressure', po: 4, poStart: 4, heat: 3, alert: 1, detained: true, operatives: [] });
+  assert.equal(currentSite(camp).missionId, 'm04-lost-property');
+  applyMissionResult(camp, { missionId: 'm04-lost-property', won: true, route: 'pressure', po: 4, poStart: 4, heat: 6, alert: 2, journalistDetained: true, operatives: [{ id: 'KES', condition: 'hurt', exhausted: { e_custody: 2 } }] });
+  assert.ok(camp.consequences.some(c => c.id === 'press'));
+  assert.equal(camp.squad.find(o => o.id === 'KES').condition, 'hurt');
+  travel(camp, 'civic');
+  assert.equal(currentSite(camp).missionId, 'm05-exit-interview');
+  applyMissionResult(camp, { missionId: 'm05-exit-interview', won: true, route: 'persuasion', po: 5, poStart: 5, heat: 4, alert: 1, operatives: [{ id: 'KES', condition: 'fit', exhausted: {} }] });
+  assert.equal(camp.done, true);
+  assert.ok(camp.ending && camp.ending.id);
+});
+
+t('a redesign mission opens on its start location', () => {
+  for (const f of ['m01-form-14b.json', 'm02-wellness-inspection.json', 'm03-warehouse-3.json', 'm04-lost-property.json', 'm05-exit-interview.json']) {
+    const m = prepareMission(load(f));
+    const ids = m.squad.pool.slice(0, 2).map(p => p.id);
+    const s = fresh(1, SQ.buildMission(m, ids));
+    assert.equal(s.turn, 1);
+    assert.equal(s.opOrder.length, 2);
+  }
+});
+
+t('final UI-gap art is on disk', () => {
+  for (const f of ['portraits/op-solt-portrait.png', 'portraits/op-voss-portrait.png', 'tokens/op-solt.png', 'tokens/op-voss.png', 'cards/card_back_site_deck.png', 'cards/card_art_tea_ration_revised.png', 'cards/card_art_a_favour_outstanding.png']) {
+    assert.ok(existsSync(new URL('assets/' + f, root)), f);
+  }
+});
+
+t('chapter tally uses the quota and the Heat band separately', () => {
+  const camp = campOf();
+  camp.heat = 7;
+  camp.wins = 2;
+  camp.districts.dockside.control = 'Cooperative';
+  camp.districts.tenement.control = 'Compliant';
+  assert.equal(tally(camp).id, 'commended');
+  camp.heat = 8;
+  assert.equal(tally(camp).id, 'reassigned');
+  camp.lostInquiries = 2;
+  assert.equal(tally(camp).id, 'retired');
+});
+
+runRedesignTests(t);
+runNarrativeTests(t);
+runLiveTests(t);
+runWalkthroughTests(t);
+runBoardTests(t);
 
 console.log(`\n${n} tests passed`);

@@ -1,0 +1,809 @@
+{
+ "schema": 2,
+ "status": "PROPOSAL (Board-game-designer, mission-redesign-01, 6 Dec 2026)",
+ "id": "m01-form-14b",
+ "name": "Form 14-B",
+ "subtitle": "Request for Voluntary Enthusiasm",
+ "classification": "Internal – Policy Alignment Section",
+ "district": "tenement",
+ "campaign": {
+  "order": 1,
+  "deskOrder": true,
+  "chapterStart": true,
+  "reads": []
+ },
+ "turnLimit": 8,
+ "clock": {
+  "start": "09:00",
+  "minutesPerTurn": 30
+ },
+ "economy": {
+  "source": "economy-audit-01 §2 (proposal)",
+  "wagesFrom": "tuning.wages (unchanged)",
+  "minBudget": 5,
+  "suggested": "max(0, min(12, wallet - wages, 6 + loadout PC))",
+  "loan": {
+   "pc": 2,
+   "heat": 2,
+   "heatLabel": "Interest",
+   "offeredWhen": "wallet - wages < minBudget",
+   "perDeploy": 1
+  },
+  "directedFallback": {
+   "offeredWhen": "no legal squad deploys normally even with the loan",
+   "wages": 0,
+   "budget": 5,
+   "heat": 2,
+   "fee": 0,
+   "routePayout": "halved, round down",
+   "unspentReturned": false
+  },
+  "fee": {
+   "success": 6,
+   "partial": 2,
+   "failure": 0
+  },
+  "routePayout": "tuning.routePayout (unchanged: persuasion +4; documentation +3, -1 Heat; pressure +5, +2 Heat)",
+  "failureHeat": 1
+ },
+ "squad": {
+  "size": 2,
+  "pool": "roster",
+  "required": [],
+  "detentionOrdered": false,
+  "sanitation": false,
+  "startLocation": "housing_office",
+  "startCells": [
+   [
+    0,
+    4
+   ],
+   [
+    0,
+    5
+   ]
+  ]
+ },
+ "publicOrder": {
+  "fromUnrest": true
+ },
+ "flags": {
+  "registerCountersigned": false,
+  "declarationOrdered": false,
+  "everyFlat": false,
+  "veyNotesRead": false
+ },
+ "locations": [
+  {
+   "id": "housing_office",
+   "name": "Municipal Housing Office",
+   "purpose": "Documentation: Register 9-C and Draskovic's countersignature. The counter flap is the gate.",
+   "board": {
+    "cols": 8,
+    "rows": 6,
+    "walls": "perimeter",
+    "tileset": "housing_office",
+    "image": "assets/maps/{mission}/housing_office.jpg",
+    "note": "Lobby west of the service counter (col 3). Records room NE, Draskovic's office SE behind the counter flap.",
+    "blocked": [
+     [
+      3,
+      0
+     ],
+     [
+      3,
+      1
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      3,
+      5
+     ]
+    ]
+   },
+   "alert": {
+    "start": 1
+   },
+   "fog": "visible",
+   "targets": [
+    {
+     "id": "ostrova",
+     "name": "Clerk Ostrova",
+     "kind": "clerk",
+     "compliance": {
+      "start": 40
+     },
+     "resolve": "L",
+     "resolveKnown": false,
+     "tags": [
+      "Housing",
+      "Gossip"
+     ],
+     "cell": [
+      2,
+      2
+     ],
+     "keyFor": "counter_flap",
+     "quietAt": 60
+    },
+    {
+     "id": "draskovic",
+     "name": "Supervisor Draskovic",
+     "kind": "clerk",
+     "compliance": {
+      "start": 20
+     },
+     "resolve": "H",
+     "resolveKnown": false,
+     "tags": [
+      "Party"
+     ],
+     "cell": [
+      6,
+      4
+     ],
+     "signs": "register",
+     "schedule": [
+      {
+       "turn": 4,
+       "location": "bread_line",
+       "cell": [
+        2,
+        1
+       ],
+       "log": "[NWB] Draskovic goes to lunch."
+      },
+      {
+       "turn": 6,
+       "location": "housing_office",
+       "cell": [
+        6,
+        4
+       ],
+       "log": "[NWB] Draskovic returns from lunch."
+      }
+     ]
+    },
+    {
+     "id": "ho_guard",
+     "name": "Office Guard",
+     "kind": "guard",
+     "compliance": {
+      "start": 60
+     },
+     "resolve": "M",
+     "resolveKnown": false,
+     "tags": [
+      "Security"
+     ],
+     "cell": [
+      4,
+      1
+     ],
+     "behaviour": {
+      "patrol": [
+       [
+        4,
+        1
+       ],
+       [
+        4,
+        3
+       ],
+       [
+        5,
+        3
+       ],
+       [
+        4,
+        3
+       ]
+      ],
+      "watch": {
+       "radius": 2
+      }
+     }
+    }
+   ],
+   "props": [
+    {
+     "id": "counter_flap",
+     "prop": "door_closed",
+     "name": "Counter flap",
+     "cell": [
+      3,
+      3
+     ],
+     "use": "Locked. Opens with Ostrova's key (Ask for the Key at 50%+), Pick the Lock, Force the Door (+1 Alert, PO risk) or Back Channels.",
+     "state": "locked"
+    },
+    {
+     "id": "records_cab",
+     "prop": "filing_cabinet",
+     "name": "Records cabinet",
+     "cell": [
+      7,
+      1
+     ],
+     "use": "Holds Register 9-C. Search (covert; guard watch makes it a step worse)."
+    },
+    {
+     "id": "drask_desk",
+     "prop": "desk_office",
+     "name": "Draskovic's desk",
+     "cell": [
+      7,
+      4
+     ],
+     "use": "Countersign Register 9-C here while Draskovic is at it. Paper card."
+    },
+    {
+     "id": "ho_roster",
+     "prop": "notice_board",
+     "name": "Staff rota",
+     "cell": [
+      0,
+      1
+     ],
+     "use": "Read the Roster: puts the guard on file, cancelling his watch for the mission.",
+     "reveals": [
+      "ho_guard"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "id": "register",
+     "name": "Register 9-C",
+     "in": "records_cab",
+     "use": "Documentation route: carried to Draskovic's desk and countersigned."
+    }
+   ],
+   "exits": [
+    {
+     "id": "ho_to_block7",
+     "cell": [
+      0,
+      5
+     ],
+     "to": "block7_stairwell",
+     "toCell": [
+      0,
+      5
+     ],
+     "turns": 1
+    },
+    {
+     "id": "ho_to_bread",
+     "cell": [
+      0,
+      4
+     ],
+     "to": "bread_line",
+     "toCell": [
+      0,
+      2
+     ],
+     "turns": 1
+    }
+   ]
+  },
+  {
+   "id": "block7_stairwell",
+   "name": "Block 7, Stairwell C",
+   "purpose": "Persuasion: the tenants' declaration. Vey's meeting convenes here on turn 6.",
+   "board": {
+    "cols": 6,
+    "rows": 6,
+    "walls": "perimeter",
+    "tileset": "block7_stairwell",
+    "image": "assets/maps/{mission}/block7_stairwell.jpg",
+    "note": "Three landings (rows 1, 3, 5) joined by the stair (col 2). Notice board on the ground landing.",
+    "blocked": [
+     [
+      2,
+      0
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      2,
+      4
+     ]
+    ]
+   },
+   "alert": {
+    "start": 0
+   },
+   "fog": "visible",
+   "targets": [
+    {
+     "id": "vey",
+     "name": "Hanna Vey",
+     "kind": "organiser",
+     "compliance": {
+      "start": 10
+     },
+     "resolve": "M",
+     "resolveKnown": false,
+     "tags": [
+      "Tenants"
+     ],
+     "cell": [
+      4,
+      1
+     ],
+     "influence": 2,
+     "behaviour": {
+      "undermine": {
+       "target": "landing3",
+       "comp": -8
+      },
+      "agitate": {
+       "group": "landing5",
+       "poChance": 0.35,
+       "calmAt": 60
+      }
+     },
+     "quietAt": 50
+    },
+    {
+     "id": "landing3",
+     "name": "Tenants, Landing 3",
+     "kind": "group",
+     "compliance": {
+      "start": 30
+     },
+     "resolve": "M",
+     "resolveKnown": false,
+     "tags": [
+      "Tenants"
+     ],
+     "cell": [
+      4,
+      3
+     ]
+    },
+    {
+     "id": "landing5",
+     "name": "Tenants, Landing 5",
+     "kind": "group",
+     "compliance": {
+      "start": 25
+     },
+     "resolve": "L",
+     "resolveKnown": false,
+     "tags": [
+      "Tenants",
+      "Gossip"
+     ],
+     "cell": [
+      4,
+      5
+     ]
+    }
+   ],
+   "props": [
+    {
+     "id": "heating_notice",
+     "prop": "notice_board",
+     "name": "Heating notice",
+     "cell": [
+      1,
+      5
+     ],
+     "use": "Read: puts Vey and both landings on file (Resolve known) and shows the turn-6 meeting.",
+     "reveals": [
+      "vey",
+      "landing3",
+      "landing5"
+     ]
+    }
+   ],
+   "items": [],
+   "exits": [
+    {
+     "id": "b7_to_ho",
+     "cell": [
+      0,
+      5
+     ],
+     "to": "housing_office",
+     "toCell": [
+      0,
+      5
+     ],
+     "turns": 1
+    },
+    {
+     "id": "b7_to_bread",
+     "cell": [
+      0,
+      4
+     ],
+     "to": "bread_line",
+     "toCell": [
+      0,
+      3
+     ],
+     "turns": 1
+    }
+   ]
+  },
+  {
+   "id": "bread_line",
+   "name": "Co-operative Store No. 9",
+   "purpose": "Pressure: the store's credit book is Leverage on Draskovic, who queues here at lunch (turns 4–5). Gossip travels from here.",
+   "board": {
+    "cols": 7,
+    "rows": 5,
+    "walls": "perimeter",
+    "tileset": "bread_line",
+    "image": "assets/maps/{mission}/bread_line.jpg",
+    "note": "Queue rope along row 2; counter and cash desk along the east wall.",
+    "blocked": [
+     [
+      5,
+      0
+     ],
+     [
+      5,
+      1
+     ],
+     [
+      5,
+      3
+     ],
+     [
+      5,
+      4
+     ]
+    ]
+   },
+   "alert": {
+    "start": 0
+   },
+   "fog": "visible",
+   "targets": [
+    {
+     "id": "kral",
+     "name": "Manageress Kral",
+     "kind": "clerk",
+     "compliance": {
+      "start": 50
+     },
+     "resolve": "L",
+     "resolveKnown": false,
+     "tags": [
+      "Co-op"
+     ],
+     "cell": [
+      6,
+      1
+     ],
+     "keyFor": "cash_drawer",
+     "fullName": "Agata Kral"
+    },
+    {
+     "id": "queue",
+     "name": "The Bread Line",
+     "kind": "group",
+     "compliance": {
+      "start": 35
+     },
+     "resolve": "L",
+     "resolveKnown": false,
+     "tags": [
+      "Tenants",
+      "Gossip"
+     ],
+     "cell": [
+      3,
+      2
+     ]
+    }
+   ],
+   "props": [
+    {
+     "id": "queue_rope",
+     "prop": "queue_rope",
+     "name": "Queue rope",
+     "cell": [
+      3,
+      3
+     ],
+     "use": "Blocks movement: the only way to the cash desk is past the queue (the Bread Line sees it). Reassure the Queue here raises Public Order.",
+     "blocksMove": true,
+     "interact": null
+    },
+    {
+     "id": "cash_drawer",
+     "prop": "floor_safe",
+     "name": "Cash drawer",
+     "cell": [
+      6,
+      3
+     ],
+     "use": "Locked. Holds the credit book. Kral's key at 50%+, or Pick the Lock (covert; the Bread Line is Gossip, so a failure spreads).",
+     "state": "locked"
+    }
+   ],
+   "items": [
+    {
+     "id": "credit_book",
+     "name": "Co-op credit book",
+     "in": "cash_drawer",
+     "leverageOn": "draskovic",
+     "use": "Leverage on Draskovic (−1 risk step, ignores Resolve). Needed for Order the Declaration."
+    }
+   ],
+   "exits": [
+    {
+     "id": "br_to_ho",
+     "cell": [
+      0,
+      2
+     ],
+     "to": "housing_office",
+     "toCell": [
+      0,
+      4
+     ],
+     "turns": 1
+    },
+    {
+     "id": "br_to_b7",
+     "cell": [
+      0,
+      3
+     ],
+     "to": "block7_stairwell",
+     "toCell": [
+      0,
+      4
+     ],
+     "turns": 1
+    }
+   ]
+  }
+ ],
+ "mapView": {
+  "image": "assets/maps/m01/district-map.jpg",
+  "nodes": {
+   "housing_office": [
+    0.25,
+    0.6
+   ],
+   "block7_stairwell": [
+    0.7,
+    0.3
+   ],
+   "bread_line": [
+    0.65,
+    0.8
+   ]
+  }
+ },
+ "options": {
+  "available": [
+   "t_present",
+   "t_stipend",
+   "t_cite",
+   "t_key",
+   "t_reassure",
+   "p_counter",
+   "p_sign",
+   "e_presence",
+   "e_cite",
+   "e_force",
+   "e_declare",
+   "s_observe",
+   "s_pick",
+   "s_copy",
+   "s_radio",
+   "x_search",
+   "x_read",
+   "x_observe",
+   "x_talk",
+   "x_assist",
+   "carbon_copy"
+  ],
+  "overrides": {
+   "e_declare": {
+    "anyLocation": true,
+    "requires": {
+     "carrying": "credit_book"
+    },
+    "bad": {
+     "text": "[NWB] queue scuffle line",
+     "condition": "hurt",
+     "po": -1,
+     "gossip": true
+    }
+   },
+   "p_sign": {
+    "requires": {
+     "carrying": "register",
+     "targetAt": "housing_office",
+     "adjacentProp": "drask_desk"
+    }
+   }
+  }
+ },
+ "script": [
+  {
+   "id": "vey_notes",
+   "when": {
+    "observed": "vey"
+   },
+   "setFlag": "veyNotesRead",
+   "log": "[NWB] Observe Closely line: 'Every flat. In ink.'"
+  },
+  {
+   "id": "pens",
+   "turn": 4,
+   "unless": {
+    "flag": "declarationOrdered"
+   },
+   "location": "block7_stairwell",
+   "setFlag": "everyFlat",
+   "compliance": [
+    {
+     "target": "vey",
+     "delta": 30
+    },
+    {
+     "target": "landing3",
+     "delta": 10
+    },
+    {
+     "target": "landing5",
+     "delta": 10
+    }
+   ],
+   "behaviourOff": [
+    "vey"
+   ],
+   "log": "[NWB] TWIST: Vey hands out pens. Every flat will sign. In ink."
+  },
+  {
+   "id": "meeting",
+   "turn": 6,
+   "location": "block7_stairwell",
+   "unless": {
+    "targetQuiet": "vey"
+   },
+   "unlessOperativeAt": "block7_stairwell",
+   "influence": {
+    "target": "vey",
+    "delta": 1
+   },
+   "siteCompliance": -10,
+   "log": "[NWB] The tenants' meeting convenes."
+  },
+  {
+   "id": "gossip_spread",
+   "when": {
+    "failedActionAt": "bread_line"
+   },
+   "location": "block7_stairwell",
+   "siteCompliance": -5,
+   "log": "[NWB] The queue tells the stairwell."
+  }
+ ],
+ "win": [
+  {
+   "type": "anyOf",
+   "of": [
+    {
+     "route": "persuasion",
+     "type": "siteCompliance",
+     "location": "block7_stairwell",
+     "atLeast": 70,
+     "text": "Block 7 has declared."
+    },
+    {
+     "route": "documentation",
+     "type": "flag",
+     "flag": "registerCountersigned",
+     "text": "Register 9-C is countersigned."
+    },
+    {
+     "route": "pressure",
+     "type": "flag",
+     "flag": "declarationOrdered",
+     "text": "Draskovic has ordered the declaration."
+    }
+   ]
+  }
+ ],
+ "partial": [
+  {
+   "type": "siteCompliance",
+   "location": "block7_stairwell",
+   "atLeast": 50,
+   "text": "Half the block has declared."
+  }
+ ],
+ "lose": [
+  {
+   "type": "turnsExhausted",
+   "text": "[NWB] loss line per mission"
+  },
+  {
+   "type": "pcAtMost",
+   "value": 0,
+   "cause": "penalty",
+   "text": "The Regional Security Office has assumed responsibility for the file."
+  },
+  {
+   "type": "publicOrderAtMost",
+   "value": 0,
+   "text": "The Regional Security Office has assumed responsibility for the file."
+  }
+ ],
+ "carry": {
+  "writes": [
+   {
+    "flag": "m01.route",
+    "value": "route"
+   },
+   {
+    "flag": "m01.box",
+    "value": "operativeWhoCompleted",
+    "codeFrom": "roster.code"
+   },
+   {
+    "when": {
+     "optionSucceeded": "t_key",
+     "target": "ostrova"
+    },
+    "flag": "m01.ostrovaKey"
+   },
+   {
+    "when": {
+     "optionSucceeded": "e_force",
+     "prop": "counter_flap"
+    },
+    "flag": "m01.flapForced"
+   },
+   {
+    "when": {
+     "route": "persuasion",
+     "flag": "everyFlat"
+    },
+    "seedProtest": "heating",
+    "district": "tenement",
+    "note": "212 signatures prove Block 7 is occupied; the Heating Schedule Query is drawn on day 2."
+   }
+  ],
+  "defaults": {
+   "route": {
+    "onSuccess": "the winning route id (persuasion, documentation, or pressure)",
+    "onPartialOrFailure": "none"
+   },
+   "box": {
+    "onSuccess": "display code of the operative who completed the route (roster.code, e.g. HAL, SAR, TAM, WEL, KES, FEN, SOL)",
+    "onPartialOrFailure": "to be assigned"
+   }
+  }
+ },
+ "results": {
+  "success": {
+   "persuasion": "[NWB]",
+   "documentation": "[NWB]",
+   "pressure": "[NWB]"
+  },
+  "partial": "[NWB]",
+  "failure": "[NWB]"
+ }
+}

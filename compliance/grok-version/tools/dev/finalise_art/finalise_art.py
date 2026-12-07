@@ -19,6 +19,7 @@ import csv
 import fnmatch
 import hashlib
 import io
+import json
 import re
 import subprocess
 import sys
@@ -71,6 +72,9 @@ SECTION_F_LETTER = re.compile(r"^(?:section\s+)?f[\.\)]\s+\S", re.I)
 NEXT_LETTER = re.compile(r"^(?:#{1,6}\s+|(?:section\s+)?[a-z][\.\)])\s+\S", re.I)
 BACKTICK = re.compile(r"`([^`]+)`")
 GAME = "compliance/grok-version"
+JPEG_EXPORT = re.compile(r"EXPORT JPEG quality\s+(\d+)", re.I)
+# The mission data owns these files. The art pack's copy is a rename, not the source of truth.
+MISSION_NODES = re.compile(r"map-mission-m\d+-nodes\.json$")
 # Dropped from the finalise list when m00 was retired. ededd52 still shipped them.
 RETIRED_ROLE_ICONS = (
     "icon-map-op-talker.png",
@@ -216,6 +220,8 @@ def read_rows(text):
             mapped["overwrites"] = name
         elif key in ("since_319_rows", "since319rows", "status"):
             mapped["since"] = name
+        elif key == "note":
+            mapped["note"] = name
     if "source" not in mapped or "dest" not in mapped:
         raise ValueError("TSV needs source and destination columns (src/dest or source/destination)")
     rows = []
@@ -229,6 +235,7 @@ def read_rows(text):
                 "dest": dest,
                 "overwrites": (raw.get(mapped["overwrites"]) or "").strip() if "overwrites" in mapped else "",
                 "since": (raw.get(mapped["since"]) or "").strip() if "since" in mapped else "",
+                "note": (raw.get(mapped["note"]) or "").strip() if "note" in mapped else "",
             })
     return rows
 
@@ -327,6 +334,44 @@ def list_asset_files(root, ref):
     return [str(path.relative_to(root)).replace("\\", "/") for path in assets.rglob("*") if path.is_file()]
 
 
+def jpeg_export_matches(src_bytes, dst_bytes, quality):
+    """A note of 'EXPORT JPEG quality N' matches when the destination decodes to that export.
+
+    The file bytes need not be identical: two encoders can write different markers for the same pixels.
+    """
+    try:
+        from PIL import Image
+    except ImportError:
+        return False, "Pillow is required to check a JPEG export"
+    source = Image.open(io.BytesIO(src_bytes)).convert("RGB")
+    try:
+        dest = Image.open(io.BytesIO(dst_bytes))
+    except Exception:
+        return False, "destination is not an image"
+    if (dest.format or "").upper() != "JPEG":
+        return False, "destination is not a JPEG"
+    dest = dest.convert("RGB")
+    if dest.size != source.size:
+        return False, "size %s != source %s" % (dest.size, source.size)
+    encoded = io.BytesIO()
+    source.save(encoded, "JPEG", quality=int(quality))
+    reference = Image.open(io.BytesIO(encoded.getvalue())).convert("RGB")
+    if reference.tobytes() != dest.tobytes():
+        return False, "pixels differ from a quality-%s export of the source" % quality
+    return True, "jpeg quality %s" % quality
+
+
+def mission_node_matches(dst_bytes):
+    """Map node files belong to the mission data. Presence and shape are the check, not the art-pack bytes."""
+    try:
+        data = json.loads(dst_bytes.decode("utf-8"))
+    except Exception:
+        return False, "mission-owned node file is not JSON"
+    if not isinstance(data, dict) or not isinstance(data.get("links"), list):
+        return False, "mission-owned node file has no links"
+    return True, "mission data owns this file"
+
+
 def check_rows(root, ref, rows, globs, art_root=None):
     """Return (results, mode). mode is 'hash' or 'tsv-only'."""
     sources_found = 0
@@ -352,6 +397,13 @@ def check_rows(root, ref, rows, globs, art_root=None):
         elif dst is None:
             status = "missing"
             detail = "destination not in %s" % (ref or root)
+        elif MISSION_NODES.search(norm(row["dest"])):
+            ok, detail = mission_node_matches(dst)
+            status = "match" if ok else "stale"
+        elif src is not None and JPEG_EXPORT.search(row.get("note") or ""):
+            quality = int(JPEG_EXPORT.search(row.get("note") or "").group(1))
+            ok, detail = jpeg_export_matches(src, dst, quality)
+            status = "match" if ok else "stale"
         elif mode == "hash" and src is not None:
             status = None
             detail = None

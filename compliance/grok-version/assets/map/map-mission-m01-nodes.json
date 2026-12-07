@@ -1,0 +1,92 @@
+{
+ "mission": "m01",
+ "district": "Tenement Row streets",
+ "image": "map-mission-m01-tenement-row.png",
+ "image_920": "map-mission-m01-tenement-row-920.png",
+ "size": [
+  1840,
+  1080
+ ],
+ "size_920": [
+  920,
+  540
+ ],
+ "units": "pixels at 1840x1080; divide by 2 for the 920x540 copy",
+ "node_marker_note": "x,y is the centre of each site; draw markers centred here",
+ "nodes": {
+  "housing_office": {
+   "x": 598,
+   "y": 356,
+   "x920": 299,
+   "y920": 178,
+   "frac": [
+    0.325,
+    0.33
+   ],
+   "bgd_proposed_frac": [
+    0.25,
+    0.6
+   ]
+  },
+  "block7_stairwell": {
+   "x": 1419,
+   "y": 253,
+   "x920": 710,
+   "y920": 126,
+   "frac": [
+    0.771,
+    0.234
+   ],
+   "bgd_proposed_frac": [
+    0.7,
+    0.3
+   ]
+  },
+  "bread_line": {
+   "x": 1272,
+   "y": 759,
+   "x920": 636,
+   "y920": 380,
+   "frac": [
+    0.691,
+    0.703
+   ],
+   "bgd_proposed_frac": [
+    0.65,
+    0.8
+   ]
+  }
+ },
+ "links": [
+  {
+   "from": "housing_office",
+   "to": "block7_stairwell",
+   "turns": 1
+  },
+  {
+   "from": "housing_office",
+   "to": "bread_line",
+   "turns": 1
+  },
+  {
+   "from": "block7_stairwell",
+   "to": "bread_line",
+   "turns": 1
+  },
+  {
+   "from": "block7_stairwell",
+   "to": "housing_office",
+   "turns": 1
+  },
+  {
+   "from": "bread_line",
+   "to": "housing_office",
+   "turns": 1
+  },
+  {
+   "from": "bread_line",
+   "to": "block7_stairwell",
+   "turns": 1
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+mission squad route | win% by budget 0,2,3,4,5,6,8,10,12 | avg PC left on win @6 / @12
+m01-form-14b C3+D4 documentation heat0 | 0 94 94 94 94 94 94 94 94 | 6.0 / 12.0
+m01-form-14b A1+C3 documentation heat0 | 0 0 0 0 0 0 0 0 0 | - / -
+m02-wellness-inspection KES+FEN pressure heat0 | 0 38 38 58 78 78 78 78 78 | 3.7 / 9.7
+m02-wellness-inspection HAL+KES pressure heat0 | 0 28 28 50 61 61 61 61 61 | 3.8 / 9.8
+m03-warehouse-3 HAL+KES persuasion heat3 | 0 73 81 81 88 88 92 100 100 | 3.3 / 8.6
+m03-warehouse-3 KES+FEN pressure heat3 | 0 69 69 94 97 97 97 99 99 | 4.3 / 10.2
+m04-lost-property HAL+FEN persuasion heat6 | 0 57 68 71 71 75 93 97 97 | 2.9 / 7.8
+m04-lost-property KES+FEN pressure heat6 | 0 28 28 90 80 77 77 96 100 | 3.2 / 7.4
+m05-exit-interview HAL+FEN persuasion heat4 | 0 54 71 77 78 78 78 78 78 | 3.8 / 9.8
+m05-exit-interview KES+FEN pressure heat4 | 0 54 54 61 66 68 68 68 68 | 3.9 / 9.9

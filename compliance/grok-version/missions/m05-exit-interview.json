@@ -1,0 +1,965 @@
+{
+ "schema": 2,
+ "status": "PROPOSAL (Board-game-designer, mission-redesign-01, 6 Dec 2026)",
+ "id": "m05-exit-interview",
+ "mapNodes": "assets/map/map-mission-m05-nodes.json",
+ "name": "Exit Interview",
+ "classification": "Internal – Policy Alignment Section",
+ "district": "civic",
+ "campaign": {
+  "order": 5,
+  "deskOrder": true,
+  "chapterEnd": true,
+  "reads": [
+   "m04.dossierRead",
+   "m04.photographLenz",
+   "consequences",
+   "refusalOverrideUsed",
+   "m01.box",
+   "m02.box",
+   "m03.box",
+   "m04.box"
+  ],
+  "eve": {
+   "staffOffice": "favourOutstanding"
+  }
+ },
+ "turnLimit": 6,
+ "clock": {
+  "start": "18:00",
+  "minutesPerTurn": 15
+ },
+ "economy": {
+  "source": "economy-audit-01 §2 (proposal)",
+  "wagesFrom": "tuning.wages (unchanged)",
+  "minBudget": 5,
+  "suggested": "max(0, min(12, wallet - wages, 6 + loadout PC))",
+  "loan": {
+   "pc": 2,
+   "heat": 2,
+   "heatLabel": "Interest",
+   "offeredWhen": "wallet - wages < minBudget",
+   "perDeploy": 1
+  },
+  "directedFallback": {
+   "offeredWhen": "no legal squad deploys normally even with the loan",
+   "wages": 0,
+   "budget": 5,
+   "heat": 2,
+   "fee": 0,
+   "routePayout": "halved, round down",
+   "unspentReturned": false
+  },
+  "fee": {
+   "success": 6,
+   "partial": 2,
+   "failure": 0
+  },
+  "routePayout": "tuning.routePayout (unchanged: persuasion +4; documentation +3, -1 Heat; pressure +5, +2 Heat)",
+  "failureHeat": 1
+ },
+ "squad": {
+  "size": 2,
+  "pool": "roster",
+  "required": [],
+  "detentionOrdered": false,
+  "sanitation": true,
+  "refusalOverride": {
+   "pc": 2,
+   "oncePerCampaign": true
+  },
+  "personal": {
+   "oldDebts": {
+    "operative": "KES",
+    "against": "ivo",
+    "rung": "moderate"
+   }
+  },
+  "friendNote": "Ivo is Halloway's Carbon Copy friend (Jeff, 6 Dec 2026). Detention is not ordered, so Halloway deploys. Carbon Copy chains on the shared Ministry and Ash Row tags in the function room. The payoff is text only (NWB hooks C1–C4): conditions deployed:HAL and rosterIncludes:HAL. No new refusal or Heat sting.",
+  "startLocation": "function_room",
+  "startCells": [
+   [
+    0,
+    4
+   ],
+   [
+    0,
+    5
+   ]
+  ]
+ },
+ "publicOrder": {
+  "fromUnrest": true
+ },
+ "flags": {
+  "affidavit": false,
+  "reclassified": false,
+  "coatSearched": false,
+  "lenzCalled": false
+ },
+ "locations": [
+  {
+   "id": "function_room",
+   "name": "Function room",
+   "purpose": "Persuasion: Ivo and Dorota. Lenz watches. The speech starts on turn 3.",
+   "board": {
+    "cols": 9,
+    "rows": 6,
+    "walls": "perimeter",
+    "tileset": "function_room",
+    "image": "assets/maps/{mission}/function_room.jpg",
+    "note": "Banner on the north wall, cake table centre, top table east. Door west to the bar, fire door south to the alley.",
+    "blocked": [
+     [
+      1,
+      0
+     ],
+     [
+      6,
+      0
+     ],
+     [
+      8,
+      1
+     ],
+     [
+      8,
+      2
+     ],
+     [
+      8,
+      3
+     ]
+    ]
+   },
+   "alert": {
+    "start": 1
+   },
+   "fog": "visible",
+   "targets": [
+    {
+     "id": "ivo",
+     "name": "Ivo Marek",
+     "kind": "organiser",
+     "compliance": {
+      "start": 25
+     },
+     "resolve": "H",
+     "resolveKnown": false,
+     "tags": [
+      "Ministry",
+      "Ash Row"
+     ],
+     "cell": [
+      7,
+      2
+     ],
+     "quietAt": 60,
+     "carbonCopyFriendOf": "HAL",
+     "recurring": true,
+     "lineHooks": {
+      "conditions": [
+       "deployed:HAL",
+       "rosterIncludes:HAL"
+      ],
+      "note": "Display only. Full lines are in narrative/missions-redesign-01.md §9a (C1–C4)."
+     },
+     "schedule": [
+      {
+       "turn": 6,
+       "location": "back_alley",
+       "cell": [
+        4,
+        2
+       ],
+       "log": "Ivo collects his coat. The taxi is outside."
+      },
+      {
+       "turn": 6,
+       "leave": true,
+       "atEndOfTurn": true,
+       "log": "The taxi leaves."
+      }
+     ]
+    },
+    {
+     "id": "dorota",
+     "name": "Dorota Marek",
+     "kind": "clerk",
+     "compliance": {
+      "start": 50
+     },
+     "resolve": "L",
+     "resolveKnown": false,
+     "tags": [
+      "Ministry",
+      "Ash Row"
+     ],
+     "cell": [
+      7,
+      3
+     ]
+    },
+    {
+     "id": "lenz",
+     "name": "Deputy Secretary Lenz",
+     "kind": "clerk",
+     "compliance": {
+      "start": 60
+     },
+     "resolve": "M",
+     "resolveKnown": false,
+     "tags": [
+      "Party"
+     ],
+     "cell": [
+      5,
+      1
+     ],
+     "influence": 2,
+     "quietAt": 70,
+     "behaviour": {
+      "watch": {
+       "radius": 3
+      }
+     },
+     "startFrom": {
+      "m04.photographLenz": {
+       "true": {
+        "leverage": "photograph",
+        "note": "dev-only: the m04 photograph is Leverage on Lenz even if Fennick is not here."
+       }
+      }
+     },
+     "schedule": [
+      {
+       "turn": 4,
+       "location": "bar_cloakroom",
+       "cell": [
+        5,
+        1
+       ],
+       "unless": {
+        "targetQuiet": "lenz"
+       },
+       "log": "Lenz goes to telephone."
+      }
+     ]
+    },
+    {
+     "id": "guests",
+     "name": "Ministry guests",
+     "kind": "group",
+     "compliance": {
+      "start": 40
+     },
+     "resolve": "L",
+     "resolveKnown": false,
+     "tags": [
+      "Ministry",
+      "Gossip"
+     ],
+     "cell": [
+      3,
+      3
+     ]
+    }
+   ],
+   "props": [
+    {
+     "id": "cake",
+     "prop": "cake_table",
+     "name": "The cake",
+     "cell": [
+      4,
+      2
+     ],
+     "use": "Food prop: Administer Restorative Tonic is possible here (it is the only food prop).",
+     "interact": "food"
+    },
+    {
+     "id": "banner",
+     "prop": "banner",
+     "name": "'37 Years of Faithful Filing'",
+     "cell": [
+      4,
+      0
+     ],
+     "use": "Scenery with a job: the turn-3 speech is given under it; Read gives the list of thanked names (the twist, one turn early).",
+     "interact": "notice",
+     "setsFlag": "namesSeen"
+    }
+   ],
+   "items": [],
+   "exits": [
+    {
+     "id": "fr_to_bar",
+     "cell": [
+      0,
+      4
+     ],
+     "to": "bar_cloakroom",
+     "toCell": [
+      6,
+      3
+     ],
+     "turns": 1
+    },
+    {
+     "id": "fr_to_alley",
+     "cell": [
+      4,
+      5
+     ],
+     "to": "back_alley",
+     "toCell": [
+      2,
+      0
+     ],
+     "turns": 1,
+     "note": "Fire door. Unseen from the function room unless Lenz is within 3."
+    },
+    {
+     "id": "fr_to_ashrow",
+     "cell": [
+      0,
+      5
+     ],
+     "to": "ash_row_archive",
+     "toCell": [
+      0,
+      4
+     ],
+     "turns": 2,
+     "note": "Across the square to Ash Row. Two turns: leave on turn t, arrive at the start of turn t+2."
+    }
+   ]
+  },
+  {
+   "id": "bar_cloakroom",
+   "name": "Bar and cloakroom",
+   "purpose": "Information (the bartender), Ivo's coat (his copy), and the club telephone Lenz wants.",
+   "board": {
+    "cols": 7,
+    "rows": 5,
+    "walls": "perimeter",
+    "tileset": "bar_cloakroom",
+    "image": "assets/maps/{mission}/bar_cloakroom.jpg",
+    "note": "Bar counter along row 1; cloakroom rail SE; telephone on the west wall.",
+    "blocked": [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      3,
+      1
+     ],
+     [
+      4,
+      1
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      5,
+      0
+     ],
+     [
+      4,
+      4
+     ]
+    ]
+   },
+   "alert": {
+    "start": 0
+   },
+   "fog": "visible",
+   "targets": [
+    {
+     "id": "bartender",
+     "name": "Bartender Oskar",
+     "kind": "clerk",
+     "compliance": {
+      "start": 40
+     },
+     "resolve": "L",
+     "resolveKnown": false,
+     "tags": [
+      "Gossip",
+      "Informant"
+     ],
+     "cell": [
+      3,
+      0
+     ],
+     "fullName": "Oskar Fehr",
+     "talkReveals": {
+      "atLeast": 50,
+      "onFile": [
+       "ivo",
+       "dorota",
+       "lenz",
+       "guests"
+      ],
+      "log": "He repeats everything twice."
+     }
+    }
+   ],
+   "props": [
+    {
+     "id": "coat_rail",
+     "prop": "coat_rack",
+     "name": "Ivo's coat",
+     "cell": [
+      6,
+      4
+     ],
+     "use": "Search (covert): Ivo's copy. If it is taken, a lost mission becomes a partial: he leaves with nothing.",
+     "interact": "storage",
+     "setsFlag": "coatSearched"
+    },
+    {
+     "id": "club_phone",
+     "prop": "desktop_phone",
+     "name": "Club telephone",
+     "cell": [
+      0,
+      2
+     ],
+     "use": "Lenz's turn-4 call is made here. An operative standing on it blocks the call; Radio Report from here reveals the Ash Row archive.",
+     "interact": "phone"
+    }
+   ],
+   "items": [
+    {
+     "id": "ivo_copy",
+     "name": "Carbon copies, Ash Row",
+     "in": "coat_rail",
+     "use": "Ivo's proof. Taken: he leaves with nothing (failure becomes partial). Kept by him: the ending text says a copy reached the Committee Annex."
+    }
+   ],
+   "exits": [
+    {
+     "id": "bc_to_fr",
+     "cell": [
+      6,
+      3
+     ],
+     "to": "function_room",
+     "toCell": [
+      0,
+      4
+     ],
+     "turns": 1
+    },
+    {
+     "id": "bc_to_alley",
+     "cell": [
+      6,
+      0
+     ],
+     "to": "back_alley",
+     "toCell": [
+      0,
+      1
+     ],
+     "turns": 1
+    }
+   ]
+  },
+  {
+   "id": "back_alley",
+   "name": "Back alley",
+   "purpose": "Pressure, quietly. The taxi waits here from turn 6.",
+   "board": {
+    "cols": 6,
+    "rows": 4,
+    "walls": "perimeter",
+    "tileset": "back_alley",
+    "image": "assets/maps/{mission}/back_alley.jpg",
+    "note": "Bins, a lamp, the club's back step. No guard; Alert here does not reach the function room.",
+    "blocked": [
+     [
+      1,
+      0
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      0,
+      3
+     ]
+    ]
+   },
+   "alert": {
+    "start": 0
+   },
+   "fog": "visible",
+   "targets": [],
+   "props": [
+    {
+     "id": "lamp",
+     "prop": "street_lamp",
+     "name": "Lamp",
+     "cell": [
+      3,
+      0
+     ],
+     "use": "The only light. Operatives more than 2 squares from it cannot be seen from the fire door."
+    },
+    {
+     "id": "taxi",
+     "prop": "taxi",
+     "name": "Taxi",
+     "cell": [
+      5,
+      2
+     ],
+     "use": "Arrives turn 6. Ivo reaching it ends the mission (failure, or partial if his copy was taken). The cell is impassable while the taxi is present.",
+     "appearsTurn": 6,
+     "blocksMove": true
+    }
+   ],
+   "items": [],
+   "exits": [
+    {
+     "id": "al_to_fr",
+     "cell": [
+      2,
+      0
+     ],
+     "to": "function_room",
+     "toCell": [
+      4,
+      5
+     ],
+     "turns": 1
+    },
+    {
+     "id": "al_to_bar",
+     "cell": [
+      0,
+      1
+     ],
+     "to": "bar_cloakroom",
+     "toCell": [
+      6,
+      0
+     ],
+     "turns": 1
+    }
+   ]
+  },
+  {
+   "id": "ash_row_archive",
+   "name": "Records Office, Ash Row – the Archive",
+   "purpose": "Documentation: Register 9-C. Ivo's empty desk. Two turns from the club. A location of m05 in its own right, not an earlier assignment.",
+   "board": {
+    "cols": 7,
+    "rows": 5,
+    "walls": "perimeter",
+    "tileset": "ash_row_archive",
+    "image": "assets/maps/m05/ash_row_office.jpg",
+    "note": "Cabinets north, Ivo's cleared desk centre, duty clerk at the door. Board art is assets/maps/m05/ash_row_archive.jpg.",
+    "blocked": []
+   },
+   "alert": {
+    "start": 0
+   },
+   "fog": "visible",
+   "targets": [
+    {
+     "id": "duty_clerk",
+     "name": "Duty Clerk",
+     "kind": "clerk",
+     "compliance": {
+      "start": 50
+     },
+     "resolve": "L",
+     "resolveKnown": false,
+     "tags": [
+      "Civic"
+     ],
+     "cell": [
+      1,
+      3
+     ],
+     "quietAt": 60
+    }
+   ],
+   "props": [
+    {
+     "id": "reg_cab",
+     "prop": "filing_cabinet",
+     "name": "Register 9-C cabinet",
+     "cell": [
+      3,
+      0
+     ],
+     "use": "Search: Register 9-C. From an adjacent cell.",
+     "blocksMove": true
+    },
+    {
+     "id": "ivo_desk",
+     "prop": "desk_office",
+     "name": "Ivo's desk",
+     "cell": [
+      3,
+      2
+     ],
+     "use": "Amend the Register here: 'transfer reclassified: deceased, administrative error'. Read the nameplate: Ivo's Resolve on file. Stand adjacent; the desk cell is impassable.",
+     "reveals": [
+      "ivo"
+     ],
+     "blocksMove": true
+    }
+   ],
+   "items": [
+    {
+     "id": "register",
+     "name": "Register 9-C",
+     "in": "reg_cab",
+     "use": "The Documentation route."
+    }
+   ],
+   "exits": [
+    {
+     "id": "ar_to_fr",
+     "cell": [
+      0,
+      4
+     ],
+     "to": "function_room",
+     "toCell": [
+      0,
+      5
+     ],
+     "turns": 2
+    }
+   ]
+  }
+ ],
+ "mapView": {
+  "image": "assets/map/map-mission-m05-civic-centre-920.png",
+  "nodes": {
+   "function_room": [
+    0.6,
+    0.45
+   ],
+   "bar_cloakroom": [
+    0.4,
+    0.45
+   ],
+   "back_alley": [
+    0.6,
+    0.8
+   ],
+   "ash_row_archive": [
+    0.1,
+    0.15
+   ]
+  }
+ },
+ "locationDeck": {
+  "drawAt": "opposition",
+  "effectNextTurn": true,
+  "seededBy": "campaign.consequences",
+  "cards": [
+   {
+    "id": "toast",
+    "tier": "minor",
+    "effect": {
+     "moveGroup": "guests",
+     "to": "function_room"
+    }
+   },
+   {
+    "id": "blank1",
+    "tier": "blank",
+    "text": "A clock is corrected to agree with the others."
+   },
+   {
+    "id": "blank2",
+    "tier": "blank",
+    "text": "A telephone rings in another office."
+   },
+   {
+    "id": "unanswered",
+    "seededIf": "consequence:ward",
+    "effect": {
+     "alert": 1,
+     "location": "function_room"
+    }
+   },
+   {
+    "id": "press",
+    "seededIf": "consequence:press",
+    "effect": {
+     "compliance": [
+      {
+       "target": "lenz",
+       "delta": -10
+      }
+     ]
+    }
+   },
+   {
+    "id": "petition",
+    "seededIf": "consequence:petition",
+    "effect": {
+     "alert": 1,
+     "location": "function_room"
+    }
+   }
+  ]
+ },
+ "options": {
+  "available": [
+   "t_present",
+   "t_stipend",
+   "t_cite",
+   "t_reassure",
+   "x_affidavit",
+   "p_counter",
+   "p_amend",
+   "e_presence",
+   "e_cite",
+   "e_custody",
+   "e_sanitation",
+   "s_observe",
+   "s_copy",
+   "s_pick",
+   "s_radio",
+   "x_search",
+   "x_read",
+   "x_observe",
+   "x_talk",
+   "x_assist",
+   "carbon_copy",
+   "back_channels",
+   "as_minuted"
+  ],
+  "overrides": {
+   "p_amend": {
+    "requires": {
+     "carrying": "register",
+     "adjacentProp": "ivo_desk"
+    },
+    "ok": {
+     "setFlag": "reclassified",
+     "text": "Register 9-C records the transfer as deceased, administrative error."
+    }
+   },
+   "e_custody": {
+    "target": "ivo"
+   },
+   "e_sanitation": {
+    "target": "ivo",
+    "consequence": "disappeared"
+   }
+  }
+ },
+ "script": [
+  {
+   "id": "toast",
+   "turn": 1,
+   "location": "function_room",
+   "log": "The toast."
+  },
+  {
+   "id": "speech",
+   "turn": 3,
+   "location": "function_room",
+   "unless": {
+    "anyOf": [
+     {
+      "targetRemoved": "ivo"
+     },
+     {
+      "targetQuiet": "ivo"
+     }
+    ]
+   },
+   "repeatEachTurn": true,
+   "alert": {
+    "location": "function_room",
+    "delta": 1
+   },
+   "setFlag": "speechStarted",
+   "log": "Ivo thanks people by name. The names are operative codes. 'I filed every one of them. None of you signed. It was all the same hand.'"
+  },
+  {
+   "id": "lenz_call",
+   "turn": 5,
+   "when": {
+    "targetAt": [
+     "lenz",
+     "bar_cloakroom"
+    ]
+   },
+   "unless": {
+    "anyOf": [
+     {
+      "targetQuiet": "lenz"
+     },
+     {
+      "operativeOnProp": "club_phone"
+     }
+    ]
+   },
+   "setFlag": "lenzCalled",
+   "heat": 1,
+   "bucket": "paperTrail",
+   "log": "Lenz reports officer initiative."
+  },
+  {
+   "id": "taxi",
+   "turn": 6,
+   "location": "back_alley",
+   "showProp": "taxi",
+   "log": "A taxi is at the door."
+  }
+ ],
+ "win": [
+  {
+   "type": "anyOf",
+   "of": [
+    {
+     "route": "persuasion",
+     "type": "flag",
+     "flag": "affidavit",
+     "text": "Ivo signs a voluntary memory-relinquishment affidavit."
+    },
+    {
+     "route": "documentation",
+     "type": "flag",
+     "flag": "reclassified",
+     "text": "Register 9-C records the transfer as deceased, administrative error."
+    },
+    {
+     "route": "pressure",
+     "type": "allOf",
+     "of": [
+      {
+       "type": "targetRemoved",
+       "target": "ivo"
+      },
+      {
+       "type": "anyOf",
+       "of": [
+        {
+         "type": "flag",
+         "flag": "option.e_custody"
+        },
+        {
+         "type": "flag",
+         "flag": "option.e_sanitation"
+        }
+       ]
+      }
+     ],
+     "text": "Ivo did not reach the taxi."
+    }
+   ]
+  }
+ ],
+ "partial": [
+  {
+   "type": "allOf",
+   "of": [
+    {
+     "type": "targetLeft",
+     "target": "ivo"
+    },
+    {
+     "type": "flag",
+     "flag": "coatSearched"
+    }
+   ],
+   "text": "Ivo left. His copies did not."
+  }
+ ],
+ "lose": [
+  {
+   "type": "targetLeft",
+   "target": "ivo",
+   "text": "Ivo leaves with his stories."
+  },
+  {
+   "type": "turnsExhausted"
+  },
+  {
+   "type": "pcAtMost",
+   "value": 0,
+   "cause": "penalty",
+   "text": "The Regional Security Office has assumed responsibility for the file."
+  },
+  {
+   "type": "publicOrderAtMost",
+   "value": 0,
+   "text": "The Regional Security Office has assumed responsibility for the file."
+  }
+ ],
+ "carry": {
+  "writes": [
+   {
+    "flag": "m05.route",
+    "value": "route"
+   },
+   {
+    "flag": "m05.box",
+    "value": "operativeWhoCompleted",
+    "codeFrom": "roster.code"
+   },
+   {
+    "when": {
+     "outcome": "failure"
+    },
+    "flag": "m05.copyToAnnex",
+    "heat": 2,
+    "bucket": "exposure"
+   },
+   {
+    "when": {
+     "sanitationUsed": true
+    },
+    "consequence": "disappeared"
+   },
+   {
+    "chapterEnd": "tally"
+   }
+  ],
+  "defaults": {
+   "route": {
+    "onSuccess": "the winning route id (persuasion, documentation, or pressure)",
+    "onPartialOrFailure": "none"
+   },
+   "box": {
+    "onSuccess": "display code of the operative who completed the route (roster.code, e.g. HAL, SAR, TAM, WEL, KES, FEN, SOL)",
+    "onPartialOrFailure": "none"
+   }
+  }
+ },
+ "results": {
+  "success": {},
+  "chapterLine": "The Committee has reviewed the quarter. It finds that officers acted on their own initiative throughout. The Directorate commends that initiative."
+ },
+ "timers": [
+  {
+   "id": "taxi",
+   "label": "Taxi",
+   "from": 1,
+   "to": 6,
+   "note": "At the door on the last of these turns."
+  }
+ ]
+}
