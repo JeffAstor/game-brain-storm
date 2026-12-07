@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "id": "m02-wellness-inspection",
+  "name": "The Annual Wellness Inspection",
+  "classification": "Internal – Policy Alignment Section",
+  "difficulty": "Field",
+  "description": "Mill No. 4 has recorded too much wellness. The union is the suspected cause. Tenement Row.",
+  "turnLimit": 6,
+  "detentionOrdered": false,
+  "sanitation": false,
+  "loadout": { "extraSlots": 2 },
+  "briefing": {
+    "location": "State Textile Mill No. 4 canteen, Tenement Row",
+    "objective": "Win the canteen vote, file the cook's hygiene report, or stop Petra Lind before her speech.",
+    "text": [
+      "The Directorate of Harmonious Outcomes has noticed too much wellness in the canteen at Mill No. 4. Petra Lind will speak on turn 4 unless she is detained or hospitalised. The cook can sign a hygiene report. The soup is not a recommended method.",
+      "Choose two of Dorian Halloway, Matthias Kessler and Livia Fennick. Each brings two role cards, a signature, and two cards from the collection. Wages are paid before the mission budget."
+    ],
+    "routes": [
+      {
+        "route": "persuasion",
+        "name": "Persuasion",
+        "roles": ["talker"],
+        "helpers": ["scout", "enforcer"],
+        "text": "Win the canteen: Petra and both workers at 50% compliance or better.",
+        "steps": [{ "label": "Canteen vote", "check": { "type": "allOf", "of": [
+          { "type": "targetCompliance", "target": "petra", "atLeast": 50 },
+          { "type": "targetCompliance", "target": "w1", "atLeast": 50 },
+          { "type": "targetCompliance", "target": "w2", "atLeast": 50 }
+        ] } }]
+      },
+      {
+        "route": "documentation",
+        "name": "Documentation",
+        "roles": ["paper"],
+        "helpers": ["talker", "scout", "enforcer"],
+        "text": "The cook signs the hygiene-violation report. She cannot sign if she is Hurt.",
+        "steps": [{ "label": "Hygiene report signed", "check": { "type": "flag", "flag": "hygieneFiled" } }]
+      },
+      {
+        "route": "pressure",
+        "name": "Pressure",
+        "roles": ["enforcer"],
+        "helpers": ["talker", "scout"],
+        "text": "Detain Petra before the speech, or see her hospitalised. Detain costs Alert.",
+        "steps": [{ "label": "Petra stopped", "check": { "type": "anyOf", "of": [
+          { "type": "targetRemoved", "target": "petra" },
+          { "type": "flag", "flag": "petraHospital" }
+        ] } }]
+      }
+    ],
+    "notes": [
+      "Turn 2 the lunch bell. Turn 4 the speech, unless Petra is stopped. Turn 6 the shift ends.",
+      "For the Desk. T. Hask."
+    ]
+  },
+  "clock": { "day": 4, "start": "11:40", "minutesPerPhase": 10 },
+  "district": { "name": "Tenement Row", "unrest": 3, "control": "Neutral" },
+  "alert": { "start": 0, "onFailure": true },
+  "heat": 0,
+  "scales": {
+    "pc": { "label": "PC", "name": "Political Capital", "start": 12, "min": 0, "max": 20 },
+    "publicOrder": {
+      "label": "Public Order", "start": 4, "fromUnrest": true, "collapseLevel": 0,
+      "levels": [
+        { "level": 5, "name": "Secure" }, { "level": 4, "name": "Stable" }, { "level": 3, "name": "Tense" },
+        { "level": 2, "name": "Disturbed" }, { "level": 1, "name": "Critical" }, { "level": 0, "name": "Collapse" }
+      ],
+      "disturbance": { "level": 2, "pcCost": 3 }
+    },
+    "compliance": { "label": "Compliance", "max": 100, "goalLine": 50 }
+  },
+  "rules": {
+    "movementPoints": 4,
+    "allowOffRole": true,
+    "resolutionOrder": ["talker", "paper", "enforcer", "scout"],
+    "successChance": { "veryLow": 0.95, "low": 0.85, "moderate": 0.65, "high": 0.45, "veryHigh": 0.25 },
+    "resources": { "lockpicks": 1 }
+  },
+  "map": {
+    "size": { "cols": 10, "rows": 8 },
+    "legend": {
+      "#": { "name": "Wall", "style": "building", "cost": null, "blocksSight": true },
+      "k": { "name": "Kitchen", "style": "records", "cost": 1, "blocksSight": false },
+      ".": { "name": "Canteen", "style": "lobby", "cost": 1, "blocksSight": false },
+      "C": { "name": "Serving counter", "style": "counter", "cost": null, "blocksSight": true },
+      "s": { "name": "Loading door", "style": "stair", "cost": 1, "blocksSight": false },
+      "b": { "name": "Foreman's booth", "style": "office", "cost": 2, "blocksSight": false }
+    },
+    "layout": [
+      "##########",
+      "#kkk......",
+      "#kkk......",
+      "..CCCCC...",
+      "..........",
+      "..........",
+      ".......bb.",
+      "s........."
+    ],
+    "tiles": [
+      { "image": "assets/tiles/tile_kitchen_floor.png", "c": 1, "r": 1, "w": 1, "h": 1, "px": [128, 128] },
+      { "image": "assets/tiles/tile_serving_counter_5x1.png", "c": 2, "r": 3, "w": 5, "h": 1, "px": [640, 138] },
+      { "image": "assets/tiles/tile_locker_1.png", "c": 8, "r": 1, "w": 1, "h": 1, "px": [128, 161] },
+      { "image": "assets/tiles/tile_locker_2.png", "c": 9, "r": 1, "w": 1, "h": 1, "px": [128, 161] },
+      { "image": "assets/tiles/tile_canteen_table_3x2.png", "c": 3, "r": 4, "w": 3, "h": 2, "px": [384, 256] },
+      { "image": "assets/tiles/tile_foreman_booth_2x2.png", "c": 7, "r": 6, "w": 2, "h": 2, "px": [256, 256] },
+      { "image": "assets/tiles/tile_loading_door_3x1.png", "c": 0, "r": 7, "w": 3, "h": 1, "px": [384, 128] },
+      { "image": "assets/props/cauldron.png", "c": 2, "r": 1, "w": 1, "h": 1, "px": [192, 192] }
+    ],
+    "landmarks": [
+      { "name": "Kitchen", "at": [2, 1.2] },
+      { "name": "Canteen", "at": [4.5, 4.5] },
+      { "name": "Booth", "at": [7.5, 6.2] }
+    ]
+  },
+  "flags": { "hygieneFiled": false, "petraHospital": false, "homeVisit": false },
+  "script": [
+    { "id": "bell", "turn": 2, "log": "The lunch bell. The canteen fills.",
+      "moves": [
+        { "target": "petra", "cell": [4, 4] },
+        { "target": "cook", "cell": [2, 2] },
+        { "target": "w1", "cell": [3, 5] },
+        { "target": "w2", "cell": [6, 5] },
+        { "target": "foreman", "cell": [8, 5] }
+      ]
+    },
+    { "id": "speech", "turn": 4, "unlessRemoved": "petra", "hit": ["w1", "w2", "cook"], "delta": -15, "hitLog": "Petra's speech lowers the canteen.", "log": "The speech is due." },
+    { "id": "shift", "turn": 6, "log": "Shift change. The canteen empties." }
+  ],
+  "squad": {
+    "size": 2,
+    "required": [],
+    "startCells": [[0, 7], [1, 7]],
+    "pool": [
+      { "id": "HAL", "label": "Liaison", "role": "talker", "hired": "halloway", "trait": "smooth", "color": "#7d9a3c", "mp": 4, "vision": 4 },
+      { "id": "KES", "label": "Visiting Officer", "role": "enforcer", "hired": "kessler", "trait": "longStanding", "color": "#c4584f", "mp": 4, "vision": 4 },
+      { "id": "FEN", "label": "Photographer", "role": "scout", "hired": "fennick", "trait": "sensibleShoes", "color": "#3f7cc0", "mp": 4, "vision": 5 }
+    ]
+  },
+  "roles": {
+    "talker": { "label": "Talker", "title": "Liaison Officer", "portrait": "assets/tokens/op-halloway.png", "zoom": 1, "figure": "assets/tokens/op-halloway.png", "description": "Dorian Halloway. Smooth: the first failed Talker card does not raise Alert. Signature: Carbon Copy." },
+    "enforcer": { "label": "Enforcer", "title": "Senior Visiting Officer", "portrait": "assets/tokens/op-kessler.png", "zoom": 1, "figure": "assets/tokens/op-kessler.png", "description": "Matthias Kessler. Long Standing: Visible Presence reaches two squares. Signature: Home Visit." },
+    "scout": { "label": "Scout", "title": "Records Photographer", "portrait": "assets/tokens/op-fennick.png", "zoom": 1, "figure": "assets/tokens/op-fennick.png", "description": "Livia Fennick. Sensible Shoes: +1 world MP. Signature: Back Channels." },
+    "paper": { "label": "Paper", "title": "Clerk", "portrait": "assets/tokens/op-paper.png", "zoom": 1, "figure": "assets/figures/paper.jpg", "description": "Irena Solt is the Paper hire. She is not on this inspection." }
+  },
+  "targets": [
+    { "id": "petra", "kind": "organiser", "name": "Petra Lind", "tag": "PET", "fileNo": "M02-N01", "portrait": "assets/tokens/npc-petra.png", "filePortrait": "assets/portraits/npc-petra-portrait.png", "cell": [4, 5], "known": true, "compliance": { "start": 15 }, "resolve": "H", "tags": ["Union"], "influence": 3, "behaviour": { "undermine": { "target": "w1", "comp": -4 } } },
+    { "id": "cook", "kind": "clerk", "name": "The Cook", "tag": "COK", "fileNo": "M02-N02", "portrait": "assets/tokens/npc-cook.png", "filePortrait": "assets/portraits/npc-cook-portrait.png", "cell": [2, 1], "known": true, "compliance": { "start": 50 }, "resolve": "L", "tags": ["Kitchen", "Gossip"] },
+    { "id": "foreman", "kind": "clerk", "name": "The Foreman", "tag": "FOR", "fileNo": "M02-N03", "portrait": "assets/tokens/npc-foreman.png", "filePortrait": "assets/portraits/npc-foreman-portrait.png", "cell": [8, 6], "known": true, "compliance": { "start": 45 }, "resolve": "M", "tags": ["Management"] },
+    { "id": "w1", "kind": "group", "name": "Worker", "tag": "WRK", "fileNo": "M02-N04", "cell": [3, 4], "known": true, "compliance": { "start": 30 }, "resolve": "L", "tags": ["Union"] },
+    { "id": "w2", "kind": "group", "name": "Second worker", "tag": "WR2", "fileNo": "M02-N05", "cell": [6, 4], "known": true, "compliance": { "start": 30 }, "resolve": "M", "tags": ["Union"] },
+    { "id": "guard", "kind": "guard", "name": "Site guard", "tag": "GRD", "portrait": "assets/tokens/npc-guard.png", "cell": [8, 4], "known": true, "compliance": { "start": 60 }, "resolve": "M", "tags": ["Security"], "behaviour": { "watch": { "radius": 3 }, "patrol": [[8, 4], [8, 5], [5, 5], [8, 5]] } }
+  ],
+  "props": [
+    { "id": "side", "prop": "door_closed", "name": "Mill side door", "cell": [9, 5], "state": "locked" }
+  ],
+  "items": [],
+  "options": {
+    "available": [
+      "t_present", "t_stipend", "t_cite", "t_reassure", "t_voluntary",
+      "p_counter", "p_dup", "p_amend", "p_hygiene",
+      "e_presence", "e_cite", "e_force", "e_custody", "e_poison", "e_sanitation",
+      "s_observe", "s_copy", "s_pick", "s_radio",
+      "x_observe", "x_talk", "x_assist",
+      "carbon_copy", "home_visit", "back_channels"
+    ]
+  },
+  "fog": { "enabled": true, "initiallyExplored": "visible" },
+  "win": [{
+    "type": "anyOf",
+    "text": "The wellness inspection is closed.",
+    "of": [
+      { "type": "allOf", "route": "persuasion", "name": "Persuasion", "text": "The canteen vote is won.", "of": [
+        { "type": "targetCompliance", "target": "petra", "atLeast": 50 },
+        { "type": "targetCompliance", "target": "w1", "atLeast": 50 },
+        { "type": "targetCompliance", "target": "w2", "atLeast": 50 }
+      ] },
+      { "type": "flag", "flag": "hygieneFiled", "route": "documentation", "name": "Documentation", "text": "The cook has signed the hygiene report." },
+      { "type": "targetRemoved", "target": "petra", "route": "pressure", "name": "Pressure", "text": "Petra Lind is out of the canteen." }
+    ]
+  }],
+  "lose": [
+    { "type": "turnsExhausted", "text": "The shift ended. Petra's speech stands." },
+    { "type": "pcAtMost", "value": 0, "text": "Political Capital exhausted." },
+    { "type": "publicOrderAtMost", "value": 0, "text": "Public Order collapsed. The Regional Security Office has assumed responsibility for the file." }
+  ],
+  "results": {
+    "win": { "title": "Inspection closed", "text": "Mill No. 4's wellness figures have been brought into line." },
+    "lose": { "title": "Inspection open", "text": "The canteen kept its own account of the afternoon." }
+  }
+}

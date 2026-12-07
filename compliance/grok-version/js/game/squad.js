@@ -39,7 +39,7 @@ export function toggle(m, sel, id) {
   return canToggle(m, sel, id).ok ? [...sel, id] : sel;
 }
 
-/** Overall state of a selection, for enabling "Confirm Squad". */
+/** Overall state of a selection, for enabling "Confirm squad". */
 export function squadStatus(m, sel) {
   const size = m.squad.size, miss = missingRequired(m, sel);
   const known = sel.every(id => m.squad.pool.some(p => p.id === id)), unique = new Set(sel).size === sel.length;

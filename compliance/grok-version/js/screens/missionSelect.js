@@ -12,11 +12,11 @@ export function mount(root, ctx) {
     </button>`).join('');
   root.innerHTML = `
   <div class="screen">
-    <div class="page-bar"><div class="logo">${LOGO_SVG(28)}<div><b>COMPLIANCE</b></div></div><span class="crumb">Mission select</span></div>
+    <div class="page-bar"><div class="logo">${LOGO_SVG(28)}<div><b>COMPLIANCE</b></div></div><span class="crumb">Assignments</span></div>
     <div class="page">
       <h2>Select assignment</h2>
-      <p class="lede">Missions are read from <code>missions/index.json</code>. Add a JSON file and list it there to add one.</p>
-      <div class="mission-grid">${cards || '<p class="lede">No missions found.</p>'}</div>
+      <p class="lede">Open an assignment from the current file.</p>
+      <div class="mission-grid">${cards || '<p class="lede">No assignments on file.</p>'}</div>
       <div class="actions"><button class="btn-plain" id="btnBack" type="button">Back</button></div>
     </div>
   </div>`;
