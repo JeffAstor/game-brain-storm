@@ -331,6 +331,10 @@
       "Union"
      ],
      "influence": 3,
+     "cell": [
+      4,
+      3
+     ],
      "schedule": [
       {
        "turn": 2,
@@ -760,6 +764,14 @@
    "back_channels"
   ],
   "overrides": {
+   "p_hygiene": {
+    "requires": {
+     "target": "rusk"
+    }
+   },
+   "e_custody": {
+    "recharge": 1
+   },
    "e_poison": {
     "requires": {
      "adjacentPropInteract": "food",

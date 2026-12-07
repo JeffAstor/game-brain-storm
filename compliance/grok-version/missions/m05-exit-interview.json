@@ -733,7 +733,6 @@
    "e_presence",
    "e_cite",
    "e_custody",
-   "e_poison",
    "e_sanitation",
    "s_observe",
    "s_copy",
@@ -755,7 +754,8 @@
      "adjacentProp": "ivo_desk"
     },
     "ok": {
-     "setFlag": "reclassified"
+     "setFlag": "reclassified",
+     "text": "Register 9-C records the transfer as deceased, administrative error."
     }
    },
    "e_custody": {
@@ -846,8 +846,26 @@
     },
     {
      "route": "pressure",
-     "type": "targetRemoved",
-     "target": "ivo",
+     "type": "allOf",
+     "of": [
+      {
+       "type": "targetRemoved",
+       "target": "ivo"
+      },
+      {
+       "type": "anyOf",
+       "of": [
+        {
+         "type": "flag",
+         "flag": "option.e_custody"
+        },
+        {
+         "type": "flag",
+         "flag": "option.e_sanitation"
+        }
+       ]
+      }
+     ],
      "text": "Ivo did not reach the taxi."
     }
    ]

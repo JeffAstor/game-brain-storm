@@ -854,7 +854,7 @@
    ],
    "requires": {
     "canSign": true,
-    "target": "cook"
+    "target": "rusk"
    },
    "preview": "Documentation route at the mill.",
    "ok": {

@@ -72,7 +72,34 @@ export function moveOperative(s, opId, c, r) {
 }
 
 /** Sight blocker for hasLineOfSight: closed doors and tall props. */
-export const sightBlocker = s => (c, r) => propBlocksSight(propAt(s, c, r, s.view), s.turn);
+export const sightBlocker = (s, loc) => (c, r) => propBlocksSight(propAt(s, c, r, loc || s.view), s.turn);
+
+/** Two pieces share a board. A piece with no location is on the single legacy board. */
+export function sameBoard(a, b) {
+  if (!a || !b) return false;
+  if (!a.location || !b.location) return true;
+  return a.location === b.location;
+}
+
+/** The grid the actor is standing on, not whichever board the camera last showed. */
+export function boardOf(s, locId) {
+  if (!locId || !s.mission.playLocations || locId === s.view) return s.mission.map;
+  const loc = s.mission.playLocations.find(l => l.id === locId);
+  if (!loc || !loc.board) return s.mission.map;
+  const blocked = new Set((loc.board.blocked || []).map(([c, r]) => c + ',' + r));
+  const layout = [];
+  for (let r = 0; r < loc.board.rows; r++) {
+    let line = '';
+    for (let c = 0; c < loc.board.cols; c++) line += blocked.has(c + ',' + r) ? '#' : '.';
+    layout.push(line);
+  }
+  return {
+    size: { cols: loc.board.cols, rows: loc.board.rows },
+    layout,
+    legend: s.mission.map.legend,
+    edges: loc.board.edges || [],
+  };
+}
 
 /* ----------------------------------------------------------------------- fog */
 
@@ -112,9 +139,10 @@ export function targetsFor(s, op) {
   const map = s.mission.map, list = [];
   for (const id of s.targetOrder) {
     const t = s.targets[id];
-    if (t.removed) continue;
-    const adj = isAdjacent(op, t) && !edgeBlocksSight(edgeBetween(map, op.c, op.r, t.c, t.r));
-    const los = hasLineOfSight(map, op.c, op.r, t.c, t.r, sightBlocker(s));
+    if (t.removed || !sameBoard(op, t)) continue;
+    const board = boardOf(s, op.location);
+    const adj = isAdjacent(op, t) && !edgeBlocksSight(edgeBetween(board, op.c, op.r, t.c, t.r));
+    const los = hasLineOfSight(board, op.c, op.r, t.c, t.r, sightBlocker(s, op.location));
     const far = op.role === 'scout' && !adj && manhattan(op, t) <= 5 && los;
     const seen = !adj && !far && manhattan(op, t) <= op.vision && los;
     const presenceReach = op.trait === 'longStanding' && !adj && manhattan(op, t) <= 2 && los;
@@ -127,7 +155,10 @@ export function targetsFor(s, op) {
   }
   for (const id of s.propOrder) {                                           // interactable props: adjacent only
     const p = s.props[id];
-    if (!p.interact || !isAdjacent(op, p)) continue;
+    if (!p.interact || p.hidden || !sameBoard(op, p) || !isAdjacent(op, p)) continue;
+    if (p.state === 'locked' && !optionsFor(s, op, { id: p.id, kind: 'door', name: p.name, adjacent: true, prop: true }).some(o => o.ok && o.ok.unlock)) {
+      /* a locked prop is still a target for the card that opens it */
+    }
     const entry = { id: p.id, kind: p.interact, name: p.name, adjacent: true, prop: true };
     if (optionsFor(s, op, entry).length) list.push(entry);                  // only list props this operative can use now
   }
@@ -137,7 +168,7 @@ export function targetsFor(s, op) {
 /** Item ids carried by this operative or by an operative standing next to it (documents can be handed across). */
 export function itemsAtHand(s, op) {
   const out = [...op.carry];
-  for (const id of s.opOrder) { const o = s.ops[id]; if (o !== op && isAdjacent(o, op)) out.push(...o.carry); }
+  for (const id of s.opOrder) { const o = s.ops[id]; if (o !== op && sameBoard(op, o) && isAdjacent(o, op)) out.push(...o.carry); }
   return out;
 }
 
@@ -148,9 +179,11 @@ export function itemsAtHand(s, op) {
 export function watchersOf(s, op) {
   return s.targetOrder.map(i => s.targets[i]).filter(t => {
     const w = t.behaviour && t.behaviour.watch;
-    if (!w || t.removed || isQuiet(t) || s.intel[t.id]) return false;
-    const bonus = alertBand(s.alert || 0).guardVision || 0;
-    return manhattan(op, t) <= w.radius + bonus && hasLineOfSight(s.mission.map, t.c, t.r, op.c, op.r, sightBlocker(s));
+    if (!w || t.removed || !sameBoard(op, t) || isQuiet(t) || s.intel[t.id]) return false;
+    const board = boardOf(s, op.location);
+    const locAlert = (op.location && s.alertByLoc && s.alertByLoc[op.location] != null) ? s.alertByLoc[op.location] : (s.alert || 0);
+    const bonus = alertBand(locAlert).guardVision || 0;
+    return manhattan(op, t) <= w.radius + bonus && hasLineOfSight(board, t.c, t.r, op.c, op.r, sightBlocker(s, op.location));
   });
 }
 
@@ -168,9 +201,9 @@ export function supportsFor(s, op, targetId) {
   const out = [];
   if (op.role === 'talker') {
     const paper = opByRole(s, 'paper'), enf = opByRole(s, 'enforcer');
-    if (paper && isAdjacent(op, paper)) out.push('Paper adjacent: countersigned copy');
+    if (paper && sameBoard(op, paper) && isAdjacent(op, paper)) out.push('Paper adjacent: countersigned copy');
     else if (s.countersign[targetId]) out.push('Countersigned copy supplied this turn');
-    const enfReach = enf && (isAdjacent(op, enf) || (enf.trait === 'longStanding' && manhattan(op, enf) <= 2));
+    const enfReach = enf && sameBoard(op, enf) && (isAdjacent(op, enf) || (enf.trait === 'longStanding' && manhattan(op, enf) <= 2));
   if (enfReach) out.push('Enforcer adjacent: visible intimidation modifier');
     else if (s.presence[targetId]) out.push('Visible presence maintained here');
   }
@@ -391,20 +424,23 @@ export function tickCards(s) {
 }
 const sharesTag = (a, b) => (a.tags || []).some(tag => hasTag(b, tag));
 
-export function changeAlert(s, n, why) {
-  const before = s.alert || 0;
-  s.alert = clamp(before + n, TUNING.alert.min, TUNING.alert.max);
-  if (s.alert === before) return s.alert;
-  const band = alertBand(s.alert);
-  logLine(s, `Alert ${s.alert > before ? '+' : ''}${s.alert - before} to ${s.alert} (${band.name})${why ? ' — ' + why : ''}.`, s.alert > before ? 'bad' : 'good');
-  if (before < TUNING.alert.max && s.alert >= TUNING.alert.max && !s.exposureHeat) {
+export function changeAlert(s, n, why, locId) {
+  const loc = locId || s.view;
+  const before = (loc && s.alertByLoc && s.alertByLoc[loc] != null) ? s.alertByLoc[loc] : (s.alert || 0);
+  const next = clamp(before + n, TUNING.alert.min, TUNING.alert.max);
+  if (s.alertByLoc && loc) s.alertByLoc[loc] = next;
+  if (!loc || loc === s.view) s.alert = next;
+  if (next === before) return next;
+  const band = alertBand(next);
+  logLine(s, `Alert ${next > before ? '+' : ''}${next - before} to ${next} (${band.name})${why ? ' — ' + why : ''}.`, next > before ? 'bad' : 'good');
+  if (before < TUNING.alert.max && next >= TUNING.alert.max && !s.exposureHeat) {
     s.exposureHeat = true;
     const gain = applyHeatGain(s.heat || 0, TUNING.heat.sources.exposure, { dayStartHeat: s.dayStartHeat ?? s.heat ?? 0, gainedToday: s.heatGainedToday || 0 });
     s.heat = gain.heat;
     s.heatGainedToday = (s.heatGainedToday || 0) + gain.gained;
     logLine(s, `Heat +${gain.gained} (a site reached Alert ${TUNING.alert.max}).`, 'bad');
   }
-  return s.alert;
+  return next;
 }
 
 function bumpResolve(t, dir) {
@@ -444,7 +480,12 @@ export function lockDirective(s, opId, optionId, targetId) {
   const op = s.ops[opId];
   if (s.phase !== 'directive' || !op || op.dir || !op.targets.length) return false;
   if (optionId === 'pass') { op.dir = { pass: true, title: 'Pass' }; logLine(s, `${op.id} passes this turn.`); return true; }
-  if (s.mission.personal && s.mission.personal.kesslerIvo && op.hired === 'kessler' && targetId === 'ivo') {
+  const squadDebts = s.mission.squad && s.mission.squad.personal && s.mission.squad.personal.oldDebts;
+  const legacyDebts = !!(s.mission.personal && s.mission.personal.kesslerIvo);
+  const debtsOn = squadDebts
+    ? op.id === squadDebts.operative && targetId === squadDebts.against
+    : legacyDebts && (op.hired === 'kessler' || op.id === 'KES') && targetId === 'ivo';
+  if (debtsOn) {
     if (s.flags.kesslerRefusesIvo) { logLine(s, 'Kessler will not act against Ivo.', 'bad'); return false; }
     if (!s.flags.oldDebtsUsed) {
       s.flags.oldDebtsUsed = true;
@@ -541,7 +582,7 @@ function resolveOne(s, op) {
   if (!ok && !isProp && hasTag(t, 'gossip')) {
     for (const id of s.targetOrder) {
       const other = s.targets[id];
-      if (other !== t && !other.removed && isAdjacent(t, other)) {
+      if (other !== t && !other.removed && sameBoard(t, other) && isAdjacent(t, other)) {
         changeCompliance(s, other.id, TUNING.gossip.compliance);
         logLine(s, `${t.name} gossips to ${other.name}.`, 'bad');
       }
@@ -587,6 +628,14 @@ function resolveOne(s, op) {
     const door = isProp ? t : s.props[t.keyFor];
     if (door && door.state === 'locked') { door.state = 'open'; fx.unlocked = door.name; logLine(s, `${door.name} unlocked.`, 'good'); computeVision(s); }
   }
+  if (ok && opt.id === 't_present' && itemsAtHand(s, op).includes('claim_ticket') && s.props.shelves && s.items.dossier) {
+    s.flags['m04.prefiled'] = true;
+    s.flags.claimPresented = true;
+    s.props.shelves.holds = (s.props.shelves.holds || []).filter(i => i !== 'dossier');
+    s.items.dossier.holder = { op: op.id };
+    if (!op.carry.includes('dossier')) op.carry.push('dossier');
+    logLine(s, `${op.id} presents the claim. The briefcase is released.`, 'good');
+  }
   if (ok && res.pickup && t.holds && t.holds.length) {                      // take the first thing the prop holds
     const itemId = t.holds.shift(), item = s.items[itemId];
     item.holder = { op: op.id }; op.carry.push(itemId); fx.picked = item.name;
@@ -603,7 +652,24 @@ function resolveOne(s, op) {
     if (itemId) { s.items[itemId].altered = true; fx.filed = s.items[itemId].name; }
   }
   if (ok && res.setFlag) { s.flags[res.setFlag] = true; fx.flag = res.setFlag; }
+  if (ok && Array.isArray(res.alsoSet)) for (const flag of res.alsoSet) s.flags[flag] = true;
+  if (ok && (res.creates || res.alsoCreates)) {
+    for (const itemId of [res.creates, res.alsoCreates].filter(Boolean)) {
+      if (!s.items[itemId]) s.items[itemId] = { id: itemId, name: itemId, holder: { op: op.id }, altered: false, leverage: 1 };
+      s.items[itemId].holder = { op: op.id };
+      if (!op.carry.includes(itemId)) op.carry.push(itemId);
+      logLine(s, `${op.id} has ${s.items[itemId].name}.`, 'good');
+    }
+  }
+  if (ok && isProp && t.setsFlag) s.flags[t.setsFlag] = true;
   if (ok) s.flags['option.' + opt.id] = true;
+  if (!ok && op.location) { s.failedAt = s.failedAt || {}; s.failedAt[op.location] = true; }
+  if (ok && !isProp && t.talkReveals && t.compliance >= (t.talkReveals.atLeast || 0)) {
+    for (const id of t.talkReveals.onFile || []) s.intel[id] = true;
+    if (t.talkReveals.setFlag) s.flags[t.talkReveals.setFlag] = true;
+    if (t.talkReveals.log) logLine(s, t.talkReveals.log);
+  }
+  if (ok && opt.atTurn5OnPetra && s.turn === 5 && t.id === 'petra' && opt.atTurn5OnPetra.setFlag) s.flags[opt.atTurn5OnPetra.setFlag] = true;
   if (ok && res.leverageOn && s.targets[res.leverageOn]) {
     const npc = s.targets[res.leverageOn];
     npc.leverage = (npc.leverage || 0) + (res.leverage || 1);
@@ -611,10 +677,14 @@ function resolveOne(s, op) {
     logLine(s, `Leverage on ${npc.name}: ${npc.leverageName}.`, 'good');
   }
   if (ok && res.intelOn && t.reveals) { for (const id of t.reveals) s.intel[id] = true; fx.intelOn = t.reveals.map(id => s.targets[id] && s.targets[id].name).filter(Boolean); }
-  if (ok && res.poison && !isProp) {
-    t.poisonAt = s.turn + 1;
-    s.poisonUsed = true;
-    logLine(s, `${t.name} will feel it next turn.`, 'bad');
+  if (ok && (res.poison || opt.delayedTarget)) {
+    const who = (opt.delayedTarget && s.targets[opt.delayedTarget]) || (!isProp ? t : null);
+    if (who) {
+      who.poisonAt = s.turn + 1;
+      s.poisonUsed = true;
+      s.flags.poisonUsed = true;
+      logLine(s, `${who.name} will feel it next turn.`, 'bad');
+    }
   }
   if (opt.uses) s.resources[opt.uses]--;
   spendCard(s, op, opt, ok);
@@ -665,7 +735,7 @@ export function runOppositionActors(s) {
   const occupied = new Set(s.opOrder.map(i => s.ops[i]).filter(o => !o.transit).map(o => o.location).filter(Boolean));
   for (const id of s.targetOrder) {
     const t = s.targets[id], b = t.behaviour;
-    if (t.location && occupied.size && !occupied.has(t.location)) continue;
+    if (t.location && !occupied.has(t.location)) continue;
     if (!b || t.removed) continue;
     if (isQuiet(t)) { if (b.undermine || b.agitate) { ev.push({ npc: id, kind: 'quiet', text: `${t.name} stays quiet.` }); logLine(s, `${t.name} stays quiet.`, 'good'); } }
     else {
@@ -754,6 +824,7 @@ export function liveSnap(s) {
     compliance[id] = t.compliance;
     where[id] = t.location;
     if (t.removed) { left[id] = true; removed[id] = true; }
+    else if (t.left) left[id] = true;
     if (t.kind === 'guard') guards[id] = true;
     if (t.kind !== 'guard' && t.location) { sites[t.location] = sites[t.location] || []; sites[t.location].push(id); }
   }
@@ -764,6 +835,21 @@ export function liveSnap(s) {
     const door = ((loc && loc.exits) || []).find(e => (e.to === 'out' || e.to === 'exit') && e.cell && e.cell[0] === o.c && e.cell[1] === o.r);
     if (door) atExit[id] = door.id || true;
   }
+  const quiet = {}, behaviour = {}, operativeOn = {}, succeeded = {};
+  for (const id of s.targetOrder) {
+    const t = s.targets[id];
+    behaviour[id] = t.behaviour;
+    if (isQuiet(t)) quiet[id] = true;
+  }
+  for (const id of s.opOrder) {
+    const o = s.ops[id];
+    if (!o || o.transit) continue;
+    for (const pid of s.propOrder || []) {
+      const p = s.props[pid];
+      if (p && sameBoard(o, p) && p.c === o.c && p.r === o.r) operativeOn[p.id] = o.id;
+    }
+  }
+  for (const [flag, on] of Object.entries(s.flags || {})) if (on && flag.startsWith('option.')) succeeded[flag.slice(7)] = true;
   const held = {};
   for (const it of Object.values(s.items)) {
     if (!(it.holder && it.holder.op)) continue;
@@ -772,6 +858,7 @@ export function liveSnap(s) {
   }
   return {
     compliance, atExit, left, removed, removedTurn, sites, where, guards, propStates, flags: s.flags, deployed: s.opOrder.slice(),
+    observed: { ...(s.intel || {}) }, failedAt: { ...(s.failedAt || {}) }, quiet, operativeOn, succeeded, behaviour,
     roster: (s.campaign && s.campaign.roster && s.campaign.roster.staff) || s.opOrder.map(id => ({ id })),
     penalties: s.stats.pcPenalties | 0, pc: s.pc, po: s.po, turn: s.turn, turnLimit: s.mission.turnLimit,
     itemPicked: held, carried: held, poisonUsed: !!(s.poisonUsed || s.flags.poisonUsed),
@@ -813,7 +900,7 @@ export function travelOperative(s, opId, exitId) {
     ex.state = 'unlocked';
     ex.locked = false;
   }
-  if (ex.closesAfterTurn && s.turn > ex.closesAfterTurn) return false;
+  if (ex.closesAfterTurn != null && s.turn + (ex.turns || 1) > ex.closesAfterTurn) return false;
   op.transit = ex.turns || 1;
   op.transitTo = ex.to;
   op.transitCell = ex.toCell || [0, 0];
@@ -855,6 +942,7 @@ export function checkOutcome(s, { loseOnly = false } = {}) {
   for (const l of m.lose || []) {
     if (l.type === 'pcAtMost' && s.pc <= l.value && (l.cause !== 'penalty' || ((s.stats && s.stats.pcPenalties) | 0) > 0)) return { result: 'lose', reason: l.text };
     if (l.type === 'publicOrderAtMost' && s.po <= l.value) return { result: 'lose', reason: l.text };
+    if (l.type === 'targetLeft' && snap.left && snap.left[l.target] && !(snap.removed && snap.removed[l.target])) return { result: 'lose', reason: l.text, partial: false };
   }
   if (!loseOnly && s.turn >= m.turnLimit) {
     const judged = classify(m, snap);
@@ -877,10 +965,15 @@ export function applyScript(s) {
   for (const id of s.targetOrder || []) {
     if (snap.compliance && snap.compliance[id] != null && s.targets[id]) s.targets[id].compliance = snap.compliance[id];
     const place = npcPlace(s.mission, id, s.turn);
-    if (!place || !s.targets[id]) continue;
-    if (place.left) { noteRemoval(s, s.targets[id]); s.flags[id + 'Left'] = true; }
+    const npc = (s.mission.playLocations || s.mission.locations || []).flatMap(l => [...(l.targets || []), ...(l.guards || [])]).find(t => t.id === id);
+    const today = (npc && npc.schedule || []).some(step => step.turn === s.turn && !step.atEndOfTurn);
+    if (!place || !s.targets[id] || !today) continue;
+    if (place.left) { s.targets[id].left = true; s.flags[id + 'Left'] = true; }
     else if (place.cell) { s.targets[id].c = place.cell[0]; s.targets[id].r = place.cell[1]; s.targets[id].location = place.location; }
   }
+  for (const id of s.targetOrder || []) if (snap.behaviour && snap.behaviour[id] !== undefined) s.targets[id].behaviour = snap.behaviour[id];
+  for (const id of [].concat(snap.propOff || [])) if (s.props[id]) { s.props[id].hidden = true; s.props[id].interact = null; }
+  for (const id of [].concat(snap.showProp || [])) if (s.props[id]) s.props[id].hidden = false;
   for (const mv of snap.scriptMoves || []) {
     const t = s.targets[mv.target];
     if (t && mv.cell) { t.c = mv.cell[0]; t.r = mv.cell[1]; }
@@ -971,8 +1064,8 @@ export function applyAlertStep(s) {
   return ev;
 }
 
-const sharesRoom = (s, a, b) => !!a && !!b && manhattan(a, b) <= TUNING.signatures.roomDistance
-  && hasLineOfSight(s.mission.map, a.c, a.r, b.c, b.r, sightBlocker(s));
+const sharesRoom = (s, a, b) => !!a && !!b && sameBoard(a, b) && manhattan(a, b) <= TUNING.signatures.roomDistance
+  && hasLineOfSight(boardOf(s, a.location), a.c, a.r, b.c, b.r, sightBlocker(s, a.location));
 
 /**
  * Carbon Copy candidates: another NPC in the same room who shares a tag with the first.
@@ -1023,7 +1116,7 @@ export function carbonCopyRung(base, normalSteps) {
 /** Free Hand over: move one carried item to an adjacent operative. Does not spend the directive. */
 export function handOver(s, fromId, toId, itemId) {
   const a = s.ops[fromId], b = s.ops[toId];
-  if (!a || !b || a === b || !isAdjacent(a, b)) return false;
+  if (!a || !b || a === b || !sameBoard(a, b) || !isAdjacent(a, b)) return false;
   const id = itemId || a.carry[0];
   if (!id || !a.carry.includes(id)) return false;
   a.carry = a.carry.filter(x => x !== id);

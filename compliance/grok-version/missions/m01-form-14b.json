@@ -746,11 +746,12 @@
    "e_declare": {
     "anyLocation": true,
     "requires": {
-     "carrying": "credit_book"
+     "carrying": "credit_book",
+     "target": "draskovic"
     },
     "bad": {
      "text": "The queue scuffles.",
-     "condition": "hurt",
+     "hurtOperative": true,
      "po": -1,
      "gossip": true
     }
@@ -758,8 +759,7 @@
    "p_sign": {
     "requires": {
      "carrying": "register",
-     "targetAt": "housing_office",
-     "adjacentProp": "drask_desk"
+     "targetAt": "housing_office"
     }
    }
   }

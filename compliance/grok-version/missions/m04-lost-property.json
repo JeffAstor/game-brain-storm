@@ -253,10 +253,10 @@
       1
      ],
      "turns": 1,
+     "state": "locked",
      "requires": {
       "anyOf": [
-       "carrying:ticket",
-       "e_force",
+       "p_forge",
        "unlocked"
       ]
      },
@@ -333,8 +333,8 @@
       "Gossip"
      ],
      "cell": [
-      3,
-      2
+      2,
+      1
      ],
      "keyFor": "lp_to_office",
      "quietAt": 70,
@@ -373,7 +373,7 @@
      "prop": "hatch_counter",
      "name": "The hatch",
      "cell": [
-      2,
+      1,
       1
      ],
      "use": "Present the claim ticket here (Present Directive at the clerk while carrying it): the clerk releases the briefcase.",
@@ -759,19 +759,6 @@
     "creates": "ticket",
     "alsoCreates": "claim_ticket"
    },
-   "t_present": {
-    "requires": {
-     "target": "ostrova",
-     "carrying": "claim_ticket"
-    },
-    "ok": {
-     "setFlag": "m04.prefiled",
-     "alsoSet": [
-      "claimPresented"
-     ],
-     "note": "Presenting the claim ticket pre-files the paperwork and can release the briefcase. This is the writer for m04.prefiled."
-    }
-   },
    "p_amend": {
     "requires": {
      "carrying": "dossier",
@@ -782,15 +769,21 @@
      "setFlag": "dossierFiled",
      "alsoSet": [
       "m04.prefiled"
-     ]
+     ],
+     "text": "The dossier is entered as claimed by its owner."
     }
    },
    "e_custody": {
     "target": "haldane",
+    "recharge": 1,
     "ok": {
+     "remove": true,
+     "pc": 1,
+     "alert": 2,
      "heat": 3,
      "bucket": "exposure",
-     "consequence": "press"
+     "consequence": "press",
+     "text": "{target} detained. Protective custody recorded."
     }
    }
   }
@@ -882,8 +875,17 @@
     },
     {
      "route": "pressure",
-     "type": "targetRemoved",
-     "target": "haldane",
+     "type": "allOf",
+     "of": [
+      {
+       "type": "targetRemoved",
+       "target": "haldane"
+      },
+      {
+       "type": "flag",
+       "flag": "option.e_custody"
+      }
+     ],
      "text": "The only outside witness is in custody. The dossier is held as evidence."
     }
    ]

@@ -646,6 +646,7 @@
      ],
      "use": "Search (covert): Completed Forms, Block 7. Works in place of the inbound log at the Registry desk. Removes the turn-5 split.",
      "setsFlag": "crate17Taken",
+     "interact": "storage",
      "blocksMove": true
     },
     {
@@ -654,7 +655,7 @@
      "name": "Crane",
      "cell": [
       6,
-      0
+      1
      ],
      "use": "Blocks movement and sight. Footprint also [6,1] and [7,1]; the front-gate exit at [7,0] stays open. The turn-5 script lifts Crate 17 with it.",
      "blocksMove": true,
@@ -797,6 +798,17 @@
    ],
    "props": [
     {
+     "id": "nyland_case",
+     "prop": "locker",
+     "name": "Nyland's case",
+     "cell": [
+      5,
+      1
+     ],
+     "use": "Holds the inbound log. Search it.",
+     "interact": "storage"
+    },
+    {
      "id": "bollards",
      "prop": "bollard",
      "name": "Bollards",
@@ -813,7 +825,7 @@
     {
      "id": "inbound_log",
      "name": "Inbound log, Warehouse 3",
-     "held": "nyland",
+     "in": "nyland_case",
      "leverageOn": "brannock",
      "use": "Leverage on Brannock (Pressure), or the document the Registry amendment needs (Documentation). Take the Ledger, Copy Document, or Detain Nyland and pick it up."
     }
@@ -922,17 +934,25 @@
      "adjacentProp": "reg_desk"
     },
     "ok": {
-     "setFlag": "manifestAmended"
+     "setFlag": "manifestAmended",
+     "text": "Manifest D-40 records the optimism as received."
     }
    },
    "e_declare": {
     "title": "Order the figure",
     "target": "brannock",
     "requires": {
-     "carrying": "inbound_log"
+     "carrying": "inbound_log",
+     "target": "brannock"
     },
     "ok": {
-     "setFlag": "figureOrdered"
+     "setFlag": "figureOrdered",
+     "text": "{target} is ordered to find the figure."
+    }
+   },
+   "x_contraband": {
+    "ok": {
+     "leverageOn": "brannock"
     }
    }
   }

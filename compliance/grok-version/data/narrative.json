@@ -650,6 +650,10 @@
      "flavour": "Wet concrete, bollards, and a stretch the lights don't reach.",
      "props": [
       {
+       "id": "nyland_case",
+       "flavour": "A case at his feet. The inbound log is in it."
+      },
+      {
        "id": "bollards",
        "flavour": "Iron, cold, waist-high. Good to stand behind."
       }

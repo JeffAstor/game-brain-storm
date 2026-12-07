@@ -543,6 +543,16 @@ t('glossary covers every prop kind, NPC kind and route used by the missions', ()
   for (const k of ['carry', 'covert', 'risk.watched', 'routes', 'npc.quiet', 'npc.removed', 'anyone']) assert.ok(g[k], 'glossary ' + k);
 });
 
+t('a sim turn-limit override leaves the mission file alone', () => {
+  const raw = load('m01-form-14b.json');
+  const prepared = prepareMission(raw);
+  const r = playOnce(prepared, catalog, PROPS, ['HAL', 'SAR'], 'persuasion', 1, null, 1);
+  assert.equal(raw.turnLimit, 8);
+  assert.equal(prepared.turnLimit, 8);
+  assert.equal(r.win, false);
+  assert.ok(r.turn <= 1);
+});
+
 t('simulator trace replays to the same result (used by the browser check)', () => {
   const tr = [], r = playOnce(base, catalog, PROPS, ['B2', 'C3'], 'documentation', 1, tr);
   assert.ok(tr.length === r.turn && tr.every(x => Array.isArray(x.moves) && Array.isArray(x.dirs)));

@@ -384,6 +384,7 @@ export function auditFlags(missions, catalog, flagMap = {}) {
       return;
     }
     if (typeof node.setFlag === 'string') writes.add(node.setFlag);
+    if (Array.isArray(node.alsoSet)) node.alsoSet.forEach((flag) => writes.add(flag));
     if (typeof node.setsFlag === 'string') writes.add(node.setsFlag);
     if (node.consequence) writes.add('consequences');
     if (typeof node.seedProtest === 'string') writes.add(`protest.${node.seedProtest}`);
@@ -410,6 +411,7 @@ export function auditFlags(missions, catalog, flagMap = {}) {
   for (const card of (catalog && catalog.options) || []) {
     if (!cards.has(card.id)) continue;
     if (card.ok && card.ok.setFlag) writes.add(card.ok.setFlag);
+    writes.add('option.' + card.id);
     if (card.ok && card.ok.poison) writes.add('poisonUsed');
   }
   for (const name of writes) declares.add(name);

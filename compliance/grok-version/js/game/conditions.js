@@ -172,8 +172,9 @@ export function startFrom(npc, flags) {
   let influence = npc.influence || 0;
   let behaviour = npc.behaviour || null;
   for (const [flag, spec] of Object.entries(npc.startFrom || {})) {
-    if (!flags[flag]) continue;
-    const branch = spec.true || spec;
+    const value = flags[flag];
+    if (!value) continue;
+    const branch = (spec && spec[value]) || spec.true || spec;
     if (branch.compliance != null) compliance = branch.compliance;
     if (branch.complianceStart != null) compliance = branch.complianceStart;
     if (branch.complianceDelta) compliance += branch.complianceDelta;

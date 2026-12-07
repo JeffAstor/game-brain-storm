@@ -139,7 +139,10 @@ export function fireScripts(mission, state) {
       state.alert[ev.alert.location] = (state.alert[ev.alert.location] || 0) + (ev.alert.delta || 1);
     }
     if (ev.allLocations) state.allLocations = ev.allLocations;
-    if (ev.behaviourOff && state.behaviour) state.behaviour[ev.behaviourOff] = null;
+    if (ev.behaviourOff && state.behaviour) {
+      const ids = Array.isArray(ev.behaviourOff) ? ev.behaviourOff : [ev.behaviourOff];
+      for (const id of ids) state.behaviour[id] = null;
+    }
     if (ev.influence && ev.influence.target) state.influenceDeltas = (state.influenceDeltas || []).concat(ev.influence);
     else if (ev.influence) state.influence = Object.assign(state.influence || {}, ev.influence);
     if (ev.propOff) state.propOff = (state.propOff || []).concat(ev.propOff);
@@ -352,6 +355,7 @@ export function auditFlags(missions, catalog, engineWrites = ['prefiled', 'refus
       if (!node || typeof node !== 'object') return;
       if (Array.isArray(node)) { node.forEach(walk); return; }
       if (typeof node.setFlag === 'string') writes.add(node.setFlag);
+      if (Array.isArray(node.alsoSet)) node.alsoSet.forEach(flag => writes.add(flag));
       if (typeof node.setsFlag === 'string') writes.add(node.setsFlag);
       if (node.consequence) writes.add('consequences');
       if (typeof node.seedProtest === 'string') writes.add('protest.' + node.seedProtest);
@@ -375,6 +379,7 @@ export function auditFlags(missions, catalog, engineWrites = ['prefiled', 'refus
     if (!cards.has(card.id)) continue;
     const flag = card.ok && card.ok.setFlag;
     if (flag) writes.add(flag);
+    writes.add('option.' + card.id);
     if (card.ok && card.ok.poison) writes.add('poisonUsed');
   }
   for (const name of writes) declares.add(name);

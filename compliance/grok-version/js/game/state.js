@@ -34,6 +34,17 @@ function parseClock(s) { const [h, m] = String(s || '09:00').split(':').map(Numb
  * @param seed     integer seed (use the ?seed= URL parameter for repeatable runs)
  * @param propDefs data/props.json `props` (id -> definition); needed only when the mission places props
  */
+/** Keep the base card's requires, ok and bad, then lay the mission's fields on top. A top-level target becomes requires.target. */
+export function mergeCard(base, ov) {
+  if (!ov || !Object.keys(ov).length) return { ...base };
+  const out = { ...base, ...ov };
+  for (const key of ['requires', 'ok', 'bad']) {
+    if (ov[key] && base[key] && typeof ov[key] === 'object') out[key] = { ...base[key], ...ov[key] };
+  }
+  if (ov.target) out.requires = { ...(out.requires || {}), target: (out.requires && out.requires.target) || ov.target };
+  return out;
+}
+
 export function createState(mission, catalog, seed, propDefs = {}) {
   mission = prepareMission(mission);
   // Option catalogue: only the ids the mission lists, with optional per-mission overrides merged on top.
@@ -46,7 +57,7 @@ export function createState(mission, catalog, seed, propDefs = {}) {
   }
   for (const id of available) {
     if (!byId[id]) throw new Error('Mission lists unknown option id: ' + id);
-    const opt = Object.assign({}, byId[id], (mission.options.overrides || {})[id] || {});
+    const opt = mergeCard(byId[id], (mission.options.overrides || {})[id] || {});
     if (!opt.offRole && TUNING.offRole.cards[id]) opt.offRole = TUNING.offRole.cards[id];
     options[id] = opt;
   }
@@ -85,7 +96,7 @@ export function createState(mission, catalog, seed, propDefs = {}) {
     flags: Object.assign({ paperwork: false }, mission.flags || {}),
     props: {}, propOrder: [],     // placed props (doors, cabinets, desks, ...) with their current state
     items: {},                    // documents and other carried things: id -> { id, name, holder:{prop}|{op}, altered }
-    resources: Object.assign({}, mission.rules.resources),
+    resources: Object.assign({ lockpicks: 1 }, mission.rules.resources || {}),
     explored: {}, visible: {},
     log: [],
     outcome: null,                // null | { result:'win'|'lose', reason }

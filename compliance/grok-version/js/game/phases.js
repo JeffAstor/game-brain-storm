@@ -42,7 +42,12 @@ export function endMovement(s) {
   if (s.phase !== 'movement') return;
   addMinutes(s, s.mission.clock.minutesPerPhase);
   logLine(s, 'Movement phase ended. Unused movement points are lost.');
-  for (const id of s.opOrder) { const o = s.ops[id]; o.dir = null; o.targets = targetsFor(s, o); }
+  for (const id of s.opOrder) {
+    const o = s.ops[id];
+    if (o.transit) { o.targets = []; o.dir = { pass: true, travel: true }; continue; }
+    o.dir = null;
+    o.targets = targetsFor(s, o);
+  }
   const n = allActiveOps(s).length;
   logLine(s, 'Directive phase started.');
   logLine(s, n ? `${n} operative${n === 1 ? '' : 's'} with a valid target.` : 'No operative has a valid target.');

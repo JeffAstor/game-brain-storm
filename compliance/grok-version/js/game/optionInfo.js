@@ -4,6 +4,8 @@
  * Pure; used by the squad selection screen so the descriptions always match the data.
  */
 
+import { mergeCard } from './state.js';
+
 const sign = n => (n > 0 ? '+' : n < 0 ? '\u2212' : '') + Math.abs(n);
 const range = ([a, b]) => (a === b ? sign(a) : `${sign(a)} to ${sign(b)}`).replace(/^\+(\d+) to \+/, '+$1\u2013');
 
@@ -83,7 +85,7 @@ export function describeOption(opt, mission, propDefs = {}) {
  *  includeAny: also list options every role can use (role 'any'), after the role's own. */
 export function roleOptions(mission, catalog, role, propDefs = {}, { includeAny = false } = {}) {
   const byId = Object.fromEntries(catalog.options.map(o => [o.id, o]));
-  const all = mission.options.available.map(id => Object.assign({}, byId[id], (mission.options.overrides || {})[id] || {}));
+  const all = mission.options.available.map(id => mergeCard(byId[id], (mission.options.overrides || {})[id] || {}));
   return all.filter(o => o.role === role).concat(includeAny ? all.filter(o => o.role === 'any') : [])
     .map(o => describeOption(o, mission, propDefs));
 }
