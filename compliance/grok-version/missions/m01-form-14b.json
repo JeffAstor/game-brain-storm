@@ -740,7 +740,8 @@
    "x_observe",
    "x_talk",
    "x_assist",
-   "carbon_copy"
+   "carbon_copy",
+   "p_alter"
   ],
   "overrides": {
    "e_declare": {
@@ -760,6 +761,15 @@
     "requires": {
      "carrying": "register",
      "targetAt": "housing_office"
+    }
+   },
+   "p_alter": {
+    "kinds": [
+     "group"
+    ],
+    "risk": "moderate",
+    "bad": {
+     "pc": 0
     }
    }
   }

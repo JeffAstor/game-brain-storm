@@ -9,6 +9,18 @@ import { settlePetition, advanceDay, applyMissionResult } from '../game/campaign
 import { applyCarry } from '../game/mission.js';
 import { liveSnap, winProgress } from '../game/rules.js';
 
+/** Carry heat is posted once, at debrief. A second call does not add it again. */
+export function recordMissionCarry(ctx, state) {
+  if (!ctx.campaign || state._carryRecorded) return { heatDelta: 0 };
+  const snap = liveSnap(state);
+  snap.boxCode = state.opOrder[0] && state.ops[state.opOrder[0]].code;
+  const carry = applyCarry(state.mission, snap);
+  ctx.campaign.flags = { ...(ctx.campaign.flags || {}), ...snap.flags };
+  if (carry.heatDelta) ctx.campaign.heat = Math.max(0, ctx.campaign.heat + carry.heatDelta);
+  state._carryRecorded = true;
+  return carry;
+}
+
 function rosterRows(state) {
   const kind = (state.debrief && state.debrief.outcome) || (state.outcome && state.outcome.result);
   const lineKind = kind === 'failure' || kind === 'lose' ? 'failure' : 'success';
@@ -45,11 +57,7 @@ export function mount(root, ctx, { missionId, state, squad }) {
     if (lastId && missionId === lastId) settlePetition(ctx.campaign, !!(state.flags && state.flags.paperClassSucceeded));
     ctx.campaign.heatGainedToday = d.gainedToday;
     if (ladder) {
-      const snap = liveSnap(state);
-      snap.boxCode = state.opOrder[0] && state.ops[state.opOrder[0]].code;
-      const carry = applyCarry(m, snap);
-      ctx.campaign.flags = { ...(ctx.campaign.flags || {}), ...snap.flags };
-      if (carry.heatDelta) ctx.campaign.heat = Math.max(0, ctx.campaign.heat + carry.heatDelta);
+      recordMissionCarry(ctx, state);
       const district = typeof m.district === 'string' ? m.district : (m.district && m.district.id);
       if (district && ctx.campaign.districts && ctx.campaign.districts[district]) ctx.campaign.where = district;
       applyMissionResult(ctx.campaign, {

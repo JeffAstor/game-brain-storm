@@ -85,12 +85,18 @@
      "box": "A very good likeness of my initials.",
      "speech": "I did say there was a friend. I did not say he was listening.",
      "refusal": "Will not deploy where detention has been ordered.",
-     "override": "Of course I'll attend. I'd rather it wasn't minuted."
+     "override": "Of course I'll attend. I'd rather it wasn't minuted.",
+     "assign": "I'll attend. I'd like it noted that I was asked.",
+     "success": "Everyone signed. I did not raise my voice.",
+     "failure": "They have my card. They also have my coat."
     },
     "KES": {
      "join": "I've been sent. I usually am.",
      "box": "I knock. I don't sign.",
      "speech": "He taught me to accept the tea, and to finish it.",
+     "assign": "Tell me where to stand.",
+     "success": "Done. The tea was cold.",
+     "failure": "I'll file it as unfinished.",
      "oldDebtsRefuses": "Kessler finishes his tea. He does not get up.",
      "oldDebtsActs": "Kessler puts his cup down. 'You taught me to finish it.'"
     },
@@ -128,10 +134,14 @@
    ]
   },
   "staffOffice": {
-   "overridePrompt": "Override, once per campaign: +2 PC.",
+   "overridePrompt": "Override: once per campaign. Costs 2 PC.",
+   "overrideOnce": "One override per campaign. Left: {n}.",
+   "overrideButton": "Direct him to attend anyway. Costs 2 PC. Uses the override.",
+   "overrideSpent": "The override has been used. It is not reissued.",
    "overrideConfirm": "This is the campaign's only override. It is not reissued.",
    "m02": {
-    "refusal": "Detention has been ordered: Lind, P. Halloway will not attend."
+    "refusal": "Detention has been ordered: Lind, P. Halloway will not attend.",
+    "overrideWhy": "Detention is ordered for Lind, P. Halloway will not attend a custody order. He can be directed to."
    },
    "m05": {
     "refusalOverrideAvailable": "Sanitation is authorised for this assignment. Fennick will not attend. One override remains.",

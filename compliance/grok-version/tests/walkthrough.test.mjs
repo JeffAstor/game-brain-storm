@@ -13,6 +13,10 @@ import { playWalkthrough, assertWalkthrough } from '../js/game/walkthrough.js';
 import { prepareMission, freshState, applyCarry } from '../js/game/mission.js';
 import { roleOptions } from '../js/game/optionInfo.js';
 import { presentLadder, createLadder, heatingPending, answerHeating } from '../js/game/campaign.js';
+import { breakdown } from '../js/ui/npcPanel.js';
+import { officerLine } from '../js/game/narrative.js';
+import { overrideBlock, spendOverride } from '../js/screens/squad.js';
+import { recordMissionCarry } from '../js/screens/result.js';
 import { play } from '../tools/walkthrough/play.mjs';
 import { runs as m01 } from '../tools/walkthrough/m01.mjs';
 import { runs as m02, LO as lo2 } from '../tools/walkthrough/m02.mjs';
@@ -224,7 +228,110 @@ export function runWalkthroughTests(t) {
     assert.equal(s.targets.petra.compliance, before.petra + 15);
     assert.equal(s.targets.table_a.compliance, before.table_a + 15);
     assert.equal(s.targets.vey.compliance, before.vey + 15);
-    assert.ok(s.log.some(line => /Heat \+2/.test(line.text)));
+    assert.ok(s.log.some(line => line.text === 'The vote of thanks. The canteen applauds the Directorate. The bulletin will print it.'));
+  });
+
+  function beside(file, squad, opId, targetId) {
+    const prepared = prepareMission(read('missions/' + file));
+    const s = createState(SQ.buildMission(prepared, squad), catalog, 1, props);
+    P.startMission(s);
+    const t = s.targets[targetId];
+    const op = s.ops[opId];
+    op.location = t.location;
+    let found = false;
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      op.c = t.c + dc;
+      op.r = t.r + dr;
+      if (R.targetsFor(s, op).some(x => x.id === targetId && x.adjacent)) { found = true; break; }
+    }
+    P.endMovement(s);
+    const tg = op.targets.find(x => x.id === targetId);
+    return { s, yes: !!(found && tg && R.menuOptions(s, op, tg).some(o => o.id === 'p_alter')) };
+  }
+
+  t('Alter Paperwork is offered on groups, and a miss keeps the filing cost', () => {
+    const cases = [
+      ['m01-form-14b.json', ['SAR', 'TAM'], 'SAR', ['landing3', 'landing5'], ['vey', 'draskovic', 'ho_guard']],
+      ['m02-wellness-inspection.json', ['SAR', 'TAM'], 'SAR', ['table_a', 'table_b'], ['vey', 'petra', 'rusk']],
+    ];
+    for (const [file, squad, op, yes, no] of cases) {
+      for (const id of yes) assert.equal(beside(file, squad, op, id).yes, true, file + ' ' + id);
+      for (const id of no) assert.equal(beside(file, squad, op, id).yes, false, file + ' ' + id);
+    }
+    const { s } = beside('m01-form-14b.json', ['SAR', 'TAM'], 'SAR', 'landing3');
+    for (const k of Object.keys(s.mission.rules.successChance)) s.mission.rules.successChance[k] = 0;
+    assert.equal(s.options.p_alter.pc, 1);
+    assert.equal(s.options.p_alter.risk, 'moderate');
+    const before = s.pc;
+    assert.equal(R.lockDirective(s, 'SAR', 'p_alter', 'landing3'), true);
+    assert.equal(s.pc, before - 1);
+    const paid = s.pc, po = s.po;
+    finish(s);
+    assert.equal(s.pc, paid);
+    assert.equal(s.po, po - 1);
+  });
+
+  t('Petra stays quiet at 50 and undermines table B by 7 at 49', () => {
+    const quiet = openM02(['HAL', 'SAR']);
+    stand(quiet, 'HAL', 'canteen', 4, 4);
+    quiet.targets.petra.compliance = 50;
+    const held = quiet.targets.table_b.compliance;
+    R.runOppositionActors(quiet);
+    assert.ok(quiet.log.some(line => /stays quiet/.test(line.text)));
+    assert.equal(quiet.targets.table_b.compliance, held);
+    const loud = openM02(['HAL', 'SAR']);
+    stand(loud, 'HAL', 'canteen', 4, 4);
+    loud.targets.petra.compliance = 49;
+    const before = loud.targets.table_b.compliance;
+    R.runOppositionActors(loud);
+    assert.equal(loud.targets.table_b.compliance, before - 7);
+  });
+
+  t('the action breakdown names the failure line', () => {
+    const prepared = prepareMission(read('missions/m01-form-14b.json'));
+    const s = createState(SQ.buildMission(prepared, ['HAL', 'SAR']), catalog, 1, props);
+    const html = breakdown(s, s.ops.HAL, s.options.t_stipend, s.targets.draskovic).html;
+    assert.ok(html.includes('If it fails: Public Order \u22121'));
+    const blank = { ...s.options.t_stipend, bad: {} };
+    assert.equal(breakdown(s, s.ops.HAL, blank, s.targets.draskovic).html.includes('If it fails'), false);
+  });
+
+  t('speech heat is listed for debrief and posted once', () => {
+    const s = openM02(['HAL', 'SAR']);
+    s.turn = 5;
+    R.applyScript(s);
+    const camp = presentLadder(createLadder(read('data/campaigns.json').ladder));
+    const before = camp.heat;
+    assert.ok(R.debriefHeatLines(s).some(line => line.includes('At debrief: Heat +2')));
+    assert.equal(camp.heat, before);
+    recordMissionCarry({ campaign: camp }, s);
+    assert.equal(camp.heat, before + 2);
+    recordMissionCarry({ campaign: camp }, s);
+    assert.equal(camp.heat, before + 2);
+  });
+
+  t('the override block uses the narrative and costs 2 PC once', () => {
+    const camp = { wallet: 20 };
+    const open = overrideBlock(camp, 'HAL');
+    assert.ok(open.includes('Detention is ordered for Lind, P.'));
+    assert.ok(open.includes('Left: 1.'));
+    assert.ok(open.includes('Costs 2 PC'));
+    assert.ok(open.includes('override-go'));
+    assert.equal(spendOverride(camp).ok, true);
+    const spent = overrideBlock(camp, 'HAL');
+    assert.ok(spent.includes('The override has been used. It is not reissued.'));
+    assert.equal(spent.includes('override-go'), false);
+    assert.ok(spent.includes('minuted'));
+    assert.equal(camp.wallet, 18);
+    assert.equal(spendOverride(camp).ok, false);
+    assert.equal(camp.wallet, 18);
+  });
+
+  t('hired officers have assign lines', () => {
+    assert.equal(officerLine('HAL', 'assign'), "I'll attend. I'd like it noted that I was asked.");
+    assert.equal(officerLine('KES', 'assign'), 'Tell me where to stand.');
+    assert.equal(officerLine('HAL', 'success'), 'Everyone signed. I did not raise my voice.');
+    assert.equal(officerLine('KES', 'failure'), "I'll file it as unfinished.");
   });
 
   t('a target who has left is not offered', () => {

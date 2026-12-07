@@ -8,7 +8,7 @@ import { isOccupied, opByRole, nextRandom, randInt, logLine, propAt, propBlocksS
 import { TUNING } from '../data/tuning.js';
 import { alertBand, applyHeatGain, canSlotOffRole, shiftLadder, chanceOf } from './metrics.js';
 import { fireScripts, boardImage } from './mission.js';
-import { npcPlace, conditionMet as met, classify, winRoute } from './conditions.js';
+import { npcPlace, conditionMet as met, classify, winRoute, whenMet } from './conditions.js';
 import { standardTrait } from './roster.js';
 
 const RISK_ORDER = TUNING.risk.rungOrder;
@@ -848,6 +848,14 @@ export function winProgress(s) {
     }
   }
   return lines;
+}
+
+/** Carry heat that will be charged once at debrief. The campaign heat is not changed here. */
+export function debriefHeatLines(s) {
+  const snap = s && s.targets ? liveSnap(s) : s;
+  const rows = (s.mission && s.mission.carry && s.mission.carry.writes) || [];
+  return rows.filter(row => row && row.heat && whenMet(snap, row.when))
+    .map(row => `At debrief: Heat +${row.heat}: ${row.label || ''}`);
 }
 
 /**

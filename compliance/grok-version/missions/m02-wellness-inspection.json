@@ -350,9 +350,10 @@
      "behaviour": {
       "undermine": {
        "target": "table_b",
-       "comp": -9
+       "comp": -7
       }
-     }
+     },
+     "quietAt": 50
     },
     {
      "id": "vey",
@@ -783,7 +784,8 @@
    "x_talk",
    "x_assist",
    "carbon_copy",
-   "back_channels"
+   "back_channels",
+   "p_alter"
   ],
   "overrides": {
    "p_hygiene": {
@@ -808,6 +810,15 @@
    "e_cite": {
     "atTurn5OnPetra": {
      "setFlag": "speechPostponed"
+    }
+   },
+   "p_alter": {
+    "kinds": [
+     "group"
+    ],
+    "risk": "moderate",
+    "bad": {
+     "pc": 0
     }
    }
   }
@@ -852,7 +863,7 @@
      "delta": 15
     }
    ],
-   "log": "The vote of thanks. Union +15. Heat +2 when the bulletin prints."
+   "log": "The vote of thanks. The canteen applauds the Directorate. The bulletin will print it."
   },
   {
    "id": "shift",

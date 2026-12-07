@@ -24,7 +24,11 @@ export function displayCode(id) {
 
 export function officerLine(id, kind) {
   const row = officer(id);
-  return (row && row.lines && row.lines[kind]) || '';
+  const fromStart = row && row.lines && row.lines[kind];
+  if (fromStart) return fromStart;
+  const code = (row && row.code) || id;
+  const hire = (narrative.campaign.roster.hireLines || {})[code] || {};
+  return hire[kind] || '';
 }
 
 export function presentOperative(op) {

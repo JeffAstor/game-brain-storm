@@ -15,6 +15,30 @@ import { officerLine, displayCode, NARRATIVE } from '../game/narrative.js';
 import { prepareMission } from '../game/mission.js';
 
 const RISK = { low: 'Low', moderate: 'Moderate', high: 'High' };
+
+/** Refusal override copy. The cost is taken from the wallet, so the label says Costs 2 PC. */
+export function overrideBlock(camp, code) {
+  const office = NARRATIVE.campaign.staffOffice || {};
+  const hire = (NARRATIVE.campaign.roster.hireLines || {})[code] || {};
+  const used = !!camp.refusalOverrideUsed;
+  const once = String(office.overrideOnce || '').replaceAll('{n}', used ? '0' : '1');
+  const why = (office.m02 && office.m02.overrideWhy) || '';
+  const spoken = used && camp.overrideSpoken
+    ? `<p class="opc-desc">${esc(hire.override || '')}</p><p class="opc-desc">${esc(office.overrideConfirm || '')}</p>` : '';
+  const spent = used ? `<p class="opc-desc">${esc(office.overrideSpent || '')}</p>` : '';
+  const btn = used ? '' : `<button type="button" class="btn-main override-go">${esc(office.overrideButton || '')}</button>`;
+  return `<div class="override-block"><p class="opc-desc">${esc(why)}</p><p class="opc-desc">${esc(once)}</p>${spent}${spoken}${btn}</div>`;
+}
+
+export function spendOverride(camp) {
+  const applied = applyRefusalOverride(camp);
+  if (!applied.ok) return applied;
+  camp.refusalOverrideUsed = true;
+  camp.overrideUsed = true;
+  camp.overrideSpoken = true;
+  camp.wallet = Math.max(0, (camp.wallet | 0) - applied.pc);
+  return applied;
+}
 const coord = ([c, r]) => String.fromCharCode(65 + c) + (r + 1);
 
 function actionRow(o, sc) {
@@ -54,9 +78,8 @@ export function mount(root, ctx, params = {}) {
     const figure = `<img class="fig-img${token ? ' is-token' : ''}" src="${esc(face)}" alt="${esc(p.label || role.label)}">`;
     const req = (sq.required || []).includes(p.role) ? `<span class="meta-chip diff"${tipAttr('squad.required')}>Required</span>` : '';
     const hire = (NARRATIVE.campaign.roster.hireLines || {})[p.code || p.id] || {};
-    const office = NARRATIVE.campaign.staffOffice || {};
     const refusedMark = p.refused ? `<span class="meta-chip diff">Refused</span>` : '';
-    const refusedLines = p.refused ? `<p class="opc-desc">${esc(hire.refusal || '')}</p><p class="opc-desc">${esc(office.overridePrompt || '')}</p>` : '';
+    const refusedLines = p.refused ? `<p class="opc-desc">${esc(hire.refusal || '')}</p><div class="ov-slot" data-ov="${esc(p.code || p.id)}"></div>` : '';
     const lentMark = p.lent ? `<span class="meta-chip">Lent</span>` : '';
     return `<article class="opcard" data-id="${p.id}" style="--c:${p.color}">
       <div class="fig">${figure}<span class="fig-id">${esc(p.code || displayCode(p.id))}</span></div>
@@ -144,13 +167,15 @@ export function mount(root, ctx, params = {}) {
     if (inc) inc.onclick = () => { take = Math.min(maxTake, take + 1); budgetTouched = true; render(); };
     const loanBtn = qs('#loan', root);
     if (loanBtn) loanBtn.onclick = () => { loan = !loan; take = null; budgetTouched = false; render(); };
-    const refused = !directedOnly && ops.map(o => refusalFor(o, m, camp)).find(r => r.refused && !camp.refusalOverrideUsed);
+    const hit = !directedOnly && ops.map(o => refusalFor(o, m, camp)).find(r => r.refused);
+    const refused = hit && !camp.refusalOverrideUsed;
     const directedRefused = directedOnly && ops.some(o => refusalFor(o, m, camp).refused);
-    if (refused) {
-      box.insertAdjacentHTML('beforeend', `<p class="wl-msg neg"><b>${esc(refused.line)}</b> ${esc(refused.flavour || '')}</p><button type="button" class="btn-main" id="override">Direct them to attend anyway. +2 PC</button>`);
-      const ov = qs('#override', root);
-      if (ov) ov.onclick = () => { const applied = applyRefusalOverride(camp); if (applied.ok) { camp.refusalOverrideUsed = true; camp.overrideUsed = true; camp.wallet = Math.max(0, camp.wallet - applied.pc); take = null; render(); } };
+    qsa('.ov-slot', root).forEach(slot => { slot.innerHTML = overrideBlock(camp, slot.dataset.ov); });
+    if (hit) {
+      const who = (hit.hired && TUNING.roster[hit.hired] && TUNING.roster[hit.hired].code) || 'HAL';
+      box.insertAdjacentHTML('beforeend', overrideBlock(camp, who));
     }
+    qsa('.override-go', root).forEach(ov => { ov.onclick = e => { e.stopPropagation(); if (spendOverride(camp).ok) { take = null; render(); } }; });
     if (directedRefused) box.insertAdjacentHTML('beforeend', `<p class="wl-msg neg"><b>This operative refuses.</b> A Directed assignment cannot override a refusal.</p>`);
     conf.disabled = !st.valid || short || !!refused || directedRefused;
   }
@@ -162,7 +187,7 @@ export function mount(root, ctx, params = {}) {
   }
 
   // Whole card toggles; the button is the obvious target, tooltips inside still work on hover.
-  qsa('.opcard', root).forEach(card => card.addEventListener('click', e => { if (!e.target.closest('[data-tip]') || e.target.closest('.opc-btn')) toggle(card.dataset.id); }));
+  qsa('.opcard', root).forEach(card => card.addEventListener('click', e => { if (e.target.closest('.override-go')) return; if (!e.target.closest('[data-tip]') || e.target.closest('.opc-btn')) toggle(card.dataset.id); }));
   qs('#btnBack', root).addEventListener('click', () => ctx.go(params.fromMap ? 'missionMap' : 'world', { missionId }));
   qs('#btnConfirm', root).addEventListener('click', () => {
     if (!SQ.squadStatus(m, sel).valid) return;

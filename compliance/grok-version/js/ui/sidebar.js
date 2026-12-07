@@ -5,7 +5,7 @@
 import { qs, qsa, el, esc } from './dom.js';
 import { tipAttr } from './tooltips.js';
 import { fmtTime } from '../game/state.js';
-import { allActiveOps, conditionMet, isQuiet, winProgress } from '../game/rules.js';
+import { allActiveOps, conditionMet, isQuiet, winProgress, debriefHeatLines } from '../game/rules.js';
 import { canLock } from '../game/phases.js';
 
 const PHASE_NAME = { movement: 'Movement phase', directive: 'Directive phase', resolution: 'Resolution phase', opposition: 'Opposition' };
@@ -106,6 +106,8 @@ export function renderTargets(root, s) {
  * A step is a win-condition object (see SCHEMA.md); progress text for targetCompliance shows the value.
  */
 export function renderRoutes(root, s) {
+  const heat = qs('#debriefList', root);
+  if (heat) heat.innerHTML = debriefHeatLines(s).map(line => `<p class="debrief-heat">${esc(line)}</p>`).join('');
   const box = qs('#routeList', root); if (!box) return;
   const routes = (s.mission.briefing && s.mission.briefing.routes) || [];
   box.innerHTML = '';

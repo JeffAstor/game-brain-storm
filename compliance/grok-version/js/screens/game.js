@@ -78,7 +78,7 @@ const TEMPLATE = (m) => `
       <div id="npcDock"></div>
       <section class="panel d-none" id="carbonBox"></section>
       <section class="card2"><h6>Operatives <span id="opCount"></span></h6><div id="opList"></div></section>
-      <section class="card2"><h6><span${tipAttr('routes')}>Objective &middot; any one route</span></h6><div id="routeList"></div></section>
+      <section class="card2"><h6><span${tipAttr('routes')}>Objective &middot; any one route</span></h6><div id="routeList"></div><div id="debriefList"></div></section>
       <section class="card2"><h6><span${tipAttr('compliance')}>People &middot; Compliance</span></h6><div id="locList"></div></section>
       <section class="card2" id="logCard">
         <button class="log-head" id="logToggle" type="button"><span>Assignment log</span>

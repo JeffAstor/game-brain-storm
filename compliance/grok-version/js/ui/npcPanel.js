@@ -5,6 +5,7 @@
 import { esc } from './dom.js';
 import { entityById } from '../game/state.js';
 import { assessRisk, menuOptions, basicOptions, handOver } from '../game/rules.js';
+import { effectsOf } from '../game/optionInfo.js';
 import { alertBand, heatEffects } from '../game/metrics.js';
 import { TUNING } from '../data/tuning.js';
 
@@ -37,7 +38,7 @@ function ladderHtml(lo, hi, resultId) {
   return `<div class="ladder">${cells}</div>`;
 }
 
-function breakdown(s, op, opt, ent) {
+export function breakdown(s, op, opt, ent) {
   const a = assessRisk(s, op, opt, ent, { crossRole: !!opt.crossRole });
   const bits = [`Base <em>${opt.risk}</em>`];
   if (a.hidden) bits.push(`<em class="unk">Resolve unknown (−1 to +1)</em>`);
@@ -50,7 +51,9 @@ function breakdown(s, op, opt, ent) {
     bits.push(`<em class="worse">Off-role ${extra}</em>`);
   }
   const line = `<p class="steps-line">${bits.join(' · ')}</p>`;
-  return { a, html: line + ladderHtml(a.min, a.max, a.hidden ? null : a.rung) + `<p class="sub">${a.hidden ? 'Observe Closely reveals Resolve and narrows this to one chance.' : 'This is the chance that will be rolled.'}</p>` };
+  const fail = effectsOf(opt.bad, s.mission);
+  const failLine = fail.length ? `<p class="steps-line">If it fails: ${esc(fail.join('; '))}</p>` : '';
+  return { a, html: line + failLine + ladderHtml(a.min, a.max, a.hidden ? null : a.rung) + `<p class="sub">${a.hidden ? 'Observe Closely reveals Resolve and narrows this to one chance.' : 'This is the chance that will be rolled.'}</p>` };
 }
 
 function alertHtml(level) {
