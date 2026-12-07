@@ -108,10 +108,10 @@ export function runLiveTests(t) {
     assert.ok(wallet >= 5);
   });
 
-  t('a full ladder keeps the day inside its cap and the mission index at 5', () => {
+  t('the demo ladder ends after m02 and keeps the day inside its cap', () => {
     const def = read('data/campaigns.json').ladder;
     const camp = presentLadder(createLadder(def));
-    assert.equal(camp.missions.length, 5);
+    assert.deepEqual(camp.missions, ['m01-form-14b', 'm02-wellness-inspection']);
     advanceDay(camp);
     advanceDay(camp);
     for (let i = 0; i < camp.missions.length; i++) {
@@ -119,7 +119,7 @@ export function runLiveTests(t) {
       for (let g = 0; g < gap; g++) advanceDay(camp);
       camp.index = i + 1;
     }
-    assert.equal(camp.index, 5);
+    assert.equal(camp.index, camp.missions.length);
     assert.ok(camp.day <= camp.dayMax, 'day ' + camp.day + ' of ' + camp.dayMax);
     assert.ok(camp.day >= 1);
   });

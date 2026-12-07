@@ -22,7 +22,7 @@ const RESOLVE_ORDER = ['low', 'medium', 'high'];
  * @returns {{dist:Object<string,number>, prev:Object<string,string>}}
  */
 export function reachable(s, op) {
-  const map = s.mission.map, dist = {}, prev = {};
+  const map = boardOf(s, op.location), dist = {}, prev = {};
   const open = [{ c: op.c, r: op.r, d: 0 }];
   dist[key(op.c, op.r)] = 0;
   while (open.length) {
@@ -55,7 +55,7 @@ export function pathTo(reach, op, c, r) {
 export function moveOperative(s, opId, c, r) {
   const op = s.ops[opId];
   if (s.phase !== 'movement' || !op) return false;
-  const map = s.mission.map;
+  const map = boardOf(s, op.location);
   const reach = reachable(s, op), cost = reach.dist[key(c, r)];
   if (cost === undefined || cost === 0) return false;
   let pc = op.c, pr = op.r;
@@ -139,7 +139,7 @@ export function targetsFor(s, op) {
   const map = s.mission.map, list = [];
   for (const id of s.targetOrder) {
     const t = s.targets[id];
-    if (t.removed || !sameBoard(op, t)) continue;
+    if (t.removed || t.left || !sameBoard(op, t)) continue;
     const board = boardOf(s, op.location);
     const adj = isAdjacent(op, t) && !edgeBlocksSight(edgeBetween(board, op.c, op.r, t.c, t.r));
     const los = hasLineOfSight(board, op.c, op.r, t.c, t.r, sightBlocker(s, op.location));
@@ -945,12 +945,32 @@ export function checkOutcome(s, { loseOnly = false } = {}) {
     if (l.type === 'targetLeft' && snap.left && snap.left[l.target] && !(snap.removed && snap.removed[l.target])) return { result: 'lose', reason: l.text, partial: false };
   }
   if (!loseOnly && s.turn >= m.turnLimit) {
-    const judged = classify(m, snap);
-    if (judged.outcome === 'partial') return { result: 'lose', reason: 'The turn limit. A partial stands.', partial: true };
+    applyEndOfTurn(s);
+    const late = liveSnap(s);
+    const partial = (m.partial || []).find(c => met(late, c));
+    if (partial) return { result: 'lose', reason: partial.text || 'A partial stands.', partial: true };
+    const left = (m.lose || []).find(l => l.type === 'targetLeft' && late.left && late.left[l.target] && !(late.removed && late.removed[l.target]));
+    if (left) return { result: 'lose', reason: left.text };
     const line = (m.lose || []).find(l => l.type === 'turnsExhausted');
     return { result: 'lose', reason: (line && line.text) || 'Time has run out.' };
   }
   return null;
+}
+
+/** End-of-turn schedule steps, such as Ivo's taxi. A departure is left, not removed. */
+function applyEndOfTurn(s) {
+  if (s.endOfTurnApplied === s.turn) return;
+  s.endOfTurnApplied = s.turn;
+  const boards = s.mission.playLocations || s.mission.locations || [];
+  for (const id of s.targetOrder || []) {
+    const npc = boards.flatMap(l => [...(l.targets || []), ...(l.guards || [])]).find(t => t.id === id);
+    const due = (npc && npc.schedule || []).some(step => step.turn === s.turn && step.atEndOfTurn);
+    if (!due || !s.targets[id]) continue;
+    const place = npcPlace(s.mission, id, s.turn, true);
+    if (!place) continue;
+    if (place.left) { s.targets[id].left = true; s.flags[id + 'Left'] = true; }
+    else if (place.cell) { s.targets[id].c = place.cell[0]; s.targets[id].r = place.cell[1]; s.targets[id].location = place.location; }
+  }
 }
 
 /** Scripted mission beats. One reader (fireScripts), then the board is updated from what it recorded. */
@@ -1009,10 +1029,11 @@ export function applyScript(s) {
 
 /** One orthogonal step from `from` toward `to` that is free to enter. */
 function stepToward(s, from, to) {
+  const map = boardOf(s, from.location);
   const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]]
     .map(([dc, dr]) => ({ c: from.c + dc, r: from.r + dr }))
-    .filter(p => inBounds(s.mission.map, p.c, p.r) && enterCost(s.mission.map, p.c, p.r) !== Infinity)
-    .filter(p => !opAt(s, p.c, p.r) && !targetAt(s, p.c, p.r) && !propBlocksMove(propAt(s, p.c, p.r)));
+    .filter(p => inBounds(map, p.c, p.r) && enterCost(map, p.c, p.r) !== Infinity)
+    .filter(p => !opAt(s, p.c, p.r, from.location) && !targetAt(s, p.c, p.r, from.location) && !propBlocksMove(propAt(s, p.c, p.r, from.location), s.turn));
   opts.sort((a, b) => (Math.abs(a.c - to.c) + Math.abs(a.r - to.r)) - (Math.abs(b.c - to.c) + Math.abs(b.r - to.r)));
   return opts[0] || null;
 }

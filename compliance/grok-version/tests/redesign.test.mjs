@@ -227,13 +227,13 @@ export function runRedesignTests(t) {
     const hired = roster.recruit('talker', 20);
     assert.equal(hired.fee, 2);
     assert.equal(hired.wallet, 18);
-    rosterAt('m04-lost-property', 'SOL');
-    const full = rosterAt('m04-lost-property', 'FEN');
-    assert.equal(full.staff.length, 7);
-    assert.equal(full.recruit('paper', 20).reason, 'cap');
     const early = rosterAt('m02-wellness-inspection');
     assert.ok(early.has('KES'));
     assert.equal(early.has('SOL'), false);
+    const full = rosterAt('m02-wellness-inspection');
+    while (full.staff.length < 7) full.recruit('paper', 20);
+    assert.equal(full.staff.length, 7);
+    assert.equal(full.recruit('paper', 20).reason, 'cap');
   });
 }
 

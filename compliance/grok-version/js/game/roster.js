@@ -59,7 +59,8 @@ export class Roster {
     const order = campaignDef.order;
     const upto = order.indexOf(missionId);
     for (const join of this.def.joins || []) {
-      if (order.indexOf(join.before) > upto) continue;
+      const at = order.indexOf(join.before);
+      if (at < 0 || at > upto) continue;
       const key = join.before + ':' + (join.operative || join.of && join.of.join('/'));
       if (this.applied.has(key)) continue;
       if (join.choose) {

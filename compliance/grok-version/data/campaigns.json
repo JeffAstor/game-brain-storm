@@ -10,10 +10,7 @@
     "startHeat": 0,
     "missions": [
       "m01-form-14b",
-      "m02-wellness-inspection",
-      "m03-warehouse-3",
-      "m04-lost-property",
-      "m05-exit-interview"
+      "m02-wellness-inspection"
     ]
   }
 }

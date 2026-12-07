@@ -1,9 +1,6 @@
 /**
  * simulate.mjs - plays a mission many times with simple scripted strategies, per squad and per route.
  *   node tools/simulate.mjs [games=1000] [missionFile=missions/m01-form-14b.json]
- *   node tools/simulate.mjs --turn-limit 1000 --games 20 --campaign
- *   node tools/simulate.mjs --limit-study --games 500 --turn-limit 1000
- * --turn-limit is a sim override. The mission file is not rewritten.
  * Uses only the DOM-free rules (js/game/*). Strategies are deliberately plain: walk to the right place,
  * file the obvious directive, retry on failure. A thoughtful player should do at least as well.
  */
@@ -361,10 +358,8 @@ const ROUTES = {
 
 /** One scripted game. `trace` (optional array) receives one entry per turn: {moves:[[op,c,r]], dirs:[[op,opt,target]]},
  *  used by the headless-browser check to replay the same game through the UI. */
-export function playOnce(mission, catalog, props, squad, route, seed, trace, turnLimit) {
+export function playOnce(mission, catalog, props, squad, route, seed, trace) {
   const s = createState(SQ.buildMission(mission, squad), catalog, seed, props);
-  // A sim flag only. The mission file and the prepared copy's source stay as written.
-  if (turnLimit != null) s.mission.turnLimit = turnLimit;
   P.startMission(s);
   if (onBoard(mission)) return playBoard(s, route);
   const kit = kitFor(mission);
@@ -394,7 +389,7 @@ export function playOnce(mission, catalog, props, squad, route, seed, trace, tur
   return { win: s.outcome.result === 'win', route: s.outcome.route, reason: s.outcome.reason, turn: s.turn, pc: s.pc, po: s.po };
 }
 
-export function simulate({ games = 1000, missionFile = 'missions/m01-form-14b.json', turnLimit = null } = {}) {
+export function simulate({ games = 1000, missionFile = 'missions/m01-form-14b.json' } = {}) {
   const mission = prepareMission(J(missionFile)), catalog = J('missions/options.json'), props = J('data/props.json').props;
   const pool = mission.squad.pool, rows = [];
   const routes = onBoard(mission) ? boardRoutes(mission, catalog) : kitFor(mission).routes;
@@ -407,7 +402,7 @@ export function simulate({ games = 1000, missionFile = 'missions/m01-form-14b.js
       for (const order of [[a.id, b.id], [b.id, a.id]]) {                    // both pick orders (start cells); keep the better
         let w = 0, pcSum = 0, poSum = 0, turnSum = 0; const by = {};
         for (let sd = 1; sd <= games; sd++) {
-          const r = playOnce(mission, catalog, props, order, name, sd, null, turnLimit);
+          const r = playOnce(mission, catalog, props, order, name, sd);
           if (r.win && r.route === name) { w++; by[r.route] = (by[r.route] || 0) + 1; pcSum += r.pc; poSum += r.po; turnSum += r.turn; }
         }
         const res = { order: order.join('>'), win: w / games, byRoute: by, avgPc: w ? pcSum / w : 0, avgPo: w ? poSum / w : 0, avgTurn: w ? turnSum / w : 0 };
@@ -423,7 +418,7 @@ export function simulate({ games = 1000, missionFile = 'missions/m01-form-14b.js
 }
 
 /** Play the ladder order with the same bot, and report a win rate for each mission. */
-export function playCampaign(games = 1, turnLimit = null) {
+export function playCampaign(games = 1) {
   const catalog = J('missions/options.json'), props = J('data/props.json').props;
   const def = ladderFile.ladder;
   const wins = {};
@@ -451,7 +446,7 @@ export function playCampaign(games = 1, turnLimit = null) {
       const rank = b => leavesOf(b).some(g => g.type === 'targetRemoved') ? 0 : leavesOf(b).some(g => g.type === 'targetCompliance') ? 1 : leavesOf(b).some(g => g.type === 'siteCompliance') ? 2 : 3;
       fit.sort((a, b) => rank(a) - rank(b) || leavesOf(a).length - leavesOf(b).length);
       const route = (fit[0] && (fit[0].route || fit[0].type)) || 'any';
-      const result = playOnce(mission, catalog, props, squad, route, g, null, turnLimit);
+      const result = playOnce(mission, catalog, props, squad, route, g);
       if (result.win) wins[id]++;
       applyMissionResult(camp, {
         missionId: id, won: result.win, route: result.route, po: result.po, poStart: result.po, heat: camp.heat, alert: 1,
@@ -465,101 +460,25 @@ export function playCampaign(games = 1, turnLimit = null) {
   return { played, rates, wins, games };
 }
 
-function pairFor(pool, role) {
-  const have = pool.filter(p => !role || p.role === role);
-  const lead = have[0] || pool[0];
-  const other = pool.find(p => p !== lead);
-  if (!lead || !other) return null;
-  return [lead.id, other.id];
-}
-
-function percentile(sorted, p) {
-  if (!sorted.length) return null;
-  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1));
-  return sorted[idx];
-}
-
-/**
- * Seeds 1..games. The turn cap is the sim override; the file's turnLimit is only read.
- * One row per mission: the route this bot wins most often, plus whether any route ever wins.
- */
-export function limitStudy({ games = 500, turnLimit = 1000 } = {}) {
-  const catalog = J('missions/options.json'), props = J('data/props.json').props;
-  const ids = ['m01-form-14b', 'm02-wellness-inspection', 'm03-warehouse-3', 'm04-lost-property', 'm05-exit-interview'];
-  const seeds = Array.from({ length: games }, (_, i) => i + 1);
-  const rows = [];
-  for (const id of ids) {
-    const raw = J('missions/' + id + '.json');
-    const fileLimit = raw.turnLimit;
-    const mission = prepareMission(raw);
-    const pool = mission.squad.pool.filter(p => !p.refused);
-    const byRoute = {};
-    for (const [name, plan] of Object.entries(boardRoutes(mission, catalog))) {
-      const squad = pairFor(pool, plan.need);
-      const turns = [];
-      if (squad) for (const seed of seeds) {
-        const r = playOnce(mission, catalog, props, squad, name, seed, null, turnLimit);
-        if (r.win && r.route === name) turns.push(r.turn);
-      }
-      turns.sort((a, b) => a - b);
-      byRoute[name] = {
-        squad: squad ? squad.join('+') : null,
-        wins: turns.length,
-        atFile: turns.filter(t => t <= fileLimit).length,
-        turns,
-      };
-    }
-    const ranked = Object.entries(byRoute).sort((a, b) => b[1].wins - a[1].wins || (a[1].turns[0] || 1e9) - (b[1].turns[0] || 1e9));
-    const [bestName, best] = ranked[0] || [null, { wins: 0, atFile: 0, turns: [], squad: null }];
-    const ever = ranked.some(([, row]) => row.wins > 0);
-    rows.push({
-      id, fileLimit, games: seeds.length, turnLimit, ever,
-      best: bestName,
-      squad: best.squad,
-      wins: best.wins,
-      atFile: best.atFile,
-      min: best.turns[0] ?? null,
-      median: percentile(best.turns, 0.5),
-      p90: percentile(best.turns, 0.9),
-      routes: Object.fromEntries(ranked.map(([name, row]) => [name, { wins: row.wins, atFile: row.atFile, squad: row.squad, min: row.turns[0] ?? null }])),
-    });
-    if (raw.turnLimit !== fileLimit) throw new Error('limit study wrote ' + id);
-  }
-  return rows;
-}
-
 function readArgs(argv) {
-  const out = { games: 20, campaign: false, file: null, turnLimit: null, study: false };
+  const out = { games: 20, campaign: false, file: null };
   const rest = argv.slice(2);
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === '--campaign' || a === 'campaign') out.campaign = true;
-    else if (a === '--limit-study') out.study = true;
     else if (a === '--games') out.games = +(rest[++i] || 20);
     else if (a.startsWith('--games=')) out.games = +a.slice('--games='.length);
-    else if (a === '--turn-limit') out.turnLimit = +(rest[++i] || 0);
-    else if (a.startsWith('--turn-limit=')) out.turnLimit = +a.slice('--turn-limit='.length);
     else if (!a.startsWith('--') && /^\d+$/.test(a)) out.games = +a;
     else if (!a.startsWith('--')) out.file = a;
   }
-  if (out.turnLimit != null && !(out.turnLimit > 0)) out.turnLimit = null;
   return out;
 }
 
 if (process.argv[1] && process.argv[1].endsWith('simulate.mjs')) {
   const args = readArgs(process.argv);
-  if (args.study) {
-    const rows = limitStudy({ games: args.games, turnLimit: args.turnLimit || 1000 });
-    console.log(['mission', 'file', 'cap', 'route', 'squad', 'wins', 'min', 'median', 'p90', 'at file'].join('\t'));
-    for (const row of rows) {
-      console.log([row.id, row.fileLimit, row.turnLimit, row.best, row.squad, row.wins + '/' + row.games, row.min ?? '-', row.median ?? '-', row.p90 ?? '-', row.atFile + '/' + row.games].join('\t'));
-      for (const [name, route] of Object.entries(row.routes)) console.log('  ' + name + '  ' + route.wins + '/' + row.games + '  at file ' + route.atFile + '  min ' + (route.min ?? '-') + '  ' + route.squad);
-    }
-    process.exit(0);
-  }
   if (args.campaign) {
-    const r = playCampaign(args.games, args.turnLimit);
-    console.log('games ' + r.games + (args.turnLimit ? '  turn-limit ' + args.turnLimit : ''));
+    const r = playCampaign(args.games);
+    console.log('games ' + r.games);
     for (const [id, rate] of Object.entries(r.rates)) {
       const line = `${id}  ${(rate * 100).toFixed(1)}%`;
       console.log(rate === 0 ? line + '  balance: a squad that can file the route still did not win' : line);
@@ -567,7 +486,7 @@ if (process.argv[1] && process.argv[1].endsWith('simulate.mjs')) {
     process.exit(0);
   }
   const games = args.games;
-  const rows = simulate({ games, turnLimit: args.turnLimit, ...(args.file ? { missionFile: args.file } : {}) });
+  const rows = simulate({ games, ...(args.file ? { missionFile: args.file } : {}) });
   for (const r of rows) {
     console.log(`${r.squad.padEnd(6)} ${r.roles.padEnd(16)} best ${(r.best * 100).toFixed(1)}%`);
     for (const [n, x] of Object.entries(r.routes)) console.log(`    ${n.padEnd(20)} ${(x.win * 100).toFixed(1).padStart(5)}%  order ${x.order}  wins by ${JSON.stringify(x.byRoute)}  avg turn ${x.avgTurn.toFixed(2)} PC ${x.avgPc.toFixed(1)} PO ${x.avgPo.toFixed(1)}`);

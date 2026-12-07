@@ -158,6 +158,7 @@ export function createState(mission, catalog, seed, propDefs = {}) {
       state: p.state || def.defaultState || null,                            // doors: locked | closed | open
       holds: [],
       reveals: p.reveals || [],                                              // notice boards: whose movements they reveal
+      setsFlag: p.setsFlag || null,
       dossier: p.dossier || null,
       sprite: p.sprite || null,
       overhang: !!p.overhang

@@ -10,12 +10,10 @@ import * as P from '../js/game/phases.js';
 import * as SQ from '../js/game/squad.js';
 import { noteRemoval } from '../js/game/rules.js';
 import { playWalkthrough, assertWalkthrough } from '../js/game/walkthrough.js';
+import { prepareMission } from '../js/game/mission.js';
 import { play } from '../tools/walkthrough/play.mjs';
 import { runs as m01 } from '../tools/walkthrough/m01.mjs';
 import { runs as m02, LO as lo2 } from '../tools/walkthrough/m02.mjs';
-import { runs as m03, LO as lo3 } from '../tools/walkthrough/m03.mjs';
-import { runs as m04, LO as lo4 } from '../tools/walkthrough/m04.mjs';
-import { runs as m05, LO as lo5 } from '../tools/walkthrough/m05.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = f => JSON.parse(readFileSync(new URL(f, root)));
@@ -83,26 +81,23 @@ export function runWalkthroughTests(t) {
     expectWin('m01', m01, null, 'documentation', 7, 'documentation');
     expectWin('m02', m02, lo2, 'documentation', 2, 'documentation');
     expectWin('m02', m02, lo2, 'pressure', 3, 'pressure');
-    expectWin('m03', m03, lo3, 'persuasion', 4, 'persuasion');
-    expectWin('m03', m03, lo3, 'documentation', 4, 'documentation');
-    expectWin('m04', m04, lo4, 'persuasion', 5, 'persuasion');
-    expectWin('m05', m05, lo5, 'persuasion', 3, 'persuasion');
-    expectWin('m05', m05, lo5, 'documentation', 5, 'documentation');
-    expectWin('m05', m05, lo5, 'pressure', 2, 'pressure');
+    expectWin('m02', m02, lo2, 'persuasion', 5, 'persuasion');
   });
 
-  t('m04 Pressure does not win because the train left, and a Detain does not crash', () => {
-    const row = m04.pressure;
-    const missed = play('m04', { squad: row[0], plan: row[1], budget: 10, loadouts: lo4, force: 'fail', seed: 1 });
-    assert.notEqual(missed.outcome && missed.outcome.result, 'win');
-    assert.equal(missed.s.targets.haldane.removed, false);
-    const held = play('m04', {
-      squad: row[0], plan: () => [{ d: 'KES', o: 'e_custody', t: 'haldane' }], budget: 10, loadouts: lo4, force: 'success', seed: 1,
-      patch: s => { s.ops.KES.location = 'platform2'; s.ops.KES.c = 4; s.ops.KES.r = 1; s.ops.TAM.location = 'platform2'; },
-    });
-    assert.equal(held.s.targets.haldane.removed, true);
-    assert.equal(held.outcome && held.outcome.result, 'win');
-    assert.equal(held.outcome.route, 'pressure');
+  t('a target who has left is not offered', () => {
+    const prepared = prepareMission(read('missions/m02-wellness-inspection.json'));
+    const s = createState(SQ.buildMission(prepared, ['KES', 'TAM']), catalog, 1, props);
+    s.ops.KES.location = 'canteen';
+    s.ops.KES.c = 3;
+    s.ops.KES.r = 3;
+    s.ops.TAM.location = 'canteen';
+    s.ops.TAM.c = 1;
+    s.ops.TAM.r = 4;
+    P.startMission(s);
+    R.switchView(s, 'canteen');
+    assert.equal(R.targetsFor(s, s.ops.KES).some(t => t.id === 'petra'), true);
+    s.targets.petra.left = true;
+    assert.equal(R.targetsFor(s, s.ops.KES).some(t => t.id === 'petra'), false);
   });
 
   t('a removal records its turn, so a beforeTurn win can see it', () => {

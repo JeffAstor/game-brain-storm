@@ -5,7 +5,7 @@ import { tipAttr, hideTips } from '../ui/tooltips.js';
 import { debriefWallet, classifyOutcome } from '../game/metrics.js';
 import { officerLine, displayCode } from '../game/narrative.js';
 import { TUNING } from '../data/tuning.js';
-import { settlePetition, advanceDay } from '../game/campaign.js';
+import { settlePetition, advanceDay, tally } from '../game/campaign.js';
 import { applyCarry } from '../game/mission.js';
 import { liveSnap } from '../game/rules.js';
 
@@ -53,6 +53,10 @@ export function mount(root, ctx, { missionId, state, squad }) {
       ctx.campaign.doneMissions = ctx.campaign.doneMissions || [];
       if (!ctx.campaign.doneMissions.includes(missionId)) ctx.campaign.doneMissions.push(missionId);
       ctx.campaign.index = (ctx.campaign.index || 0) + 1;
+      if (ctx.campaign.index >= ctx.campaign.missions.length) {
+        ctx.campaign.done = true;
+        ctx.campaign.ending = tally(ctx.campaign);
+      }
       const gap = ctx.campaign.daysBetween || 0;
       for (let i = 0; i < gap; i++) advanceDay(ctx.campaign);
     }

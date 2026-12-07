@@ -422,6 +422,7 @@
       4
      ],
      "use": "Search (covert): Ivo's copy. If it is taken, a lost mission becomes a partial: he leaves with nothing.",
+     "interact": "storage",
      "setsFlag": "coatSearched"
     },
     {
