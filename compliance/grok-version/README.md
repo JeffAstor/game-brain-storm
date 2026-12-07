@@ -50,19 +50,19 @@ node tools/play-ladder.mjs
 New assignment opens The Quarterly Return.
 
 1. Title. New assignment.
-2. World map. Before m03, pick the two staff who work the prep days (Halloway and the new join are already selected). Only those two are on the board. Close of day spends a prep day. There is no allocation and no levy on that gap.
-3. Staff Office. Before m03, before m04, and before m05. Recruits cost 2 PC. The petition is drawn here before m05 when Civic Centre Unrest is 3 or more. On the Major side (Unrest 5) the Heat is applied then. Otherwise it waits for the m05 debrief, and a successful Paper-class card waives it.
-4. Mission map. The 920px painting and the node file for that mission. Pick a route, then Assign operatives.
+2. World map. Close of day spends a day. This demo has no prep gap.
+3. Staff Office. Recruits cost 2 PC.
+4. Mission map. The 920px painting for that mission. Pick a route, then Assign operatives.
 5. Deploy. Wages first, then a budget from 5 up to what is left, and at most 12. Spending that budget to 0 is allowed. A penalty that takes PC to 0 or below loses.
-6. Transition, then one location board. The switcher shows Alert and Opposition for every board that holds an operative. Travel spends that operative's turn.
-7. Debrief. Success, partial, or failure, then the ledger. Return to the map, which stops at the Staff Office.
-8. After m05, the chapter end: Commended, Reassigned, or Retired.
+6. Transition, then one location board. The switcher shows Alert and Opposition for every room. Changing room repaints that room. Travel spends that operative's turn, and the board follows them when they arrive.
+7. Debrief. Success, partial, or failure, then the ledger.
+8. After m02, the chapter end: Commended, Reassigned, or Retired.
 
 Dossier and the timer sheet are `?shot=dossier` and `?shot=timers`.
 
 ## How a session is organised
 
-New assignment is the only campaign: one wallet for m01 through m05. Continue appears on the title when this browser already holds a save. The wallet starts at 20 and caps at 30. Unspent PC returns. Penalty PC does not. Heat and rank carry forward. The world map shows the mission as n of 5, and the day never passes its cap. Finishing the last mission writes Commended, Reassigned, or Retired.
+New assignment is the demo campaign: one wallet for m01 and m02. The later mission files stay in the repo and are not on this ladder. Continue appears on the title when this browser already holds a save. The wallet starts at 20 and caps at 30. Unspent PC returns. Penalty PC does not. Heat and rank carry forward. The world map shows the mission as n of 2, and the day never passes its cap. Finishing m02 writes Commended, Reassigned, or Retired.
 
 ## Missions
 

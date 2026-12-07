@@ -918,7 +918,25 @@ export function travelOperative(s, opId, exitId) {
   return true;
 }
 
+/** An empty cell next to an arrival, skipping the one the first operative keeps. A prop that does not block movement still counts as taken, so the pair does not stand on the notice in the only corridor. */
+function nearestOpenCell(s, loc, from, taken) {
+  const map = boardOf(s, loc);
+  let best = null;
+  for (let r = 0; r < map.size.rows; r++) for (let c = 0; c < map.size.cols; c++) {
+    const k = c + ',' + r;
+    if (taken.has(k) || enterCost(map, c, r) === Infinity) continue;
+    if (targetAt(s, c, r, loc) || propBlocksMove(propAt(s, c, r, loc), s.turn)) continue;
+    const clutter = propAt(s, c, r, loc) ? 1 : 0;
+    const dist = Math.abs(c - from.c) + Math.abs(r - from.r);
+    if (!best || dist < best.dist || (dist === best.dist && (clutter < best.clutter || (clutter === best.clutter && (c < best.c || (c === best.c && r < best.r)))))) {
+      best = { c, r, dist, clutter };
+    }
+  }
+  return best;
+}
+
 export function tickTransit(s) {
+  const landed = [];
   for (const id of s.opOrder) {
     const op = s.ops[id];
     if (!op.transit) continue;
@@ -928,7 +946,33 @@ export function tickTransit(s) {
     op.c = op.transitCell[0];
     op.r = op.transitCell[1];
     op.transitTo = null;
+    op.landed = true;
+    landed.push(id);
     logLine(s, `${op.label || op.name || op.id} arrives.`);
+  }
+  const groups = new Map();
+  for (const id of landed) {
+    const op = s.ops[id];
+    const k = op.location + '@' + op.c + ',' + op.r;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(id);
+  }
+  for (const ids of groups.values()) {
+    if (ids.length < 2) continue;
+    const loc = s.ops[ids[0]].location;
+    const taken = new Set();
+    for (const id of s.opOrder) {
+      const o = s.ops[id];
+      if (o.location === loc && !o.transit) taken.add(o.c + ',' + o.r);
+    }
+    for (let i = 1; i < ids.length; i++) {
+      const op = s.ops[ids[i]];
+      const spot = nearestOpenCell(s, loc, op, taken);
+      if (!spot) continue;
+      op.c = spot.c;
+      op.r = spot.r;
+      taken.add(spot.c + ',' + spot.r);
+    }
   }
 }
 

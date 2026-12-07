@@ -19,6 +19,7 @@ import { runRedesignTests } from './redesign.test.mjs';
 import { runNarrativeTests } from './narrative.test.mjs';
 import { runLiveTests } from './live.test.mjs';
 import { runWalkthroughTests } from './walkthrough.test.mjs';
+import { runBoardTests } from './board.test.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = f => JSON.parse(readFileSync(new URL(f, root)));
@@ -937,5 +938,6 @@ runRedesignTests(t);
 runNarrativeTests(t);
 runLiveTests(t);
 runWalkthroughTests(t);
+runBoardTests(t);
 
 console.log(`\n${n} tests passed`);

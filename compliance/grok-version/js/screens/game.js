@@ -393,7 +393,18 @@ export function mount(root, ctx, params = {}) {
       const ev = P.runOpposition(s); renderAll();
       for (const e of ev) if (e.kind === 'undermine') board.flashTarget(e.target, e.comp);
       if (s.outcome) { later(() => ctx.go('result', { missionId, state: s, squad }), 1600); return; }
-      later(() => { P.nextTurn(s); ui.busy = false; if (s.outcome) ctx.go('result', { missionId, state: s, squad }); else renderAll(); }, ev.length ? 1800 : 700);
+      later(() => {
+        P.nextTurn(s);
+        const arrived = s.opOrder.filter(id => s.ops[id].landed);
+        if (arrived.length) {
+          const prefer = ui.selected && arrived.includes(ui.selected) ? ui.selected : arrived[0];
+          if (s.ops[prefer].location) R.switchView(s, s.ops[prefer].location);
+          for (const id of arrived) s.ops[id].landed = false;
+        }
+        ui.busy = false;
+        if (s.outcome) ctx.go('result', { missionId, state: s, squad });
+        else renderAll();
+      }, ev.length ? 1800 : 700);
     }
   }
 

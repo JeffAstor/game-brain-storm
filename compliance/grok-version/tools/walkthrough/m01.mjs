@@ -1,6 +1,5 @@
 import { play, many, show } from './play.mjs';
 const LO = { HAL: ['t_present','t_reassure','carbon_copy','t_stipend','t_cite'], SAR: ['p_counter','p_dup','p_sign','x_search'], TAM: ['s_observe','s_copy','x_search','s_pick'], WEL: ['e_presence','e_cite','e_declare','e_force'] };
-const LO_WELX = { ...LO, WEL: ['e_presence','e_cite','e_declare','x_search'] };
 const LO_DOC = { ...LO, WEL: ['e_presence','e_cite','e_force','x_read'] };
 const done = (s, id) => s.flags['option.' + id];
 // A. Pressure: TAM + WEL (credit book -> Leverage on Draskovic -> Order the declaration)
@@ -13,14 +12,7 @@ const pressure = (s, T) => {
   if (s.targets.draskovic.location === 'bread_line') return [{ mv: 'WEL', to: [3, 1] }, { mv: 'TAM', to: [4, 2] }, { d: 'WEL', o: 'e_declare', t: 'draskovic' }, { d: 'TAM', o: 's_observe', t: 'draskovic' }];
   return [];
 };
-// A2. build exploit: WEL alone takes the book and orders KRAL (override dropped target:draskovic)
-const exploit = (s, T) => {
-  if (T === 1) return [{ tr: 'TAM', exit: 'ho_to_bread' }, { tr: 'WEL', exit: 'ho_to_bread' }];
-  if (T === 2) return [{ mv: 'WEL', to: [3, 1] }];
-  if (!s.ops.WEL.carry.length) return [{ mv: 'WEL', to: [6, 2] }, { d: 'WEL', o: 'x_search', t: 'cash_drawer' }];
-  return [{ d: 'WEL', o: 'e_declare', t: 'kral' }];
-};
-// B. Documentation: WEL forces the flap, SAR takes the register, signs when Draskovic is back (T6)
+// Documentation: WEL forces the flap, SAR takes the register, signs when Draskovic is back (T6)
 const doc = (s, T) => {
   const reg = s.ops.SAR.carry.includes('register');
   if (T === 1) return [{ mv: 'WEL', to: [2, 3] }, { mv: 'SAR', to: [1, 4] }, { d: 'WEL', o: 'e_force', t: 'counter_flap' }];
@@ -44,7 +36,7 @@ const pers = (s, T) => {
   const t = l3.compliance <= l5.compliance ? 'landing3' : 'landing5';
   return [{ mv: 'HAL', to: [5, 4] }, { mv: 'HAL', to: [4, 4] }, { mv: 'SAR', to: [3, 3] }, { mv: 'SAR', to: [3, 4] }, stip(t), { d: 'SAR', o: 'p_counter', t: 'landing5' }];
 };
-export const runs = { pressure: [['TAM', 'WEL'], pressure, LO], exploitKral: [['TAM', 'WEL'], exploit, LO_WELX], documentation: [['SAR', 'WEL'], doc, LO_DOC], persuasion: [['HAL', 'SAR'], pers, LO] };
+export const runs = { pressure: [['TAM', 'WEL'], pressure, LO], documentation: [['SAR', 'WEL'], doc, LO_DOC], persuasion: [['HAL', 'SAR'], pers, LO] };
 const which = process.argv[2];
 if (process.env.FIX) globalThis.PATCH = s => { delete s.options.p_sign.requires.adjacentProp; };
 const isMain = process.argv[1] && process.argv[1].endsWith('m01.mjs');

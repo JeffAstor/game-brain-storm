@@ -52,102 +52,132 @@ function drawEdges(board, map) {
 }
 
 export function createBoardView(stageEl, s, handlers, propDefs = {}) {
-  const m = s.mission, { cols, rows } = m.map.size;
+  const m = s.mission;
   const board = qs('#board', stageEl);
   let gridMode = 0;
-  board.style.setProperty('--cols', cols);
-  board.style.setProperty('--rows', rows);
   board.classList.add(GRID_MODES[0]);
-
-  /* ---- static layers */
   const art = qs('.map-art', board);
-  if (m.map.image) art.style.backgroundImage = `url("${m.map.image}")`;
   const markersEl = qs('#markers', board), cellsEl = qs('#cells', board), npcEl = qs('#npcs', board), tokEl = qs('#optokens', board);
   const propsEl = qs('#props', board);
   const fogDark = qs('#fogDark', board), fogDim = qs('#fogDim', board);
+  const dims = () => s.mission.map.size;
+  const pos = (e, c, r) => {
+    const { cols, rows } = dims();
+    e.style.left = ((c + 0.5) / cols * 100) + '%';
+    e.style.top = ((r + 0.5) / rows * 100) + '%';
+  };
+  const wipe = node => { while (node.firstChild) node.removeChild(node.firstChild); };
 
-  const pos = (e, c, r) => { e.style.left = ((c + 0.5) / cols * 100) + '%'; e.style.top = ((r + 0.5) / rows * 100) + '%'; };
-  if (!m.map.image) board.classList.add('no-map');
-  let floorsEl = qs('#floors', board);
-  if (!floorsEl) { floorsEl = el('div', 'floors'); floorsEl.id = 'floors'; board.insertBefore(floorsEl, art); }
-  if (!m.map.image) for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const def = cellDef(m.map, c, r) || {};
-    const f = el('div', 'floor'); f.dataset.s = def.style || ''; floorsEl.appendChild(f);
-  }
-  let tilesEl = qs('#tiles', board);
-  if (!tilesEl) { tilesEl = el('div', 'tiles'); tilesEl.id = 'tiles'; propsEl.before(tilesEl); }
-  for (const tile of m.map.tiles || []) {
-    const n = el('div', 'tile');
-    const cellPx = 128 * (tile.h || 1);
-    const tall = !!(tile.px && tile.px[1] > cellPx);
-    n.style.left = (tile.c / cols * 100) + '%';
-    n.style.width = (tile.w / cols * 100) + '%';
-    n.style.backgroundImage = `url("${tile.image}")`;
-    if (tall) {
-      const ratio = tile.px[1] / cellPx;
-      n.style.top = ((tile.r + tile.h) / rows * 100) + '%';
-      n.style.height = (tile.h * ratio / rows * 100) + '%';
-      n.style.transform = 'translateY(-100%)';
-      n.style.backgroundPosition = 'center bottom';
-    } else {
-      n.style.top = (tile.r / rows * 100) + '%';
-      n.style.height = (tile.h / rows * 100) + '%';
+  /** Art, grid, walls, props and people for the location on screen. One builder, used again when the view changes. */
+  function layout() {
+    const map = s.mission.map;
+    const { cols, rows } = map.size;
+    board.style.setProperty('--cols', cols);
+    board.style.setProperty('--rows', rows);
+    board.classList.toggle('no-map', !map.image);
+    art.style.backgroundImage = map.image ? `url("${map.image}")` : '';
+    let floorsEl = qs('#floors', board);
+    if (!floorsEl) { floorsEl = el('div', 'floors'); floorsEl.id = 'floors'; board.insertBefore(floorsEl, art); }
+    wipe(floorsEl);
+    if (!map.image) for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const def = cellDef(map, c, r) || {};
+      const f = el('div', 'floor'); f.dataset.s = def.style || ''; floorsEl.appendChild(f);
     }
-    tilesEl.appendChild(n);
-  }
-  drawEdges(board, m.map);
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const def = cellDef(m.map, c, r) || {};
-    const cell = el('div', 'cell');
-    cell.dataset.c = c; cell.dataset.r = r; cell.dataset.s = def.style || '';
-    cell.title = `${String.fromCharCode(65 + c)}${r + 1} · ${def.name || ''}${typeof def.cost === 'number' ? ' (cost ' + def.cost + ')' : ''}`;
-    cellsEl.appendChild(cell);
-  }
-  // Landmarks: optional name captions (map.landmarks). `at` = [col,row] centre; otherwise the centre of `cells`.
-  for (const lm of m.map.landmarks || []) {
-    const cx = lm.at ? lm.at[0] + 0.5 : lm.cells.reduce((a, c) => a + c[0], 0) / lm.cells.length + 0.5;
-    const cy = lm.at ? lm.at[1] + 0.5 : lm.cells.reduce((a, c) => a + c[1], 0) / lm.cells.length + 0.5;
-    const cap = el('div', 'landmark', esc(lm.name.toUpperCase()));
-    cap.style.left = (cx / cols * 100) + '%'; cap.style.top = (cy / rows * 100) + '%';
-    markersEl.appendChild(cap);
-  }
-  // Props: sprites from data/props.json, under the fog. Interactable ones carry a tooltip and state classes.
-  for (const id of s.propOrder) {
-    const p = s.props[id];
-    if (p.location && s.view && p.location !== s.view) continue;
-    const def = propDefs[p.prop] || {};
-    const src = p.sprite || def.sprite || '';
-    const n = el('div', `prop prop-${p.prop}${def.layer === 'wall' ? ' prop-wall' : ''}${p.interact ? ' prop-int' : ''}${p.overhang ? ' prop-overhang' : ''}`,
-      `${src ? `<img src="${esc(src)}" alt="">` : ''}<i class="prop-lock" aria-hidden="true"></i><i class="prop-doc" aria-hidden="true"></i>`);
-    n.dataset.id = id;
-    if (p.overhang) { n.style.setProperty('--ratio', '1.2578125'); n.style.left = ((p.c + 0.5) / cols * 100) + '%'; n.style.top = ((p.r + 1) / rows * 100) + '%'; }
-    else pos(n, p.c, p.r);
-    propsEl.appendChild(n);
-  }
-  for (const id of s.targetOrder) {
-    const t = s.targets[id];
-    if (t.location && s.view && t.location !== s.view) continue;
-    if (t.removed) continue;
-    const face = t.portrait ? `<img src="${esc(t.portrait)}" alt="">` : t.tag;
-    const n = el('div', `npc npc-${t.kind}${t.portrait ? ' has-img' : ''}`,
-      `<span class="npc-ring"></span><span class="npc-core">${face}</span><b class="npc-pct"></b><i class="npc-rq">?</i><i class="ag">!</i><i class="npc-eye" aria-hidden="true"></i><span class="npc-cap">${esc(t.tag)}</span>`);
-    n.dataset.id = id; n.dataset.tip = 'npc'; n.dataset.tipPlace = 'top';
-    npcEl.appendChild(n);
-  }
-  for (const id of s.opOrder) {
-    const o = s.ops[id];
-    if (o.location && s.view && o.location !== s.view) continue;
-    if (o.transit) continue;
-    const role = m.roles[o.role];
-    const src = o.token || (role && role.portrait);
-    const face = src ? `<img src="${esc(src)}" alt="">` : id;
-    const t = el('button', 'optok' + (src ? ' has-img' : ''), `<span class="ring">${face}</span><span class="cap">${id}</span><span class="lk"></span><i class="tok-doc" aria-hidden="true"></i>`);
-    t.type = 'button'; t.dataset.id = id; t.style.setProperty('--c', o.color);
-    t.title = `${id} • ${o.label} (${role.label})`;
-    tokEl.appendChild(t);
+    let tilesEl = qs('#tiles', board);
+    if (!tilesEl) { tilesEl = el('div', 'tiles'); tilesEl.id = 'tiles'; propsEl.before(tilesEl); }
+    wipe(tilesEl);
+    for (const tile of map.tiles || []) {
+      const n = el('div', 'tile');
+      const cellPx = 128 * (tile.h || 1);
+      const tall = !!(tile.px && tile.px[1] > cellPx);
+      n.style.left = (tile.c / cols * 100) + '%';
+      n.style.width = (tile.w / cols * 100) + '%';
+      n.style.backgroundImage = `url("${tile.image}")`;
+      if (tall) {
+        const ratio = tile.px[1] / cellPx;
+        n.style.top = ((tile.r + tile.h) / rows * 100) + '%';
+        n.style.height = (tile.h * ratio / rows * 100) + '%';
+        n.style.transform = 'translateY(-100%)';
+        n.style.backgroundPosition = 'center bottom';
+      } else {
+        n.style.top = (tile.r / rows * 100) + '%';
+        n.style.height = (tile.h / rows * 100) + '%';
+      }
+      tilesEl.appendChild(n);
+    }
+    const oldEdges = qs('#edges', board);
+    if (oldEdges) oldEdges.remove();
+    drawEdges(board, map);
+    wipe(cellsEl);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const def = cellDef(map, c, r) || {};
+      const cell = el('div', 'cell');
+      cell.dataset.c = c; cell.dataset.r = r; cell.dataset.s = def.style || '';
+      cell.title = `${String.fromCharCode(65 + c)}${r + 1} · ${def.name || ''}${typeof def.cost === 'number' ? ' (cost ' + def.cost + ')' : ''}`;
+      cellsEl.appendChild(cell);
+    }
+    wipe(markersEl);
+    for (const lm of map.landmarks || []) {
+      const cx = lm.at ? lm.at[0] + 0.5 : lm.cells.reduce((a, c) => a + c[0], 0) / lm.cells.length + 0.5;
+      const cy = lm.at ? lm.at[1] + 0.5 : lm.cells.reduce((a, c) => a + c[1], 0) / lm.cells.length + 0.5;
+      const cap = el('div', 'landmark', esc(lm.name.toUpperCase()));
+      cap.style.left = (cx / cols * 100) + '%'; cap.style.top = (cy / rows * 100) + '%';
+      markersEl.appendChild(cap);
+    }
+    wipe(propsEl);
+    for (const id of s.propOrder) {
+      const p = s.props[id];
+      if (p.hidden || (p.location && s.view && p.location !== s.view)) continue;
+      const def = propDefs[p.prop] || {};
+      const src = p.sprite || def.sprite || '';
+      const n = el('div', `prop prop-${p.prop}${def.layer === 'wall' ? ' prop-wall' : ''}${p.interact ? ' prop-int' : ''}${p.overhang ? ' prop-overhang' : ''}`,
+        `${src ? `<img src="${esc(src)}" alt="">` : ''}<i class="prop-lock" aria-hidden="true"></i><i class="prop-doc" aria-hidden="true"></i>`);
+      n.dataset.id = id;
+      if (p.overhang) { n.style.setProperty('--ratio', '1.2578125'); n.style.left = ((p.c + 0.5) / cols * 100) + '%'; n.style.top = ((p.r + 1) / rows * 100) + '%'; }
+      else pos(n, p.c, p.r);
+      propsEl.appendChild(n);
+    }
+    wipe(npcEl);
+    for (const id of s.targetOrder) {
+      const t = s.targets[id];
+      if (t.location && s.view && t.location !== s.view) continue;
+      if (t.removed || t.left) continue;
+      const face = t.portrait ? `<img src="${esc(t.portrait)}" alt="">` : t.tag;
+      const n = el('div', `npc npc-${t.kind}${t.portrait ? ' has-img' : ''}`,
+        `<span class="npc-ring"></span><span class="npc-core">${face}</span><b class="npc-pct"></b><i class="npc-rq">?</i><i class="ag">!</i><i class="npc-eye" aria-hidden="true"></i><span class="npc-cap">${esc(t.tag)}</span>`);
+      n.dataset.id = id; n.dataset.tip = 'npc'; n.dataset.tipPlace = 'top';
+      npcEl.appendChild(n);
+    }
+    wipe(tokEl);
+    for (const id of s.opOrder) {
+      const o = s.ops[id];
+      if (o.location && s.view && o.location !== s.view) continue;
+      if (o.transit) continue;
+      const role = m.roles[o.role];
+      const src = o.token || (role && role.portrait);
+      const face = src ? `<img src="${esc(src)}" alt="">` : id;
+      const t = el('button', 'optok' + (src ? ' has-img' : ''), `<span class="ring">${face}</span><span class="cap">${id}</span><span class="lk"></span><i class="tok-doc" aria-hidden="true"></i>`);
+      t.type = 'button'; t.dataset.id = id; t.style.setProperty('--c', o.color);
+      t.title = `${id} • ${o.label} (${role.label})`;
+      tokEl.appendChild(t);
+    }
   }
 
-  /* ---- events */
+  let laid = '';
+  function sync() {
+    const map = s.mission.map;
+    const here = id => {
+      const ent = s.props[id] || s.targets[id] || s.ops[id];
+      return ent && (!ent.location || ent.location === s.view) && !ent.removed && !ent.left && !ent.hidden && !ent.transit;
+    };
+    const sig = [s.view, map.size.cols, map.size.rows, map.image || '', (map.edges || []).length, (map.tiles || []).length,
+      s.propOrder.filter(here).join(','), s.targetOrder.filter(here).join(','), s.opOrder.filter(here).join(',')].join('|');
+    if (sig === laid) return;
+    laid = sig;
+    layout();
+  }
+
+  /* ---- events. The containers stay; layout only replaces their children. */
   cellsEl.addEventListener('click', e => {
     const cell = e.target.closest('.cell'); if (cell) handlers.onCell(+cell.dataset.c, +cell.dataset.r, cell);
   });
@@ -155,6 +185,8 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
 
   /** Fit the board inside its frame, square cells, contained on both axes. */
   function fit() {
+    sync();
+    const { cols, rows } = dims();
     const box = board.parentElement;
     const pad = 8;
     const w = box.clientWidth - pad * 2;
@@ -170,6 +202,7 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
 
   /** @param view {{selected:string|null, pos:Object}} pos = optional per-operative position override (movement animation) */
   function renderTokens(view) {
+    sync();
     for (const t of qsa('.optok', tokEl)) {
       const o = s.ops[t.dataset.id], p = (view.pos && view.pos[o.id]) || o;
       const off = !!(o.transit || (s.view && o.location && o.location !== s.view));
@@ -228,6 +261,7 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
 
   /** Highlight reachable cells (movement) or valid target cells (directive). `reach` from rules.reachable(). */
   function renderCells(view, reach) {
+    sync();
     const sel = view.selected ? s.ops[view.selected] : null, tg = {};
     if (s.phase === 'directive' && sel) sel.targets.forEach(t => { const x = entityById(s, t.id); tg[key(x.c, x.r)] = true; });
     for (const cell of qsa('.cell', cellsEl)) {
@@ -242,6 +276,8 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
 
   /** Fog: unexplored = near black, explored but not currently visible = dimmed. One mask pixel per cell. */
   function renderFog() {
+    sync();
+    const { cols, rows } = dims();
     const fog = m.fog || { enabled: true };
     const mk = () => { const cv = document.createElement('canvas'); cv.width = cols; cv.height = rows; return cv; };
     const dark = mk(), dim = mk(), dx = dark.getContext('2d'), mx = dim.getContext('2d');
@@ -272,5 +308,6 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
     return ['subtle grid', 'cell types', 'no grid'][gridMode];
   }
 
-  return { fit, renderTokens, renderCells, renderFog, pulse, flashTarget, cycleGrid };
+  sync();
+  return { fit, renderTokens, renderCells, renderFog, pulse, flashTarget, cycleGrid, sync };
 }
