@@ -11,7 +11,7 @@ import { roleOptions } from '../game/optionInfo.js';
 import * as SQ from '../game/squad.js';
 import { TUNING } from '../data/tuning.js';
 import { deployBudget, wageFor, suggestedBudget, refusalFor, applyRefusalOverride, heatEffects, assessDeploy, knownCardsPc } from '../game/metrics.js';
-import { officerLine, displayCode } from '../game/narrative.js';
+import { officerLine, displayCode, NARRATIVE } from '../game/narrative.js';
 import { prepareMission } from '../game/mission.js';
 
 const RISK = { low: 'Low', moderate: 'Moderate', high: 'High' };
@@ -53,12 +53,16 @@ export function mount(root, ctx, params = {}) {
     const token = face && face.includes('/tokens/');
     const figure = `<img class="fig-img${token ? ' is-token' : ''}" src="${esc(face)}" alt="${esc(p.label || role.label)}">`;
     const req = (sq.required || []).includes(p.role) ? `<span class="meta-chip diff"${tipAttr('squad.required')}>Required</span>` : '';
+    const hire = (NARRATIVE.campaign.roster.hireLines || {})[p.code || p.id] || {};
+    const office = NARRATIVE.campaign.staffOffice || {};
     const refusedMark = p.refused ? `<span class="meta-chip diff">Refused</span>` : '';
+    const refusedLines = p.refused ? `<p class="opc-desc">${esc(hire.refusal || '')}</p><p class="opc-desc">${esc(office.overridePrompt || '')}</p>` : '';
     const lentMark = p.lent ? `<span class="meta-chip">Lent</span>` : '';
     return `<article class="opcard" data-id="${p.id}" style="--c:${p.color}">
       <div class="fig">${figure}<span class="fig-id">${esc(p.code || displayCode(p.id))}</span></div>
       <div class="opc-body">
         <div class="opc-head"><div><span class="eyebrow">${esc(role.title || '')}</span><h3>${esc(role.label)}</h3><small>${esc(p.code || displayCode(p.id))} &bull; ${esc(p.label)}</small></div>${req}${refusedMark}${lentMark}</div>
+        ${refusedLines}
         ${officerLine(p.id, 'assign') ? `<p class="opc-desc">${esc(officerLine(p.id, 'assign'))}</p>` : ''}
         <p class="opc-desc">${esc(role.description || '')}</p>
         ${routeChips ? `<div class="opc-routes">${routeChips}</div>` : ''}
@@ -83,6 +87,7 @@ export function mount(root, ctx, params = {}) {
       </div>
       <div class="squad-msg" id="squadMsg"></div>
       <div class="squad-wallet" id="wallet"></div>
+      ${sq.pool.some(p => p.refused) ? `<p class="lede">${esc((NARRATIVE.campaign.staffOffice.m02 || {}).refusal || '')}</p>` : ''}
       <div class="opcards">${cards}</div>
     </div>
   </div>`;

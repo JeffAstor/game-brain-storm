@@ -5,12 +5,11 @@
 import { esc, qs } from './dom.js';
 import { tipAttr } from './tooltips.js';
 import { openModal } from './modal.js';
-import { optionsFor, supportsFor, assessRisk, watchersOf, itemsAtHand } from '../game/rules.js';
+import { optionsFor, supportsFor, assessRisk, chanceFor, watchersOf, itemsAtHand } from '../game/rules.js';
 import { entityById } from '../game/state.js';
 import { TUNING } from '../data/tuning.js';
 
 const RISK_LABEL = Object.fromEntries(TUNING.risk.ladder.map(r => [r.id, r.label]));
-const RUNG = TUNING.risk.ladder.map(r => r.id);
 const KIND_LABEL = { site: 'Location', organiser: 'Agitator', group: 'Group token', clerk: 'Official', guard: 'Guard', door: 'Door', cabinet: 'Cabinet', desk: 'Desk', radio: 'Radio', notice: 'Notice board' };
 const STATE_LABEL = { locked: 'locked', closed: 'closed', open: 'open' };
 
@@ -48,14 +47,18 @@ export function openDirectiveModal(s, op, onChoose) {
     body.innerHTML = '';
     const rows = opts.map(o => {
       const assessed = assessRisk(s, op, o, t, { crossRole: !!o.crossRole });
-      const risk = assessed.rung, pct = Math.round(assessed.chance * 100), watched = assessed.watched;
-      const dir = RUNG.indexOf(risk) - RUNG.indexOf(o.risk);
-      const riskTip = dir < 0 ? tipAttr('risk.improved', `${RISK_LABEL[o.risk]} to ${RISK_LABEL[risk]}: ${pct}% chance`)
-        : dir > 0 ? tipAttr('risk.watched', `${RISK_LABEL[o.risk]} to ${RISK_LABEL[risk]}: ${pct}% chance`)
-        : tipAttr('risk.' + risk, `${pct}% chance of success${watched && sup.length ? ' (support and the watching guard cancel out)' : ''}`);
+      const watched = assessed.watched;
+      const basePct = Math.round(chanceFor(s, o.risk) * 100);
+      const rollPct = Math.round(assessed.chance * 100);
+      const steps = [];
+      if (assessed.resolveStep) steps.push('Resolve ' + (assessed.resolveStep > 0 ? '+' : '') + assessed.resolveStep);
+      for (const name of assessed.supports || []) steps.push(name);
+      if (assessed.leverage) steps.push('Leverage: ignores Resolve');
+      const riskTip = tipAttr('chance', `${RISK_LABEL[o.risk] || o.risk} ${basePct}%. Rolls at ${rollPct}%.${steps.length ? ' ' + steps.join(', ') + '.' : ''}`);
       const note = [o.covert ? `<em${tipAttr('covert')}>covert${watched ? ', guard watching' : ''}</em>` : '', sup.length ? `<em>(${esc(sup[0].toLowerCase())})</em>` : ''].filter(Boolean).join(' ');
+      const stepLine = steps.length ? `<small class="dm-steps">${esc(steps.join(' · '))}</small>` : '';
       return `<button type="button" class="dm-opt" data-opt="${o.id}"><span class="dm-opt-main"><b>${esc(o.title)}</b><small>${esc(o.preview || '')} ${note}</small></span>` +
-        `<span class="dm-opt-meta"><span class="rb rb-${risk}"${riskTip}>${RISK_LABEL[risk]}${dir < 0 ? ' &darr;' : dir > 0 ? ' &uarr;' : ''}</span><span class="dm-pct"${tipAttr('chance')}>${pct}%</span><span class="pcc${o.pc ? '' : ' is-none'}"${tipAttr(o.pc ? 'pc.cost' : 'pc.none')}>${o.pc ? '&minus;' + o.pc + ' PC' : 'No PC'}</span></span></button>`;
+        `<span class="dm-opt-meta"><span class="rb rb-${o.risk}"${riskTip}>${RISK_LABEL[o.risk] || o.risk}</span><span class="dm-pct"${tipAttr('chance')}>${basePct}%</span>${stepLine}<span class="pcc${o.pc ? '' : ' is-none'}"${tipAttr(o.pc ? 'pc.cost' : 'pc.none')}>${o.pc ? '&minus;' + o.pc + ' PC' : 'No PC'}</span></span></button>`;
     });
     body.innerHTML = (rows.length ? rows.join('') : '<div class="dm-empty">No option currently qualifies for this target. Unmet requirements are not listed.</div>') +
       '<button type="button" class="dm-opt dm-pass" data-opt="pass" data-tip="pass"><span class="dm-opt-main"><b>Pass</b><small>No directive this turn. No cost.</small></span><span class="dm-opt-meta"><span class="rb rb-none">&mdash;</span><span class="pcc is-none">No PC</span></span></button>';

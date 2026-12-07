@@ -392,7 +392,8 @@
        "id": "petra",
        "lines": {
         "intro": "Inspectors? We weren't expecting you. We were expecting the bulletin.",
-        "observed": "Her notes begin: Comrades, we owe our good health to the Directorate."
+        "observed": "Her notes begin: Comrades, we owe our good health to the Directorate.",
+        "leverage": "Where did you get that book?"
        },
        "schedule": [
         {
@@ -462,6 +463,16 @@
       {
        "id": "union_board",
        "flavour": "Lind, P. Notes for 13:00. First line: Comrades, we owe our good health to the Directorate."
+      },
+      {
+       "id": "petra_locker",
+       "flavour": "Lind, P. The padlock is newer than the locker."
+      }
+     ],
+     "items": [
+      {
+       "id": "fund_book",
+       "flavour": "Strike fund, dues ledger. The last column does not add up."
       }
      ]
     }

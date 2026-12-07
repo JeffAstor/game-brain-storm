@@ -192,7 +192,8 @@
       "petra",
       "table_a",
       "table_b"
-     ]
+     ],
+     "interact": "notice"
     },
     {
      "id": "booth",
@@ -581,7 +582,8 @@
       3
      ],
      "use": "Search: Requisition 7 (Leverage on Rusk: the stew is short-weight). Makes the hygiene report a step safer and ignores her Resolve.",
-     "blocksMove": true
+     "blocksMove": true,
+     "interact": "storage"
     }
    ],
    "items": [
@@ -683,9 +685,29 @@
       "petra"
      ],
      "setsFlag": "notesRead"
+    },
+    {
+     "id": "petra_locker",
+     "prop": "locker",
+     "name": "Petra's locker",
+     "cell": [
+      1,
+      0
+     ],
+     "interact": "storage",
+     "blocksMove": true,
+     "use": "Search: the strike-fund book (Leverage on Petra: the fund is short). Ignores her Resolve and makes the next Talker or Enforcer card on her a step safer."
     }
    ],
-   "items": [],
+   "items": [
+    {
+     "id": "fund_book",
+     "name": "Strike-fund book",
+     "in": "petra_locker",
+     "leverageOn": "petra",
+     "use": "Leverage on Petra Lind."
+    }
+   ],
    "exits": [
     {
      "id": "lo_to_lf",
@@ -766,11 +788,15 @@
   "overrides": {
    "p_hygiene": {
     "requires": {
-     "target": "rusk"
+     "target": "rusk",
+     "leverage": true
     }
    },
    "e_custody": {
-    "recharge": 1
+    "recharge": 1,
+    "bad": {
+     "pc": 0
+    }
    },
    "e_poison": {
     "requires": {

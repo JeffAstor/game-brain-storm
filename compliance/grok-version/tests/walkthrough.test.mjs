@@ -79,9 +79,98 @@ export function runWalkthroughTests(t) {
     expectWin('m01', m01, null, 'pressure', 4, 'pressure');
     expectWin('m01', m01, null, 'persuasion', 5, 'persuasion');
     expectWin('m01', m01, null, 'documentation', 7, 'documentation');
-    expectWin('m02', m02, lo2, 'documentation', 2, 'documentation');
+    expectWin('m02', m02, lo2, 'documentation', 4, 'documentation');
     expectWin('m02', m02, lo2, 'pressure', 3, 'pressure');
     expectWin('m02', m02, lo2, 'persuasion', 5, 'persuasion');
+  });
+
+  function openM02(squad) {
+    const prepared = prepareMission(read('missions/m02-wellness-inspection.json'));
+    const s = createState(SQ.buildMission(prepared, squad), catalog, 1, props);
+    P.startMission(s);
+    return s;
+  }
+  function stand(s, id, loc, c, r) {
+    s.ops[id].location = loc;
+    s.ops[id].c = c;
+    s.ops[id].r = r;
+  }
+  function finish(s) {
+    for (const id of s.opOrder) if (s.ops[id].targets.length && !s.ops[id].dir) R.lockDirective(s, id, 'pass');
+    P.lockAndResolve(s);
+  }
+
+  t('Detain on Petra is 25% until her locker is searched, then 65%', () => {
+    const s = openM02(['KES', 'TAM']);
+    stand(s, 'KES', 'canteen', 3, 3);
+    stand(s, 'TAM', 'locker_room', 1, 1);
+    const plain = R.assessRisk(s, s.ops.KES, s.options.e_custody, s.targets.petra);
+    assert.equal(plain.rung, 'veryHigh');
+    assert.equal(Math.round(plain.chance * 100), 25);
+    R.switchView(s, 'locker_room');
+    P.endMovement(s);
+    assert.equal(R.lockDirective(s, 'TAM', 'x_search', 'petra_locker'), true, 'TAM can search the locker');
+    s.ops.TAM.dir.chance = 1;
+    finish(s);
+    assert.ok(s.targets.petra.leverage > 0);
+    const safer = R.assessRisk(s, s.ops.KES, s.options.e_custody, s.targets.petra);
+    assert.equal(safer.rung, 'moderate');
+    assert.equal(Math.round(safer.chance * 100), 65);
+    if (!s.outcome) { P.runOpposition(s); P.nextTurn(s); }
+    R.switchView(s, 'canteen');
+    P.endMovement(s);
+    assert.equal(R.lockDirective(s, 'KES', 'e_custody', 'petra'), true);
+    s.ops.KES.dir.chance = 1;
+    finish(s);
+    assert.equal(s.targets.petra.leverage, 0);
+  });
+
+  t('the hygiene report is not offered until the clipboard is searched', () => {
+    const s = openM02(['SAR', 'TAM']);
+    stand(s, 'SAR', 'kitchen', 2, 2);
+    stand(s, 'TAM', 'kitchen', 1, 2);
+    R.switchView(s, 'kitchen');
+    P.endMovement(s);
+    const before = R.menuOptions(s, s.ops.SAR, s.ops.SAR.targets.find(t => t.id === 'rusk') || { id: 'rusk', kind: 'clerk', adjacent: true });
+    assert.equal(before.some(o => o.id === 'p_hygiene'), false);
+    s.ops.SAR.c = 4; s.ops.SAR.r = 3;
+    s.phase = 'movement';
+    for (const id of s.opOrder) s.ops[id].dir = null;
+    P.endMovement(s);
+    assert.equal(R.lockDirective(s, 'SAR', 'x_search', 'clipboard'), true);
+    s.ops.SAR.dir.chance = 1;
+    finish(s);
+    assert.ok(s.targets.rusk.leverage > 0);
+    s.ops.SAR.c = 2; s.ops.SAR.r = 2;
+    const after = R.menuOptions(s, s.ops.SAR, { id: 'rusk', kind: 'clerk', name: 'Bea Rusk', adjacent: true });
+    assert.equal(after.some(o => o.id === 'p_hygiene'), true);
+  });
+
+  t('a failed Detain with budget 6 costs the filing fee and one Public Order', () => {
+    const s = openM02(['KES', 'TAM']);
+    s.pc = 6;
+    const po = s.po;
+    stand(s, 'KES', 'canteen', 3, 3);
+    stand(s, 'TAM', 'canteen', 1, 4);
+    R.switchView(s, 'canteen');
+    P.endMovement(s);
+    assert.equal(R.lockDirective(s, 'KES', 'e_custody', 'petra'), true);
+    s.ops.KES.dir.chance = 0;
+    finish(s);
+    assert.equal(s.pc, 4);
+    assert.equal(s.po, po - 1);
+  });
+
+  t('reading the time clock puts Petra on file', () => {
+    const s = openM02(['TAM', 'KES']);
+    stand(s, 'TAM', 'loom_floor', 1, 3);
+    stand(s, 'KES', 'loom_floor', 2, 3);
+    R.switchView(s, 'loom_floor');
+    P.endMovement(s);
+    assert.equal(R.lockDirective(s, 'TAM', 'x_read', 'time_clock'), true);
+    s.ops.TAM.dir.chance = 1;
+    finish(s);
+    assert.equal(s.intel.petra, true);
   });
 
   t('a target who has left is not offered', () => {

@@ -5,6 +5,7 @@ import { TUNING } from '../data/tuning.js';
 import { wageFor } from '../game/metrics.js';
 import { drawPetition } from '../game/campaign.js';
 import campaignDef from '../../data/campaign.json' with { type: 'json' };
+import { NARRATIVE } from '../game/narrative.js';
 
 const RANKS = ['Probationary', 'Established', 'Senior'];
 
@@ -15,6 +16,18 @@ function nextRank(op) {
     return done + ' / ' + TUNING.rosterRules.seniorAfter + ' toward Senior';
   }
   return done + ' / ' + TUNING.rosterRules.establishedAfter + ' toward Established';
+}
+
+function newOnRoster(upcoming) {
+  const lines = NARRATIVE.campaign.roster.joins || [];
+  const hire = NARRATIVE.campaign.roster.hireLines || {};
+  return (campaignDef.roster.joins || []).map((join, i) => {
+    if (join.before !== upcoming) return '';
+    const code = join.operative && !String(join.operative).includes('other') ? join.operative : '';
+    const spoken = code && hire[code] && hire[code].join;
+    const intro = (lines[i] && lines[i].line) || '';
+    return `<section class="panel"><h3>New on the roster</h3><p>${esc(intro)}</p>${spoken ? `<p>${esc(spoken)}</p>` : ''}<p class="t-muted">Assigned by the Desk · no fee</p></section>`;
+  }).join('');
 }
 
 export function mount(root, ctx) {
@@ -52,6 +65,7 @@ export function mount(root, ctx) {
       <div class="page page-wide">
         <h2>Staff Office</h2>
         <p class="lede">Roster ${staff.length} of ${roster.cap}. A recruit costs ${fee} PC and starts at wage ${TUNING.wages.standard}. Rank rises after ${TUNING.rosterRules.establishedAfter} and ${TUNING.rosterRules.seniorAfter} successes or partials. Wage stops at ${TUNING.wages.hiredCap}. The Desk guarantees ${TUNING.rosterRules.squadSize} deployable staff.</p>
+        ${newOnRoster(upcoming)}
         <div class="staff-list">${rows}</div>
         <p class="reason">${esc(note)}</p>
         <div class="actions">

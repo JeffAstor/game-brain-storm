@@ -1,5 +1,5 @@
 import { play, many, show } from './play.mjs';
-const LO = { HAL: ['t_present','t_reassure','carbon_copy','t_cite','t_stipend'], SAR: ['p_counter','p_dup','p_hygiene','x_assist'], TAM: ['s_observe','s_copy','x_read','s_pick'], WEL: ['e_presence','e_cite','e_custody','e_poison'], KES: ['e_presence','e_cite','e_custody','e_force'] };
+const LO = { HAL: ['t_present','t_reassure','carbon_copy','t_cite','t_stipend'], SAR: ['p_counter','p_dup','p_hygiene','x_search'], TAM: ['s_observe','s_copy','x_read','x_search'], WEL: ['e_presence','e_cite','e_custody','e_poison'], KES: ['e_presence','e_cite','e_custody','e_force'] };
 const fixes = (process.env.FIX || '').split(',');
 const PRE = m => { if (fixes.includes('cell')) m.locations.find(l => l.id === 'canteen').targets.find(t => t.id === 'petra').cell = [4, 3]; };
 const PATCH = s => {
@@ -7,17 +7,19 @@ const PATCH = s => {
   if (fixes.includes('rt')) for (const c of s.mission.win[0].of) delete c.beforeTurn;   // stands in for liveSnap.removedTurn
   if (fixes.includes('rc')) s.options.e_custody.recharge = 1;
 };
-// Documentation: SAR + TAM to the kitchen; SAR files the hygiene report, TAM observes Rusk first
+// Documentation: SAR + TAM to the kitchen. TAM observes Rusk (one step safer); SAR searches the clipboard (Requisition 7 = Leverage on Rusk, the gate for the hygiene report), then files.
 const doc = (s, T) => {
   if (T === 1) return [{ tr: 'SAR', exit: 'lf_to_kitchen' }, { tr: 'TAM', exit: 'lf_to_kitchen' }];
-  if (T === 2) return [{ mv: 'SAR', to: [1, 1] }, { mv: 'TAM', to: [3, 2] }, { d: 'SAR', o: 'p_hygiene', t: 'rusk' }, { d: 'TAM', o: 's_observe', t: 'rusk' }];
-  return [{ d: 'SAR', o: 'p_hygiene', t: 'rusk' }, { d: 'TAM', o: 's_observe', t: 'rusk' }];
+  if (T === 2) return [{ mv: 'SAR', to: [3, 3] }, { mv: 'TAM', to: [3, 2] }, { d: 'TAM', o: 's_observe', t: 'rusk' }];
+  if (!(s.targets.rusk.leverage > 0)) return [{ mv: 'SAR', to: [4, 3] }, { d: 'SAR', o: 'x_search', t: 'clipboard' }];
+  return [{ mv: 'SAR', to: [3, 1] }, { d: 'SAR', o: 'p_hygiene', t: 'rusk' }];
 };
-// Pressure: KES + TAM to the canteen; TAM observes Petra T2, KES detains T3 (one shot before T5 unless recharge fix)
+// Pressure: TAM takes Petra's strike-fund book from her locker (Leverage) and reads the union board (observation on Petra); KES Detains on T3, retries T4.
 const pres = (s, T) => {
-  if (T === 1) return [{ tr: 'KES', exit: 'lf_to_canteen' }, { tr: 'TAM', exit: 'lf_to_canteen' }];
-  if (T === 2) return [{ mv: 'TAM', to: [1, 4] }, { mv: 'KES', to: [3, 4] }, { d: 'TAM', o: 's_observe', t: 'petra' }];
-  return [{ mv: 'KES', to: [3, 3] }, { d: 'KES', o: 'e_custody', t: 'petra' }, { d: 'TAM', o: 's_observe', t: 'petra' }];
+  if (T === 1) return [{ tr: 'KES', exit: 'lf_to_canteen' }, { tr: 'TAM', exit: 'lf_to_lockers' }];
+  if (T === 2) return [{ mv: 'KES', to: [3, 4] }, { mv: 'TAM', to: [1, 1] }, { d: 'TAM', o: 'x_search', t: 'petra_locker' }];
+  if (T === 3) return [{ mv: 'TAM', to: [4, 2] }, { d: 'TAM', o: 'x_read', t: 'union_board' }, { mv: 'KES', to: [3, 3] }, { d: 'KES', o: 'e_custody', t: 'petra' }];
+  return [{ d: 'KES', o: 'e_custody', t: 'petra' }];
 };
 // Persuasion: HAL + SAR in the canteen
 const pers = (s, T) => {
