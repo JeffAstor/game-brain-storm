@@ -188,6 +188,10 @@
       {
        "id": "ho_roster",
        "flavour": "Who stands where, and when he stops."
+      },
+      {
+       "id": "sealed_archives",
+       "flavour": "The drawers are taped. Last quarter's transfer. Not 9-C."
       }
      ],
      "items": [

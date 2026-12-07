@@ -199,7 +199,7 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
       c = +hit.dataset.c;
       r = +hit.dataset.r;
     } else {
-      const rect = board.getBoundingClientRect();
+      const rect = cellsEl.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       c = Math.floor((e.clientX - rect.left) / rect.width * cols);
       r = Math.floor((e.clientY - rect.top) / rect.height * rows);

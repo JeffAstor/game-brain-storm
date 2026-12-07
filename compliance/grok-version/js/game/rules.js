@@ -22,22 +22,31 @@ const RESOLVE_ORDER = ['low', 'medium', 'high'];
  * @returns {{dist:Object<string,number>, prev:Object<string,string>}}
  */
 export function reachable(s, op) {
-  const map = boardOf(s, op.location), dist = {}, prev = {};
+  const map = boardOf(s, op.location), dist = {}, prev = {}, best = {};
   const open = [{ c: op.c, r: op.r, d: 0 }];
   dist[key(op.c, op.r)] = 0;
+  best[key(op.c, op.r)] = 0;
   while (open.length) {
     open.sort((a, b) => a.d - b.d);
     const cur = open.shift();
-    if (cur.d > dist[key(cur.c, cur.r)]) continue;
+    if (cur.d > best[key(cur.c, cur.r)]) continue;
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nc = cur.c + dc, nr = cur.r + dr;
       if (edgeBlocksMove(edgeBetween(map, cur.c, cur.r, nc, nr))) continue;
       const cost = enterCost(map, nc, nr);
-      if (cost === Infinity || isOccupied(s, nc, nr, op)) continue;
+      if (cost === Infinity) continue;
+      const loc = op.location;
+      if (propBlocksMove(propAt(s, nc, nr, loc), s.turn) || targetAt(s, nc, nr, loc)) continue;
+      const ally = opAt(s, nc, nr, loc);
       const nd = cur.d + cost;
       if (nd > op.mp) continue;
       const k = key(nc, nr);
-      if (dist[k] === undefined || nd < dist[k]) { dist[k] = nd; prev[k] = key(cur.c, cur.r); open.push({ c: nc, r: nr, d: nd }); }
+      if (best[k] !== undefined && nd >= best[k]) continue;
+      best[k] = nd;
+      prev[k] = key(cur.c, cur.r);
+      open.push({ c: nc, r: nr, d: nd });
+      // An ally can be crossed. The move still has to finish on an empty cell.
+      if (!ally || ally === op) dist[k] = nd;
     }
   }
   return { dist, prev };
@@ -937,7 +946,7 @@ export function switchView(s, locId) {
 /** Moving to another board spends that operative's turn. They arrive after the link's turns. */
 export function travelOperative(s, opId, exitId) {
   const op = s.ops[opId];
-  if (!op || op.transit) return false;
+  if (!op || op.transit || (op.dir && op.dir.optId)) return false;
   const loc = (s.mission.playLocations || []).find(l => l.id === op.location);
   const ex = loc && (loc.exits || []).find(e => e.id === exitId);
   if (!ex || ex.to === 'out' || ex.to === 'exit') return false;
@@ -963,6 +972,7 @@ export function travelOperative(s, opId, exitId) {
     s.flags['link.' + ex.unlocks] = true;
   }
   logLine(s, `${op.label || op.name || op.id} is in transit.`);
+  s.camHold = false;
   return true;
 }
 
@@ -994,10 +1004,11 @@ export function tickTransit(s) {
     op.c = op.transitCell[0];
     op.r = op.transitCell[1];
     op.transitTo = null;
-    op.landed = true;
+    op.landed = false;
     landed.push(id);
     logLine(s, `${op.label || op.name || op.id} arrives.`);
   }
+  s.justArrived = landed;
   const groups = new Map();
   for (const id of landed) {
     const op = s.ops[id];

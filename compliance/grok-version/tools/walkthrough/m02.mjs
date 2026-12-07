@@ -7,12 +7,13 @@ const PATCH = s => {
   if (fixes.includes('rt')) for (const c of s.mission.win[0].of) delete c.beforeTurn;   // stands in for liveSnap.removedTurn
   if (fixes.includes('rc')) s.options.e_custody.recharge = 1;
 };
-// Documentation: SAR + TAM to the kitchen. TAM observes Rusk (one step safer); SAR searches the clipboard (Requisition 7 = Leverage on Rusk, the gate for the hygiene report), then files.
+// Documentation: TAM reads the time clock on turn 1 and does not travel. SAR leaves for the kitchen.
+// TAM follows on turn 2. SAR searches the clipboard, then files the hygiene report.
 const doc = (s, T) => {
-  if (T === 1) return [{ tr: 'SAR', exit: 'lf_to_kitchen' }, { tr: 'TAM', exit: 'lf_to_kitchen' }];
-  if (T === 2) return [{ mv: 'SAR', to: [3, 3] }, { mv: 'TAM', to: [3, 2] }, { d: 'TAM', o: 's_observe', t: 'rusk' }];
-  if (!(s.targets.rusk.leverage > 0)) return [{ mv: 'SAR', to: [4, 3] }, { d: 'SAR', o: 'x_search', t: 'clipboard' }];
-  return [{ mv: 'SAR', to: [3, 1] }, { d: 'SAR', o: 'p_hygiene', t: 'rusk' }];
+  if (T === 1) return [{ mv: 'TAM', to: [0, 4] }, { d: 'TAM', o: 'x_read', t: 'time_clock' }, { tr: 'SAR', exit: 'lf_to_kitchen' }];
+  if (T === 2) return [{ tr: 'TAM', exit: 'lf_to_kitchen' }, { mv: 'SAR', to: [4, 4] }];
+  if (T === 3) return [{ mv: 'SAR', to: [4, 3] }, { d: 'SAR', o: 'x_search', t: 'clipboard' }];
+  return [{ mv: 'SAR', to: [2, 2] }, { d: 'SAR', o: 'p_hygiene', t: 'rusk' }];
 };
 // Pressure: TAM takes Petra's strike-fund book from her locker (Leverage) and reads the union board (observation on Petra); KES Detains on T3, retries T4.
 const pres = (s, T) => {

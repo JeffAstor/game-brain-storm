@@ -251,7 +251,7 @@ export function mount(root, ctx, params = {}) {
       return `<button type="button" class="loc-sw${l.id === s.view ? ' on' : ''}${pulse}" data-loc="${esc(l.id)}">${held[l.id] ? '<i class="loc-dot"></i>' : ''}<b>${esc(l.name)}</b><small>Alert ${alert} · ${esc(band.name)}</small><small>Opposition ${foes}</small></button>`;
     }).join('');
     s.pulse = {};
-    bar.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { R.switchView(s, btn.dataset.loc); renderAll(); }));
+    bar.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { s.camHold = true; R.switchView(s, btn.dataset.loc); renderAll(); }));
   }
 
   function paintBanner() {
@@ -277,10 +277,11 @@ export function mount(root, ctx, params = {}) {
     const loc = op && (s.mission.playLocations || []).find(l => l.id === op.location);
     const exits = ((loc && loc.exits) || []).filter(e => e.to && e.to !== 'out' && e.to !== 'exit');
     if (!op || s.phase !== 'movement' || op.transit || !exits.length) { box.innerHTML = ''; return; }
-    box.innerHTML = `<button class="btn-plain" type="button" data-bs-toggle="dropdown">Travel</button><ul class="dropdown-menu">${exits.map(e => {
+    box.innerHTML = `<button class="btn-plain" type="button" id="travelBtn">Travel</button><ul class="travel-list" hidden>${exits.map(e => {
       const dest = (s.mission.playLocations || []).find(l => l.id === e.to);
-      return `<li><button type="button" class="dropdown-item" data-exit="${esc(e.id)}">${esc((dest && dest.name) || e.to)} · arrives T${s.turn + (e.turns || 1)}</button></li>`;
+      return `<li><button type="button" data-exit="${esc(e.id)}">${esc((dest && dest.name) || e.to)} · arrives T${s.turn + (e.turns || 1)}</button></li>`;
     }).join('')}</ul>`;
+    qs('#travelBtn', box).onclick = () => { const list = qs('.travel-list', box); list.hidden = !list.hidden; };
     box.querySelectorAll('[data-exit]').forEach(b => b.onclick = () => { R.travelOperative(s, op.id, b.dataset.exit); renderAll(); });
   }
 
@@ -398,11 +399,13 @@ export function mount(root, ctx, params = {}) {
       if (s.outcome) { later(() => ctx.go('result', { missionId, state: s, squad }), 1600); return; }
       later(() => {
         P.nextTurn(s);
-        const arrived = s.opOrder.filter(id => s.ops[id].landed);
-        if (arrived.length) {
-          const prefer = ui.selected && arrived.includes(ui.selected) ? ui.selected : arrived[0];
-          if (s.ops[prefer].location) R.switchView(s, s.ops[prefer].location);
-          for (const id of arrived) s.ops[id].landed = false;
+        const arrived = s.justArrived || [];
+        s.justArrived = [];
+        if (arrived.length && !s.camHold) {
+          const prefer = ui.selected && arrived.includes(ui.selected) ? ui.selected
+            : arrived.find(id => s.ops[id].location && s.ops[id].location !== s.view) || arrived[0];
+          if (s.ops[prefer] && s.ops[prefer].location) R.switchView(s, s.ops[prefer].location);
+          s.camHold = true;
         }
         ui.busy = false;
         if (s.outcome) ctx.go('result', { missionId, state: s, squad });

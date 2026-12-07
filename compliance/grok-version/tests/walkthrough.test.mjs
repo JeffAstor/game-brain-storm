@@ -84,7 +84,7 @@ export function runWalkthroughTests(t) {
     };
     expectWin('m01', m01, null, 'pressure', 4, 'pressure');
     expectWin('m01', m01, null, 'persuasion', 5, 'persuasion');
-    expectWin('m01', m01, null, 'documentation', 7, 'documentation');
+    expectWin('m01', m01, null, 'documentation', 6, 'documentation');
     expectWin('m02', m02, lo2, 'documentation', 4, 'documentation');
     expectWin('m02', m02, lo2, 'pressure', 3, 'pressure');
     expectWin('m02', m02, lo2, 'persuasion', 5, 'persuasion');
@@ -334,6 +334,45 @@ export function runWalkthroughTests(t) {
     assert.equal(officerLine('KES', 'failure'), "I'll file it as unfinished.");
   });
 
+  t('the time clock can be read on turn 1, and travel does not replace that read', () => {
+    const s = openM02(['SAR', 'TAM']);
+    stand(s, 'TAM', 'loom_floor', 0, 4);
+    stand(s, 'SAR', 'loom_floor', 1, 5);
+    P.endMovement(s);
+    assert.ok(s.ops.TAM.targets.some(t => t.id === 'time_clock'));
+    assert.equal(R.lockDirective(s, 'TAM', 'x_read', 'time_clock'), true);
+    assert.equal(R.travelOperative(s, 'TAM', 'lf_to_kitchen'), false);
+    assert.equal(s.ops.TAM.transit, 0);
+    assert.equal(R.travelOperative(s, 'SAR', 'lf_to_kitchen'), true);
+    s.ops.TAM.dir.chance = 1;
+    finish(s);
+    assert.equal(s.intel.petra, true);
+    assert.equal(s.ops.SAR.transit > 0, true);
+  });
+
+  t('an ally on the flap approach can be passed, and Force the Door stays on-role for Weil', () => {
+    const prepared = prepareMission(read('missions/m01-form-14b.json'));
+    const s = createState(SQ.buildMission(prepared, ['WEL', 'SAR']), catalog, 1, props);
+    P.startMission(s);
+    s.props.counter_flap.state = 'open';
+    stand(s, 'WEL', 'housing_office', 2, 3);
+    stand(s, 'SAR', 'housing_office', 1, 3);
+    const reach = R.reachable(s, s.ops.SAR);
+    assert.equal(reach.dist['2,3'], undefined);
+    assert.ok(reach.dist['4,3'] !== undefined);
+    assert.equal(R.moveOperative(s, 'SAR', 4, 3), true);
+    assert.notEqual(s.ops.SAR.c + ',' + s.ops.SAR.r, '2,3');
+    const door = createState(SQ.buildMission(prepared, ['WEL', 'SAR']), catalog, 1, props);
+    P.startMission(door);
+    stand(door, 'WEL', 'housing_office', 2, 3);
+    P.endMovement(door);
+    const flap = door.ops.WEL.targets.find(t => t.id === 'counter_flap');
+    const force = R.menuOptions(door, door.ops.WEL, flap).find(o => o.id === 'e_force');
+    assert.ok(force, 'Weil is offered Force the Door');
+    assert.equal(!!force.crossRole, false);
+    assert.equal(force.role, 'enforcer');
+  });
+
   t('a target who has left is not offered', () => {
     const prepared = prepareMission(read('missions/m02-wellness-inspection.json'));
     const s = createState(SQ.buildMission(prepared, ['KES', 'TAM']), catalog, 1, props);
@@ -357,5 +396,78 @@ export function runWalkthroughTests(t) {
     assert.equal(s.removedTurn.org, 1);
     assert.ok(R.conditionMet(s, { type: 'targetRemoved', target: 'org', beforeTurn: 5 }));
     assert.equal(R.conditionMet(s, { type: 'targetRemoved', target: 'org', beforeTurn: 1 }), null);
+  });
+
+  t('m02 clipboard Search and the hygiene Leverage gate must land together', () => {
+    const raw = read('missions/m02-wellness-inspection.json');
+    const clip = raw.locations.flatMap(l => l.props || []).find(p => p.id === 'clipboard');
+    const hyg = raw.options.overrides.p_hygiene;
+    assert.equal(clip.interact, 'storage', 'clipboard must be a Search target (part5); without this, leverage on Rusk cannot be gained');
+    assert.equal(hyg && hyg.requires && hyg.requires.leverage, true, 'p_hygiene must require leverage (part5); without the clipboard Search this makes Documentation unwinnable');
+    const prepared = prepareMission(raw);
+    const s = createState(SQ.buildMission(prepared, ['SAR', 'TAM']), catalog, 1, props);
+    s.ops.SAR.cards = ['p_counter', 'p_dup', 'p_hygiene', 'x_search'];
+    s.ops.TAM.cards = ['s_observe', 's_copy', 'x_read', 'x_search'];
+    s.ops.SAR.location = 'kitchen'; s.ops.SAR.c = 4; s.ops.SAR.r = 3;
+    s.ops.TAM.location = 'kitchen'; s.ops.TAM.c = 3; s.ops.TAM.r = 2;
+    P.startMission(s);
+    s.mission.rules = { ...(s.mission.rules || {}), successChance: { veryLow: 1, low: 1, moderate: 1, high: 1, veryHigh: 1 } };
+    P.endMovement(s);
+    R.switchView(s, 'kitchen');
+    s.ops.SAR.targets = R.targetsFor(s, s.ops.SAR);
+    const clipT = s.ops.SAR.targets.find(t => t.id === 'clipboard');
+    assert.ok(clipT, 'x_search must be offered on the clipboard');
+    const clipMenu = R.menuOptions(s, s.ops.SAR, clipT).concat(R.basicOptions(s, s.ops.SAR, clipT)).map(o => o.id);
+    assert.ok(clipMenu.includes('x_search'));
+    const rusk = s.ops.SAR.targets.find(t => t.id === 'rusk') || (() => { s.ops.SAR.c = 3; s.ops.SAR.r = 1; s.ops.SAR.targets = R.targetsFor(s, s.ops.SAR); return s.ops.SAR.targets.find(t => t.id === 'rusk'); })();
+    assert.ok(rusk, 'Rusk should be a target once adjacent');
+    const before = R.menuOptions(s, s.ops.SAR, rusk).concat(R.basicOptions(s, s.ops.SAR, rusk)).map(o => o.id);
+    assert.equal(before.includes('p_hygiene'), false, 'hygiene is not offered until the clipboard has been searched');
+    assert.equal(!!s.targets.rusk.leverage, false);
+    const locked = R.lockDirective(s, 'SAR', 'x_search', 'clipboard');
+    assert.equal(locked, true);
+    for (const id of s.opOrder) if (s.ops[id].targets && s.ops[id].targets.length && !s.ops[id].dir) R.lockDirective(s, id, 'pass');
+    P.lockAndResolve(s);
+    assert.ok(s.targets.rusk.leverage > 0);
+    s.ops.SAR.c = 3; s.ops.SAR.r = 1;
+    s.ops.SAR.targets = R.targetsFor(s, s.ops.SAR);
+    const rusk2 = s.ops.SAR.targets.find(t => t.id === 'rusk');
+    const after = R.menuOptions(s, s.ops.SAR, rusk2).concat(R.basicOptions(s, s.ops.SAR, rusk2)).map(o => o.id);
+    assert.ok(after.includes('p_hygiene'), 'hygiene is offered once Requisition 7 is in hand');
+  });
+
+  t('m01 sealed archives are not Search targets; the H2 cabinet is', () => {
+    const raw = read('missions/m01-form-14b.json');
+    const prepared = prepareMission(raw);
+    const s = createState(SQ.buildMission(prepared, ['SAR', 'WEL']), catalog, 1, props);
+    s.ops.SAR.cards = ['p_counter', 'p_dup', 'p_sign', 'x_search', 'x_read'];
+    s.ops.SAR.location = 'housing_office'; s.ops.SAR.c = 5; s.ops.SAR.r = 1;
+    P.startMission(s);
+    R.switchView(s, 'housing_office');
+    s.ops.SAR.targets = R.targetsFor(s, s.ops.SAR);
+    const ids = s.ops.SAR.targets.map(t => t.id);
+    assert.ok(ids.includes('sealed_archives'), 'the north-wall cabinets are inspectable');
+    const decoy = s.ops.SAR.targets.find(t => t.id === 'sealed_archives');
+    const decoyMenu = R.menuOptions(s, s.ops.SAR, decoy).concat(R.basicOptions(s, s.ops.SAR, decoy)).map(o => o.id);
+    assert.equal(decoyMenu.includes('x_search'), false, 'sealed archives are not a Search target');
+    assert.ok(decoyMenu.includes('x_read'), 'they can be Read');
+    s.ops.SAR.c = 6; s.ops.SAR.r = 1;
+    s.ops.SAR.targets = R.targetsFor(s, s.ops.SAR);
+    const cab = s.ops.SAR.targets.find(t => t.id === 'records_cab');
+    assert.ok(cab, 'the H2 cabinet is a target from G2');
+    const cabMenu = R.menuOptions(s, s.ops.SAR, cab).concat(R.basicOptions(s, s.ops.SAR, cab)).map(o => o.id);
+    assert.ok(cabMenu.includes('x_search'));
+  });
+
+  t('m01 Documentation still wins by turn 8 after a missed Force on T1', () => {
+    const miss = (s, T) => {
+      if (T === 1) return [{ mv: 'WEL', to: [2, 3] }, { mv: 'SAR', to: [1, 4] }];
+      return m01.documentation[1](s, T);
+    };
+    const r = play('m01', { squad: m01.documentation[0], plan: miss, budget: 10, loadouts: m01.documentation[2], force: 'success', seed: 1 });
+    assert.equal(r.outcome && r.outcome.result, 'win', r.problems[0] || '');
+    assert.equal(r.outcome.route, 'documentation');
+    assert.ok(r.turn <= 8, 'won on turn ' + r.turn);
+    assert.ok(r.turn <= 7, 'one miss should leave a spare turn, won on T' + r.turn);
   });
 }

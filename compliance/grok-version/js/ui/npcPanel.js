@@ -119,7 +119,7 @@ export function renderNpcPanel(root, s, ui, handlers) {
   const isNpc = !!(s.targets[tg.id]);
   const observed = isNpc && (ent.resolveRevealed || ent.tagsRevealed);
   const face = isNpc && (ent.filePortrait || ent.portrait);
-  const tabs = op.targets.length > 1 ? `<div class="np-tabs">${op.targets.map((t, i) => `<button type="button" class="np-tab${i === ti ? ' is-on' : ''}" data-ti="${i}">${esc(entityById(s, t.id).name.split(' ').slice(-1)[0])}</button>`).join('')}</div>` : '';
+  const tabs = `<div class="np-tabs">${op.targets.map((t, i) => `<button type="button" class="np-tab${i === ti ? ' is-on' : ''}" data-ti="${i}">${esc(entityById(s, t.id).name)}</button>`).join('')}</div>`;
   const resolveBlock = !isNpc ? '' : ent.resolveRevealed
     ? `<span class="steps3 res" aria-label="Resolve ${ent.resolve}"><span class="${ent.resolve === 'low' ? 'on' : ''}">Low</span><span class="${ent.resolve === 'medium' ? 'on' : ''}">Med</span><span class="${ent.resolve === 'high' ? 'on' : ''}">High</span></span>`
     : `<span class="steps3 res unknown" aria-label="Resolve unknown"><span>?</span><span>?</span><span>?</span></span>`;
@@ -136,7 +136,7 @@ export function renderNpcPanel(root, s, ui, handlers) {
   const rowHtml = list => list.map(o => {
     const br = breakdown(s, op, o, ent);
     const cls = br.a.hidden ? 'risk range' : `risk ${br.a.rung === 'veryLow' ? 'vl' : br.a.rung === 'veryHigh' ? 'vh' : br.a.rung[0]}`;
-    const xr = o.crossRole ? `<small><span class="xr"><b>⇄</b>Off-role${o.offRole && o.offRole.pc ? ' +' + o.offRole.pc + ' PC' : o.offRole && o.offRole.riskSteps ? ' +' + o.offRole.riskSteps + ' step' : ''}</span></small>` : '';
+    const xr = o.crossRole && o.role !== op.role ? `<small><span class="xr"><b>⇄</b>Off-role${o.offRole && o.offRole.pc ? ' +' + o.offRole.pc + ' PC' : o.offRole && o.offRole.riskSteps ? ' +' + o.offRole.riskSteps + ' step' : ''}</span></small>` : '';
     return `<li class="arow" tabindex="0" data-opt="${o.id}"><div class="nm">${esc(o.title)}${xr}<div class="meta">${o.pc ? `<span class="chip warn">${o.pc} PC</span>` : ''}</div></div><span class="${cls}">${br.a.label}</span></li>`;
   }).join('');
   const rows = rowHtml(own);
@@ -186,6 +186,7 @@ export function renderNpcPanel(root, s, ui, handlers) {
       break;
     }
   }
+  if (s.phase === 'directive' && op.targets.length) dock.scrollIntoView({ block: 'nearest' });
   pop(dock.querySelector('#resTip'), 'Resolve', 'Hidden until Observe Closely or a personnel file. Until then the chance is a range.', 'top');
   pop(dock.querySelector('#condTip'), 'Condition', '<p>Fit, Hurt, Out. A Hurt person cannot sign.</p>', 'top');
   pop(dock.querySelector('#levTip'), 'Leverage', 'Found by Scout or Paper. It applies automatically as −1 risk and a compliance bonus, and shows up as a line in the breakdown. There is no spend button.', 'top');

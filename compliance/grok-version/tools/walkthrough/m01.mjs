@@ -19,8 +19,9 @@ const doc = (s, T) => {
   if (s.props.counter_flap.state === 'locked') return [{ d: 'WEL', o: 'e_force', t: 'counter_flap' }];
   if (s.ops.SAR.c < 4 && !reg) return [{ mv: 'WEL', to: [1, 1] }, { mv: 'SAR', to: [4, 3] }, { d: 'WEL', o: 'x_read', t: 'ho_roster' }];
   if (!reg) return [{ mv: 'SAR', to: [6, 1] }, { d: 'SAR', o: 'x_search', t: 'records_cab' }];
-  if (s.ops.SAR.r < 3) return [{ mv: 'SAR', to: [4, 3] }, { mv: 'WEL', to: [2, 3] }];
-  return [{ mv: 'SAR', to: [6, 3] }, { mv: 'WEL', to: [5, 4] }, { mv: 'WEL', to: [4, 4] }, { d: 'SAR', o: 'p_sign', t: 'draskovic' }];
+  // East records door at N(6,3): from the cabinet, [6,3] is two steps, even when the guard is on the west office door.
+  if (s.ops.SAR.c !== 6 || s.ops.SAR.r !== 3) return [{ mv: 'SAR', to: [6, 3] }, { mv: 'WEL', to: [5, 4] }];
+  return [{ mv: 'SAR', to: [6, 3] }, { mv: 'WEL', to: [5, 4] }, { d: 'SAR', o: 'p_sign', t: 'draskovic' }];
 };
 // C. Persuasion: HAL + SAR in the stairwell
 const pers = (s, T) => {

@@ -78,14 +78,14 @@
   {
    "id": "housing_office",
    "name": "Municipal Housing Office",
-   "purpose": "Documentation: Register 9-C and Draskovic's countersignature. The counter flap is the gate.",
+   "purpose": "Documentation: Register 9-C and Draskovic's countersignature after lunch (T6–T8). The counter flap is the gate.",
    "board": {
     "cols": 8,
     "rows": 6,
     "walls": "perimeter",
     "tileset": "housing_office",
     "image": "assets/maps/{mission}/housing_office.jpg",
-    "note": "Lobby west of the service counter (col 3, flap at [3,3]). Records room NE (rows 0-2, cols 4-7). Draskovic's office SE (rows 3-5, cols 4-7) behind a glazed partition on the north edges of (4-7,3); door at N(4,3), in line with the flap. The partition blocks movement, not sight. The queue rope is decorative and does not block.",
+    "note": "Lobby west of the service counter (col 3, flap at [3,3], opened from C4). Records room NE (rows 0-2, cols 4-7). The painted filing cabinets on E1–G1 are sealed archives; Register 9-C is in the records cabinet at H2. Draskovic's office SE (rows 3-5, cols 4-7) behind a glazed partition on the north edges of (4-7,3); doors at N(4,3) (in line with the flap) and N(6,3) (by the desk). The partition blocks movement, not sight. The queue rope is decorative and does not block.",
     "blocked": [
      [
       3,
@@ -151,10 +151,10 @@
       "c": 6,
       "r": 3,
       "side": "n",
-      "kind": "wall",
-      "piece": "partition-h",
-      "name": "Glazed partition",
-      "blocksSight": false
+      "kind": "door",
+      "piece": "door-h",
+      "name": "Records door",
+      "state": "open"
      },
      {
       "c": 7,
@@ -280,18 +280,18 @@
       3,
       3
      ],
-     "use": "Locked. Opens with Ostrova's key (Ask for the Key at 50%+), Pick the Lock, Force the Door (+1 Alert, PO risk) or Back Channels.",
+     "use": "Locked. Opens from the cell west of the flap (C4) with Ostrova's key (Ask for the Key at 50%+), Pick the Lock (the kit starts with one lockpick) or Force the Door (Public Order risk). Step off C4 after it opens so a colleague can pass.",
      "state": "locked"
     },
     {
      "id": "records_cab",
      "prop": "filing_cabinet",
-     "name": "Records cabinet",
+     "name": "Records cabinet (H2)",
      "cell": [
       7,
       1
      ],
-     "use": "Holds Register 9-C. Search (covert; guard watch makes it a step worse).",
+     "use": "Holds Register 9-C, on the east wall (H2), not the sealed cabinets along the north wall. Search (covert; the guard's watch makes it a step worse). Countersign after lunch (T6–T8).",
      "blocksMove": true
     },
     {
@@ -302,7 +302,7 @@
       7,
       4
      ],
-     "use": "Countersign Register 9-C here while Draskovic is at it. Paper card.",
+     "use": "Draskovic sits here. Countersign Register 9-C by standing next to him (the cells west, north or south of him). No cell is next to both him and the desk. He is at lunch T4–T5.",
      "blocksMove": true
     },
     {
@@ -317,6 +317,18 @@
      "reveals": [
       "ho_guard"
      ]
+    },
+    {
+     "id": "sealed_archives",
+     "prop": "official_sign",
+     "name": "Sealed archives (E1–G1)",
+     "cell": [
+      5,
+      0
+     ],
+     "interact": "notice",
+     "blocksMove": true,
+     "use": "These drawers were sealed last quarter. Register 9-C is in the records cabinet on the east wall (H2)."
     }
    ],
    "items": [
@@ -324,7 +336,7 @@
      "id": "register",
      "name": "Register 9-C",
      "in": "records_cab",
-     "use": "Documentation route: carried to Draskovic's desk and countersigned."
+     "use": "Documentation route: take it to Draskovic and countersign after he returns from lunch (T6–T8)."
     }
    ],
    "exits": [
