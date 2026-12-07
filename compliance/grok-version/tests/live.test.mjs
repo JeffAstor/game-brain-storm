@@ -9,7 +9,7 @@ import * as P from '../js/game/phases.js';
 import * as R from '../js/game/rules.js';
 import * as SQ from '../js/game/squad.js';
 import { prepareMission } from '../js/game/mission.js';
-import { createLadder, presentLadder, advanceDay } from '../js/game/campaign.js';
+import { createLadder, presentLadder, advanceDay, applyMissionResult } from '../js/game/campaign.js';
 import { debriefWallet } from '../js/game/metrics.js';
 import { rosterAt } from '../js/game/roster.js';
 
@@ -106,6 +106,19 @@ export function runLiveTests(t) {
       Object.assign(flags, s.flags);
     }
     assert.ok(wallet >= 5);
+  });
+
+  t('two wins bring Tenement Row to Cooperative and meet the quota', () => {
+    const camp = presentLadder(createLadder(read('data/campaigns.json').ladder));
+    camp.where = 'tenement';
+    applyMissionResult(camp, { missionId: 'm01-form-14b', won: true, route: 'pressure', po: 4, poStart: 4, heat: 0, operatives: [] });
+    assert.equal(camp.districts.tenement.control, 'Neutral');
+    assert.ok(!camp.done);
+    applyMissionResult(camp, { missionId: 'm02-wellness-inspection', won: true, route: 'documentation', po: 4, poStart: 4, heat: 0, operatives: [] });
+    assert.equal(camp.districts.tenement.control, 'Cooperative');
+    assert.equal(camp.done, true);
+    assert.equal(camp.ending.quotaMet, true);
+    assert.equal(camp.ending.id, 'commended');
   });
 
   t('the demo ladder ends after m02 and keeps the day inside its cap', () => {

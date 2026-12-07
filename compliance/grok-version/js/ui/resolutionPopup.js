@@ -7,9 +7,11 @@
  */
 import { el, esc } from './dom.js';
 import { tipAttr } from './tooltips.js';
+import { TUNING } from '../data/tuning.js';
 
 export const HOLD_MS = 2000;   // time each card stays up (stamp lands at ~0.7 s, so ~1.3 s to read the deltas)
-const RISK = { low: 'Low', moderate: 'Moderate', high: 'High' };
+const riskLabel = id => { const row = TUNING.risk.ladder.find(r => r.id === id); return row ? row.label : ''; };
+const riskIndex = id => TUNING.risk.ladder.findIndex(r => r.id === id);
 const signed = n => (n > 0 ? '+' : '\u2212') + Math.abs(n);
 
 /** Delta chips for one outcome record. Pure apart from string building, so it is easy to check. */
@@ -61,13 +63,14 @@ export function playResolution(records, s, onStep) {
       const r = records[i], op = s.ops[r.opId], role = m.roles[r.role];
       const chips = deltaChips(r, m).map((c, k) =>
         `<span class="rp-chip ${c.cls}" style="animation-delay:${720 + k * 90}ms"${c.tip ? tipAttr(c.tip) : ''}>${esc(c.text)}</span>`).join('');
-      const riskNote = r.risk !== r.baseRisk ? ` (${r.watched && !r.supports.length ? 'raised' : r.watched ? 'adjusted' : 'improved'} from ${RISK[r.baseRisk]}${r.watched ? '; guard watching' : ''})` : (r.watched ? ' (guard watching)' : '');
+      const shifted = riskIndex(r.risk) - riskIndex(r.baseRisk);
+      const riskNote = shifted < 0 ? ` (improved from ${riskLabel(r.baseRisk)})` : shifted > 0 ? ` (raised from ${riskLabel(r.baseRisk)})` : (r.watched ? ' (guard watching)' : '');
       overlay.innerHTML = `
         <div class="rp-card ${r.ok ? 'ok' : 'bad'}" role="status" aria-live="polite" style="--c:${op.color}; --hold:${HOLD_MS}ms">
           <div class="rp-head">
             <span class="op-badge rp-badge"><img src="${esc(role.portrait)}" alt="" style="transform:scale(${role.zoom || 1})"></span>
             <div class="rp-who"><small>${r.opId} &bull; ${esc(role.label)} &rarr; ${esc(r.targetName)}</small><b>${esc(r.title)}</b>
-              <span class="rp-risk">${RISK[r.risk]} risk${riskNote} &middot; ${Math.round(r.chance * 100)}% chance</span></div>
+              <span class="rp-risk">${riskLabel(r.risk)} risk${riskNote} &middot; ${Math.round(r.chance * 100)}% chance</span></div>
             <span class="rp-n">${i + 1} / ${records.length}</span>
           </div>
           <div class="rp-stampzone"><span class="rp-stamp">${r.ok ? 'Success' : 'Failure'}</span></div>

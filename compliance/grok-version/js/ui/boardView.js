@@ -117,6 +117,18 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
       cellsEl.appendChild(cell);
     }
     wipe(markersEl);
+    for (let c = 0; c < cols; c++) {
+      const lab = el('div', 'coord-lab', String.fromCharCode(65 + c));
+      lab.style.left = ((c + 0.5) / cols * 100) + '%';
+      lab.style.top = (0.45 / rows * 100) + '%';
+      markersEl.appendChild(lab);
+    }
+    for (let r = 0; r < rows; r++) {
+      const lab = el('div', 'coord-lab', String(r + 1));
+      lab.style.left = (0.45 / cols * 100) + '%';
+      lab.style.top = ((r + 0.5) / rows * 100) + '%';
+      markersEl.appendChild(lab);
+    }
     for (const lm of map.landmarks || []) {
       const cx = lm.at ? lm.at[0] + 0.5 : lm.cells.reduce((a, c) => a + c[0], 0) / lm.cells.length + 0.5;
       const cy = lm.at ? lm.at[1] + 0.5 : lm.cells.reduce((a, c) => a + c[1], 0) / lm.cells.length + 0.5;
@@ -177,9 +189,16 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
     layout();
   }
 
-  /* ---- events. The containers stay; layout only replaces their children. */
-  cellsEl.addEventListener('click', e => {
-    const cell = e.target.closest('.cell'); if (cell) handlers.onCell(+cell.dataset.c, +cell.dataset.r, cell);
+  /* ---- events. The cell comes from the click point, not from whichever layer is hovered. */
+  board.addEventListener('click', e => {
+    if (e.target.closest && e.target.closest('.optok')) return;
+    const rect = board.getBoundingClientRect();
+    const { cols, rows } = dims();
+    if (!rect.width || !rect.height) return;
+    const c = Math.floor((e.clientX - rect.left) / rect.width * cols);
+    const r = Math.floor((e.clientY - rect.top) / rect.height * rows);
+    if (c < 0 || r < 0 || c >= cols || r >= rows) return;
+    handlers.onCell(c, r, qs(`.cell[data-c="${c}"][data-r="${r}"]`, cellsEl));
   });
   tokEl.addEventListener('click', e => { const t = e.target.closest('.optok'); if (t) handlers.onToken(t.dataset.id); });
 

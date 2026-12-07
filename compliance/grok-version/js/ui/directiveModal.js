@@ -5,10 +5,12 @@
 import { esc, qs } from './dom.js';
 import { tipAttr } from './tooltips.js';
 import { openModal } from './modal.js';
-import { optionsFor, supportsFor, effectiveRisk, watchersOf, itemsAtHand } from '../game/rules.js';
+import { optionsFor, supportsFor, assessRisk, watchersOf, itemsAtHand } from '../game/rules.js';
 import { entityById } from '../game/state.js';
+import { TUNING } from '../data/tuning.js';
 
-const RISK_LABEL = { low: 'Low', moderate: 'Moderate', high: 'High' };
+const RISK_LABEL = Object.fromEntries(TUNING.risk.ladder.map(r => [r.id, r.label]));
+const RUNG = TUNING.risk.ladder.map(r => r.id);
 const KIND_LABEL = { site: 'Location', organiser: 'Agitator', group: 'Group token', clerk: 'Official', guard: 'Guard', door: 'Door', cabinet: 'Cabinet', desk: 'Desk', radio: 'Radio', notice: 'Notice board' };
 const STATE_LABEL = { locked: 'locked', closed: 'closed', open: 'open' };
 
@@ -45,9 +47,9 @@ export function openDirectiveModal(s, op, onChoose) {
     const watchers = watchersOf(s, op), hand = itemsAtHand(s, op);
     body.innerHTML = '';
     const rows = opts.map(o => {
-      const watched = !!o.covert && watchers.length > 0;
-      const risk = effectiveRisk(o.risk, sup, watched), pct = Math.round(s.mission.rules.successChance[risk] * 100);
-      const ri = ['low', 'moderate', 'high'], dir = ri.indexOf(risk) - ri.indexOf(o.risk);
+      const assessed = assessRisk(s, op, o, t, { crossRole: !!o.crossRole });
+      const risk = assessed.rung, pct = Math.round(assessed.chance * 100), watched = assessed.watched;
+      const dir = RUNG.indexOf(risk) - RUNG.indexOf(o.risk);
       const riskTip = dir < 0 ? tipAttr('risk.improved', `${RISK_LABEL[o.risk]} to ${RISK_LABEL[risk]}: ${pct}% chance`)
         : dir > 0 ? tipAttr('risk.watched', `${RISK_LABEL[o.risk]} to ${RISK_LABEL[risk]}: ${pct}% chance`)
         : tipAttr('risk.' + risk, `${pct}% chance of success${watched && sup.length ? ' (support and the watching guard cancel out)' : ''}`);

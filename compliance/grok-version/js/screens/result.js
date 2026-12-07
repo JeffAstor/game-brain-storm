@@ -5,7 +5,7 @@ import { tipAttr, hideTips } from '../ui/tooltips.js';
 import { debriefWallet, classifyOutcome } from '../game/metrics.js';
 import { officerLine, displayCode } from '../game/narrative.js';
 import { TUNING } from '../data/tuning.js';
-import { settlePetition, advanceDay, tally } from '../game/campaign.js';
+import { settlePetition, advanceDay, applyMissionResult } from '../game/campaign.js';
 import { applyCarry } from '../game/mission.js';
 import { liveSnap } from '../game/rules.js';
 
@@ -50,13 +50,13 @@ export function mount(root, ctx, { missionId, state, squad }) {
       const carry = applyCarry(m, snap);
       ctx.campaign.flags = { ...(ctx.campaign.flags || {}), ...snap.flags };
       if (carry.heatDelta) ctx.campaign.heat = Math.max(0, ctx.campaign.heat + carry.heatDelta);
-      ctx.campaign.doneMissions = ctx.campaign.doneMissions || [];
-      if (!ctx.campaign.doneMissions.includes(missionId)) ctx.campaign.doneMissions.push(missionId);
-      ctx.campaign.index = (ctx.campaign.index || 0) + 1;
-      if (ctx.campaign.index >= ctx.campaign.missions.length) {
-        ctx.campaign.done = true;
-        ctx.campaign.ending = tally(ctx.campaign);
-      }
+      const district = typeof m.district === 'string' ? m.district : (m.district && m.district.id);
+      if (district && ctx.campaign.districts && ctx.campaign.districts[district]) ctx.campaign.where = district;
+      applyMissionResult(ctx.campaign, {
+        missionId, won: win, route: o.route, po: state.po, poStart: state.poStart, heat: ctx.campaign.heat,
+        poisoned: !!(state.flags && (state.flags.poisonUsed || state.poisonUsed)),
+        operatives: (state.opOrder || []).map(id => ({ id, condition: state.ops[id].condition, exhausted: (state.exhausted && state.exhausted[id]) || {} })),
+      });
       const gap = ctx.campaign.daysBetween || 0;
       for (let i = 0; i < gap; i++) advanceDay(ctx.campaign);
     }
@@ -69,7 +69,8 @@ export function mount(root, ctx, { missionId, state, squad }) {
   const word = (state.debrief && state.debrief.outcome) || (state.outcome && state.outcome.partial ? 'partial' : (win ? 'win' : 'failure'));
   const chips = [['win', 'Success'], ['partial', 'Partial'], ['failure', 'Failure']];
   const scale = chips.map(([k, label]) => `<span class="stamp${k === word ? ' on' : ''}" data-outcome="${k}">${label}</span>`).join(' ');
-  const ledger = state.debrief ? `<ul class="w-log"><li>Returned ${state.debrief.unspent || 0} PC</li><li>Payout ${(state.debrief.payout && state.debrief.payout.pc) || 0} PC</li><li>Fee ${state.debrief.fee || 0} PC</li>${state.debrief.failureHeat ? '<li>Heat +' + state.debrief.failureHeat + ' on failure</li>' : ''}<li>Wallet ${state.debrief.wallet} PC</li></ul>` : '';
+  const plus = n => (n < 0 ? '\u2212' : '+') + Math.abs(n | 0);
+  const ledger = state.debrief ? `<ul class="w-log"><li>Returned ${plus(state.debrief.unspent || 0)} PC</li><li>Payout ${plus((state.debrief.payout && state.debrief.payout.pc) || 0)} PC</li><li>Directorate fee ${plus(state.debrief.fee || 0)} PC</li>${state.debrief.failureHeat ? '<li>Heat +' + state.debrief.failureHeat + ' on failure</li>' : ''}<li>Wallet ${state.debrief.wallet} PC</li></ul>` : '';
   const ranks = (ctx.campaign && ctx.campaign.roster) ? ctx.campaign.roster.staff.filter(op => state.opOrder.includes(op.id)).map(op => {
     const done = op.missionsCompleted || 0;
     const goal = (op.rank || 0) >= 1 ? TUNING.rosterRules.seniorAfter : TUNING.rosterRules.establishedAfter;

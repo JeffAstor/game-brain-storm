@@ -16,7 +16,7 @@ export function initTooltips(g) {
   document.addEventListener('focusin', onEnter);
   document.addEventListener('mouseout', e => { if (active && !active.el.contains(e.relatedTarget)) hideTips(); });
   document.addEventListener('focusout', () => hideTips());
-  document.addEventListener('pointerdown', () => hideTips(), true);   // clicking re-renders; drop the tip first
+  document.addEventListener('click', () => hideTips());
 }
 
 /** Glossary entry for a key ("po.Secure" also matches "po.secure"). */

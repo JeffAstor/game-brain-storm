@@ -508,7 +508,8 @@ export function lockDirective(s, opId, optionId, targetId) {
   const pay = picked.pc || 0;
   if (pay) { s.pc = clamp(s.pc - pay, s.mission.scales.pc.min, s.mission.scales.pc.max); s.stats.pcSpent += pay; logLine(s, `${s.mission.scales.pc.label} -${pay} paid on lock (${picked.title}).`, 'bad'); }
   if (picked.crossRole) op.offRoleCard = picked.id;
-  op.dir = { pass: false, optId: optionId, title: picked.title, targetId, crossRole: !!picked.crossRole, offRole: picked.offRole || null, pcPaid: pay };
+  const filed = assessRisk(s, op, picked, entityById(s, targetId), { crossRole: !!picked.crossRole });
+  op.dir = { pass: false, optId: optionId, title: picked.title, targetId, crossRole: !!picked.crossRole, offRole: picked.offRole || null, pcPaid: pay, risk: filed.rung, chance: filed.chance, baseRisk: picked.risk, watched: filed.watched };
   if (optionId === 'p_counter') s.countersign[targetId] = true;
   if (picked.presence) s.presence[targetId] = true;
   if (picked.assist) { s.assist = s.assist || {}; s.assist[targetId] = true; }
@@ -534,9 +535,9 @@ function resolveOne(s, op) {
   const before = { comp: t.compliance, pc: s.pc, po: s.po };
   const optUse = d.crossRole ? Object.assign({}, opt, { offRole: d.offRole }) : opt;
   const assessed = assessRisk(s, op, optUse, t, { crossRole: !!d.crossRole });
-  const sup = assessed.supports, watched = assessed.watched;
-  const risk = assessed.rung;
-  const chance = assessed.chance;
+  const sup = assessed.supports, watched = d.watched != null ? d.watched : assessed.watched;
+  const risk = d.risk || assessed.rung;
+  const chance = d.chance != null ? d.chance : assessed.chance;
   const ok = nextRandom(s) < chance;
   if (ok && opt.class === 'paper') s.flags.paperClassSucceeded = true;
   const trait = (op.rank || 0) >= 1 ? standardTrait(op) : null;

@@ -37,7 +37,7 @@ const TEMPLATE = (m) => `
   <div class="play">
     <main class="stage" id="stage">
       <div class="stage-bar" id="stageBar">
-        <div id="scriptBanner" class="d-none"></div>
+        <div id="scriptBanner" class="is-empty"></div>
         <div class="board-legend" aria-label="Map key">
           <span class="lg-chip"${tipAttr('fog')}><i class="lg-fog"></i>Fog of war</span>
           <span class="lg-chip"${tipAttr('adjacency')}><i class="lg-adj"></i>Adjacent</span>
@@ -207,7 +207,7 @@ export function mount(root, ctx, params = {}) {
     }
   }
   logLine(s, `Random seed ${seed}.`);
-  root.innerHTML = `<div class="screen" style="overflow:hidden">${TEMPLATE(mission)}</div>`;
+  root.innerHTML = `<div class="screen game-screen">${TEMPLATE(mission)}</div>`;
   const locs = (s.mission.playLocations || []).filter(l => l.board);
   if (locs.length > 1) {
     const bar = document.createElement('div');
@@ -258,13 +258,14 @@ export function mount(root, ctx, params = {}) {
     const el = qs('#scriptBanner', root);
     const ev = (s.mission.script || []).find(e => e.turn === s.turn && !(s.bannerOff && s.bannerOff[e.id]));
     if (!el) return;
-    if (!ev) { el.classList.add('d-none'); el.innerHTML = ''; return; }
+    el.classList.remove('d-none');
+    if (!ev) { el.classList.add('is-empty'); el.innerHTML = ''; return; }
     const chips = [];
     if (ev.heat) chips.push('Heat ' + (ev.heat > 0 ? '+' : '') + ev.heat);
     if (ev.siteCompliance) chips.push('Site ' + ev.siteCompliance);
     if (ev.alert) chips.push('Alert');
     if (ev.compliance) chips.push('Compliance');
-    el.classList.remove('d-none');
+    el.classList.remove('is-empty');
     el.innerHTML = `<p>${esc(String(ev.log || ev.id).replace(/\[NWB\]\s*/g, ''))}</p>${chips.length ? `<div class="banner-chips">${chips.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>` : ''}<button type="button" id="bannerDismiss">Dismiss</button>`;
     qs('#bannerDismiss', el).onclick = () => { s.bannerOff[ev.id] = true; paintBanner(); board.fit(); };
   }
@@ -348,8 +349,10 @@ export function mount(root, ctx, params = {}) {
     const o = opAt(s, c, r);
     if (o) return selectOp(o.id);
     if (s.phase === 'movement' && ui.selected) {
-      if (cell.classList.contains('reach')) moveSelected(c, r);
-      else { ui.selected = null; renderAll(); }
+      const op = s.ops[ui.selected];
+      const dist = R.reachable(s, op).dist[c + ',' + r];
+      if (dist > 0) moveSelected(c, r);
+      else if (!opAt(s, c, r)) { ui.selected = null; renderAll(); }
     }
   }
 

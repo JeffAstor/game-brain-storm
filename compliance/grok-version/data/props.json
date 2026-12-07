@@ -146,7 +146,7 @@
     "region": "full image",
     "size": "1408x1408"
    },
-   "sprite": null,
+   "sprite": "assets/icons/icon-canteen-requisition-7.png",
    "interact": "documents",
    "blocksMove": false,
    "blocksSight": false,
