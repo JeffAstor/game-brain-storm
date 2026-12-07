@@ -689,7 +689,9 @@ function resolveOne(s, op) {
   }
   if (opt.uses) s.resources[opt.uses]--;
   spendCard(s, op, opt, ok);
-  if (ok && !isProp && opt.role === 'talker' && !opt.signature && Array.isArray(op.cards) && op.cards.includes('carbon_copy') && !(s.exhausted[op.id] && s.exhausted[op.id].carbon_copy)) {
+  const signedCopy = op.hired && TUNING.roster[op.hired] && TUNING.roster[op.hired].signature === 'carbon_copy';
+  const holdsCopy = signedCopy || !Array.isArray(op.cards) || op.cards.includes('carbon_copy');
+  if (ok && !isProp && opt.role === 'talker' && !opt.signature && holdsCopy && !(s.exhausted[op.id] && s.exhausted[op.id].carbon_copy)) {
     s.carbonOffer = { opId: op.id, targetId: t.id, optId: opt.id, base: opt.risk, comp: (opt.ok && opt.ok.comp) || null };
   }
   d.result = ok ? 'ok' : 'bad';
@@ -812,6 +814,42 @@ export function conditionMet(s, w) {
   return met(snap, w) ? w : null;
 }
 
+/** One line per win route, with the current value of each condition. */
+export function winProgress(s) {
+  const snap = s.targets ? liveSnap(s) : s;
+  const names = Object.fromEntries(((s.mission.playLocations || s.mission.locations) || []).map(l => [l.id, l.name]));
+  const bit = st => {
+    if (!st) return '';
+    if (st.type === 'allOf' || st.type === 'anyOf') return (st.of || []).map(bit).filter(Boolean).join('; ');
+    if (st.type === 'targetCompliance') {
+      const t = s.targets && s.targets[st.target];
+      const n = t ? t.compliance : ((snap.compliance && snap.compliance[st.target]) || 0);
+      return `${t ? t.name : st.target} ${n}% / ${st.atLeast}%`;
+    }
+    if (st.type === 'siteCompliance') {
+      const ids = (snap.sites && snap.sites[st.location]) || [];
+      const avg = ids.length ? Math.round(ids.reduce((n, id) => n + ((snap.compliance && snap.compliance[id]) || 0), 0) / ids.length) : 0;
+      return `${names[st.location] || st.location} ${avg}% / ${st.atLeast}%`;
+    }
+    if (st.type === 'flag') return `${st.flag}: ${snap.flags && snap.flags[st.flag] ? 'done' : 'not yet'}`;
+    if (st.type === 'targetRemoved') return `${st.target}: ${snap.removed && snap.removed[st.target] ? 'removed' : 'still present'}`;
+    return st.text || st.type || '';
+  };
+  const lines = [];
+  for (const w of s.mission.win || []) {
+    const list = w.type === 'anyOf' ? (w.of || []) : [w];
+    for (const branch of list) {
+      lines.push({
+        route: branch.route || '',
+        text: branch.text || '',
+        met: !!conditionMet(s, branch),
+        bits: (branch.type === 'allOf' ? (branch.of || []) : [branch]).map(bit).filter(Boolean),
+      });
+    }
+  }
+  return lines;
+}
+
 /**
  * Win / lose conditions from the mission JSON, checked at the end of every Resolution phase (doc 1)
  * and, for losses, after the Opposition phase. Win is tested first; the top-level `win` list is any-of.
@@ -861,6 +899,7 @@ export function liveSnap(s) {
     compliance, atExit, left, removed, removedTurn, sites, where, guards, propStates, flags: s.flags, deployed: s.opOrder.slice(),
     observed: { ...(s.intel || {}) }, failedAt: { ...(s.failedAt || {}) }, quiet, operativeOn, succeeded, behaviour,
     roster: (s.campaign && s.campaign.roster && s.campaign.roster.staff) || s.opOrder.map(id => ({ id })),
+    operativeAt: Object.fromEntries(s.opOrder.filter(id => s.ops[id] && !s.ops[id].transit && s.ops[id].location).map(id => [s.ops[id].location, true])),
     penalties: s.stats.pcPenalties | 0, pc: s.pc, po: s.po, turn: s.turn, turnLimit: s.mission.turnLimit,
     itemPicked: held, carried: held, poisonUsed: !!(s.poisonUsed || s.flags.poisonUsed),
   };

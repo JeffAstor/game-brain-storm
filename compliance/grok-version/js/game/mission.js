@@ -120,7 +120,7 @@ export function fireScripts(mission, state) {
     if (ev.turn != null && ev.turn !== state.turn) continue;
     if (ev.when && !whenMet(state, ev.when)) continue;
     if (ev.unless && whenMet(state, ev.unless)) continue;
-    if (ev.unlessOperativeAt && whenMet(state, { operativeOnProp: ev.unlessOperativeAt })) continue;
+    if (ev.unlessOperativeAt && state.operativeAt && state.operativeAt[ev.unlessOperativeAt]) continue;
     state.fired = state.fired || {};
     state.fired[ev.id] = true;
     if (ev.setFlag) state.flags[ev.setFlag] = true;

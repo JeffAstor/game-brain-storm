@@ -77,7 +77,7 @@ export function describeOption(opt, mission, propDefs = {}) {
     onSuccess: effectsOf(opt.ok, mission),
     onFailure: effectsOf(opt.bad, mission),
     covert: !!opt.covert, any: opt.role === 'any',
-    usableHere: opt.kinds.some(k => kinds.has(k))
+    usableHere: !opt.kinds.length || !!opt.reaction || !!opt.signature || opt.kinds.some(k => kinds.has(k))
   };
 }
 

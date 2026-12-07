@@ -400,6 +400,24 @@ export function tally(camp) {
   return { quotaMet, coop, heat: camp.heat, id: ending.id, line: ending.line };
 }
 
+/** The Heating Schedule Query, seeded when m01 Persuasion wins after the pens. */
+export function heatingPending(camp) {
+  return !!(camp && camp.flags && camp.flags['protest.heating'] && !camp.flags.heatingAnswered);
+}
+
+export function answerHeating(camp, pay) {
+  if (!heatingPending(camp)) return { ok: false };
+  camp.flags.heatingAnswered = true;
+  if (pay) {
+    if ((camp.wallet | 0) < 1) return { ok: false, reason: 'pc' };
+    camp.wallet -= 1;
+    return { ok: true, paid: true };
+  }
+  const row = camp.districts && camp.districts.tenement;
+  if (row) row.unrest = Math.min(5, (row.unrest || 0) + 1);
+  return { ok: true, paid: false };
+}
+
 export function missionPublicOrder(unrest) {
   return publicOrderStart(unrest);
 }

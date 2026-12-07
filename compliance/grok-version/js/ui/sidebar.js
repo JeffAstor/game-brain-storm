@@ -5,7 +5,7 @@
 import { qs, qsa, el, esc } from './dom.js';
 import { tipAttr } from './tooltips.js';
 import { fmtTime } from '../game/state.js';
-import { allActiveOps, conditionMet, isQuiet } from '../game/rules.js';
+import { allActiveOps, conditionMet, isQuiet, winProgress } from '../game/rules.js';
 import { canLock } from '../game/phases.js';
 
 const PHASE_NAME = { movement: 'Movement phase', directive: 'Directive phase', resolution: 'Resolution phase', opposition: 'Opposition' };
@@ -109,6 +109,13 @@ export function renderRoutes(root, s) {
   const box = qs('#routeList', root); if (!box) return;
   const routes = (s.mission.briefing && s.mission.briefing.routes) || [];
   box.innerHTML = '';
+  if (!routes.length) {
+    box.innerHTML = winProgress(s).map(r => {
+      const steps = r.bits.map(label => `<li class="${r.met ? 'done' : ''}">${esc(label)}</li>`).join('');
+      return `<div class="rt${r.met ? ' won' : ''}"><div class="rt-h"><b>${esc(r.route)}</b><small>${esc(r.text)}</small></div><ul class="rt-steps">${steps}</ul></div>`;
+    }).join('');
+    return;
+  }
   for (const r of routes) {
     const steps = (r.steps || []).map(st => {
       const done = !!conditionMet(s, st.check);

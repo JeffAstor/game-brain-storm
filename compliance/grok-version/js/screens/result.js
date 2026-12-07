@@ -7,7 +7,7 @@ import { officerLine, displayCode } from '../game/narrative.js';
 import { TUNING } from '../data/tuning.js';
 import { settlePetition, advanceDay, applyMissionResult } from '../game/campaign.js';
 import { applyCarry } from '../game/mission.js';
-import { liveSnap } from '../game/rules.js';
+import { liveSnap, winProgress } from '../game/rules.js';
 
 function rosterRows(state) {
   const kind = (state.debrief && state.debrief.outcome) || (state.outcome && state.outcome.result);
@@ -89,6 +89,7 @@ export function mount(root, ctx, { missionId, state, squad }) {
     <h1 id="resultTitle">${esc(title)}</h1>
     ${summary && summary !== reason ? `<p class="summary">${esc(summary)}</p>` : ''}
     ${reason ? `<p class="reason">${esc(reason)}</p>` : ''}
+    ${win ? '' : `<ul class="w-log">${winProgress(state).filter(r => !r.met).map(r => `<li><b>${esc(r.route)}</b> ${esc(r.bits.join('; ') || r.text)}</li>`).join('')}</ul>`}
     ${win && o.routeName ? `<p class="route-won"${tipAttr('route.' + o.route)}>Route: <b id="resultRoute">${esc(o.routeName)}</b></p>` : ''}
     <div class="stats">
       <div><small>Turns used</small><b>${state.turn} / ${m.turnLimit}</b></div>

@@ -3,7 +3,7 @@ import { LOGO_SVG } from '../ui/icons.js';
 import { esc, qs } from '../ui/dom.js';
 import { TUNING } from '../data/tuning.js';
 import { wageFor } from '../game/metrics.js';
-import { drawPetition } from '../game/campaign.js';
+import { drawPetition, heatingPending, answerHeating } from '../game/campaign.js';
 import campaignDef from '../../data/campaign.json' with { type: 'json' };
 import { NARRATIVE } from '../game/narrative.js';
 
@@ -16,6 +16,12 @@ function nextRank(op) {
     return done + ' / ' + TUNING.rosterRules.seniorAfter + ' toward Senior';
   }
   return done + ' / ' + TUNING.rosterRules.establishedAfter + ' toward Established';
+}
+
+function heatingBox(camp) {
+  if (!heatingPending(camp)) return '';
+  const text = (TUNING.events.city.find(c => c.id === 'heating') || {}).text || 'The heating schedule is off.';
+  return `<section class="panel"><h3>Heating Schedule Query</h3><p>${esc(text)}</p><div class="actions"><button class="btn-main" type="button" id="heatPay">Pay 1 PC</button><button class="btn-plain" type="button" id="heatSkip">Leave it</button></div></section>`;
 }
 
 function newOnRoster(upcoming) {
@@ -64,6 +70,8 @@ export function mount(root, ctx) {
       </header>
       <div class="page page-wide">
         <h2>Staff Office</h2>
+        <p class="lede">The assignment is filed. Settle the roster here before the next site.</p>
+        ${heatingBox(camp)}
         <p class="lede">Roster ${staff.length} of ${roster.cap}. A recruit costs ${fee} PC and starts at wage ${TUNING.wages.standard}. Rank rises after ${TUNING.rosterRules.establishedAfter} and ${TUNING.rosterRules.seniorAfter} successes or partials. Wage stops at ${TUNING.wages.hiredCap}. The Desk guarantees ${TUNING.rosterRules.squadSize} deployable staff.</p>
         ${newOnRoster(upcoming)}
         <div class="staff-list">${rows}</div>
@@ -75,6 +83,9 @@ export function mount(root, ctx) {
       </div>
     </div>`;
     qs('#btnBack', root).onclick = () => ctx.go('world');
+    const pay = qs('#heatPay', root), skip = qs('#heatSkip', root);
+    if (pay) pay.onclick = () => { const res = answerHeating(camp, true); note = res.ok ? '1 PC paid. The heating schedule is amended.' : 'Not enough PC.'; render(); };
+    if (skip) skip.onclick = () => { answerHeating(camp, false); note = 'The query stands. Tenement Row Unrest +1.'; render(); };
     root.querySelectorAll('[data-pick]').forEach(btn => btn.onclick = () => {
       const op = roster.staff.find(s => s.hired === 'halloway');
       if (!op) return;

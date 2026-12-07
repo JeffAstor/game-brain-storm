@@ -10,7 +10,9 @@ import * as P from '../js/game/phases.js';
 import * as SQ from '../js/game/squad.js';
 import { noteRemoval } from '../js/game/rules.js';
 import { playWalkthrough, assertWalkthrough } from '../js/game/walkthrough.js';
-import { prepareMission } from '../js/game/mission.js';
+import { prepareMission, freshState, applyCarry } from '../js/game/mission.js';
+import { roleOptions } from '../js/game/optionInfo.js';
+import { presentLadder, createLadder, heatingPending, answerHeating } from '../js/game/campaign.js';
 import { play } from '../tools/walkthrough/play.mjs';
 import { runs as m01 } from '../tools/walkthrough/m01.mjs';
 import { runs as m02, LO as lo2 } from '../tools/walkthrough/m02.mjs';
@@ -171,6 +173,58 @@ export function runWalkthroughTests(t) {
     s.ops.TAM.dir.chance = 1;
     finish(s);
     assert.equal(s.intel.petra, true);
+  });
+
+  t('Carbon Copy is listed as playable on m01 and m02', () => {
+    for (const file of ['m01-form-14b.json', 'm02-wellness-inspection.json']) {
+      const mission = prepareMission(read('missions/' + file));
+      const row = roleOptions(mission, catalog, 'talker', props).find(o => o.id === 'carbon_copy');
+      assert.ok(row, file);
+      assert.equal(row.usableHere, true, file);
+    }
+  });
+
+  t('an operative in the stairwell stops the tenants meeting', () => {
+    const prepared = prepareMission(read('missions/m01-form-14b.json'));
+    const blocked = createState(SQ.buildMission(prepared, ['HAL', 'SAR']), catalog, 1, props);
+    P.startMission(blocked);
+    blocked.ops.HAL.location = 'block7_stairwell';
+    blocked.ops.SAR.location = 'block7_stairwell';
+    blocked.turn = 6;
+    R.applyScript(blocked);
+    assert.equal(blocked.scriptDone.meeting, undefined);
+    const clear = createState(SQ.buildMission(prepared, ['HAL', 'SAR']), catalog, 1, props);
+    P.startMission(clear);
+    clear.turn = 6;
+    R.applyScript(clear);
+    assert.equal(clear.scriptDone.meeting, true);
+    assert.ok(clear.log.some(line => /meeting convenes/.test(line.text)));
+  });
+
+  t('a Persuasion win after the pens draws the Heating Schedule Query', () => {
+    const mission = prepareMission(read('missions/m01-form-14b.json'));
+    const st = freshState(mission, { everyFlat: true });
+    for (const id of st.sites.block7_stairwell || []) st.compliance[id] = 80;
+    applyCarry(mission, st);
+    assert.equal(st.flags['protest.heating'], true);
+    const camp = presentLadder(createLadder(read('data/campaigns.json').ladder));
+    camp.flags = { 'protest.heating': true };
+    camp.wallet = 20;
+    assert.equal(heatingPending(camp), true);
+    assert.equal(answerHeating(camp, true).paid, true);
+    assert.equal(camp.wallet, 19);
+    assert.equal(heatingPending(camp), false);
+  });
+
+  t('the speech gives Union +15 and the log names the Heat', () => {
+    const s = openM02(['HAL', 'SAR']);
+    const before = { petra: s.targets.petra.compliance, table_a: s.targets.table_a.compliance, vey: s.targets.vey.compliance };
+    s.turn = 5;
+    R.applyScript(s);
+    assert.equal(s.targets.petra.compliance, before.petra + 15);
+    assert.equal(s.targets.table_a.compliance, before.table_a + 15);
+    assert.equal(s.targets.vey.compliance, before.vey + 15);
+    assert.ok(s.log.some(line => /Heat \+2/.test(line.text)));
   });
 
   t('a target who has left is not offered', () => {

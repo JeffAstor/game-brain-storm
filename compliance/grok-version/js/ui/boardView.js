@@ -192,13 +192,20 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
   /* ---- events. The cell comes from the click point, not from whichever layer is hovered. */
   board.addEventListener('click', e => {
     if (e.target.closest && e.target.closest('.optok')) return;
-    const rect = board.getBoundingClientRect();
+    const hit = e.target.closest && e.target.closest('.cell');
     const { cols, rows } = dims();
-    if (!rect.width || !rect.height) return;
-    const c = Math.floor((e.clientX - rect.left) / rect.width * cols);
-    const r = Math.floor((e.clientY - rect.top) / rect.height * rows);
+    let c, r;
+    if (hit && hit.dataset.c != null && hit.dataset.c !== '') {
+      c = +hit.dataset.c;
+      r = +hit.dataset.r;
+    } else {
+      const rect = board.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      c = Math.floor((e.clientX - rect.left) / rect.width * cols);
+      r = Math.floor((e.clientY - rect.top) / rect.height * rows);
+    }
     if (c < 0 || r < 0 || c >= cols || r >= rows) return;
-    handlers.onCell(c, r, qs(`.cell[data-c="${c}"][data-r="${r}"]`, cellsEl));
+    handlers.onCell(c, r, hit || qs(`.cell[data-c="${c}"][data-r="${r}"]`, cellsEl));
   });
   tokEl.addEventListener('click', e => { const t = e.target.closest('.optok'); if (t) handlers.onToken(t.dataset.id); });
 
