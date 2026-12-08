@@ -845,11 +845,6 @@ function buildMission(
     });
     decoysApplied += 1;
   }
-  if (decoysApplied < settings.decoys) {
-    throw new DataError([
-      `Could only place ${decoysApplied} decoy(s); settings asked for ${settings.decoys}.`,
-    ]);
-  }
   plan.decoyCount = decoysApplied;
 
   const goal: Condition =
@@ -874,6 +869,7 @@ function buildMission(
     activeInteractions: [...plan.active].sort(),
     extraLocks: [...plan.extraLocks].sort((a, b) => a.link.localeCompare(b.link)),
     decoyCount: plan.decoyCount,
+    warnings: [],
     graph: {
       nodes: plan.nodes,
       edges: [...plan.edges].sort(

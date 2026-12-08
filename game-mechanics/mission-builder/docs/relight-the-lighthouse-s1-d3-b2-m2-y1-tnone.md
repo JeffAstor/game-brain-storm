@@ -15,7 +15,7 @@ Winning condition: flag lighthouse-lit is set; and flag debt-collected is set.
 - Depth: 3
 - Branching: 2
 - Maps spanned: 2
-- Decoys: 1
+- Decoys: 1 placed 1
 
 ## Task chain
 

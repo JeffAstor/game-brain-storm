@@ -31,7 +31,7 @@ export function enforceNecessity(world: World, mission: Mission): Mission | null
       const solved = solveMission(world, current, { proofOnly: true });
       if (!solved.solvable || solved.reason === "search-cap") return null;
       if (!nodes.every((node) => solutionCoversNode(world, node, solved.steps))) return null;
-      return tidy(current);
+      return finish(current);
     }
     const node = unnecessary[0] as GraphNode;
     const gated = tryGate(world, current, node);
@@ -264,6 +264,20 @@ function placementRoom(mission: Mission, objectId: string): string | null {
   const placement = mission.placements.find((item) => item.object === objectId && item.role === "required");
   if (!placement || placement.location.kind !== "room") return null;
   return placement.location.id;
+}
+
+/** One warning when the mission keeps fewer decoys than settings asked for. */
+export function decoyShortfallWarning(requested: number, placed: number): string {
+  return `Placed ${placed} of ${requested} requested decoys. The others would open a shortcut, or there was nowhere safe to put them.`;
+}
+
+function finish(mission: Mission): Mission {
+  const tidied = tidy(mission);
+  const requested = tidied.settings.decoys;
+  const placed = tidied.decoyCount;
+  const warnings = tidied.warnings.filter((warning) => !warning.startsWith("Placed "));
+  if (placed < requested) warnings.push(decoyShortfallWarning(requested, placed));
+  return { ...tidied, warnings };
 }
 
 function tidy(mission: Mission): Mission {

@@ -30,6 +30,7 @@ export function missionFor(world: World, goal: Condition, timeLimit: number | nu
     activeInteractions: [],
     extraLocks: [],
     decoyCount: 0,
+    warnings: [],
     graph: { nodes: [], edges: [] },
   };
 }

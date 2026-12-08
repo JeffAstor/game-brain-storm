@@ -61,7 +61,13 @@ export function renderDocs(world: World, mission: Mission, today: string): strin
   lines.push(`- Depth: ${mission.settings.depth}`);
   lines.push(`- Branching: ${mission.settings.branching}`);
   lines.push(`- Maps spanned: ${mission.settings.mapsSpanned}`);
-  lines.push(`- Decoys: ${mission.settings.decoys}`);
+  lines.push(`- Decoys: ${mission.settings.decoys} placed ${mission.decoyCount}`);
+  if (mission.warnings.length > 0) {
+    lines.push("");
+    lines.push("## Warnings");
+    lines.push("");
+    for (const warning of mission.warnings) lines.push(`- ${warning}`);
+  }
   lines.push("");
   lines.push("## Task chain");
   lines.push("");

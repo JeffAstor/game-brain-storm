@@ -1,8 +1,12 @@
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { generateMission } from "../src/generator";
 import { createRuntime, goalMet } from "../src/logic";
 import { enforceNecessity, requiredNodes, solutionCoversNode } from "../src/necessity";
-import { defaultDataDir } from "../src/paths";
+import { defaultDataDir, packageRoot } from "../src/paths";
 import { renderMermaid, taskOrder } from "../src/present";
 import { replaySteps, solveMission } from "../src/solver";
 import { loadWorld } from "../src/world";
@@ -38,6 +42,11 @@ describe("generator", () => {
         const mission = generateMission(world, { ...setting, seed }, today);
         expect(mission.timeLimit, label).toBeNull();
         expect(mission.decoyCount, label).toBeLessThanOrEqual(setting.decoys);
+        if (mission.decoyCount < setting.decoys) {
+          expect(mission.warnings.join("\n"), label).toContain("Placed");
+        } else {
+          expect(mission.warnings, label).toEqual([]);
+        }
         const solved = solveMission(world, mission);
         expect(solved.solvable, `${label} ${solved.reason}`).toBe(true);
         expect(solved.steps.length, label).toBe(solved.shortestTurns);
@@ -63,6 +72,35 @@ describe("generator", () => {
       }
     }
   }, 180_000);
+
+  it("leaves the hand-made world files unchanged and warns when fewer decoys fit", () => {
+    const before = worldFiles();
+    const mission = generateMission(world, { seed: 1, depth: 3, branching: 2, mapsSpanned: 2, decoys: 5 }, today);
+    expect(worldFiles()).toEqual(before);
+    expect(mission.decoyCount).toBeLessThan(5);
+    expect(mission.warnings).toEqual([
+      `Placed ${mission.decoyCount} of 5 requested decoys. The others would open a shortcut, or there was nowhere safe to put them.`,
+    ]);
+    const gate = mission.extraLocks.find((lock) => lock.key === "lantern");
+    expect(gate).toBeDefined();
+    const worldLink = world.links.find((link) => link.id === gate?.link);
+    expect(worldLink?.locked).toBe(false);
+    expect(worldLink?.key).toBeNull();
+
+    const outDir = mkdtempSync(join(tmpdir(), "mission-warn-"));
+    const outFile = join(outDir, "mission.json");
+    const cli = spawnSync(
+      "npx",
+      ["tsx", "src/cli.ts", "generate", "--seed", "1", "--decoys", "5", "--out", outFile],
+      { cwd: packageRoot(), encoding: "utf8" },
+    );
+    expect(cli.status, cli.stderr).toBe(0);
+    expect(cli.stderr).toContain("Warning: Placed");
+    expect(worldFiles()).toEqual(before);
+    const written = JSON.parse(readFileSync(outFile, "utf8")) as { warnings: string[]; decoyCount: number };
+    expect(written.decoyCount).toBeLessThan(5);
+    expect(written.warnings[0]).toContain("Placed");
+  });
 
   it("rejects a decoy that would open a shortcut around a required key", () => {
     const fixture = shortcutWorld();
@@ -96,6 +134,10 @@ describe("generator", () => {
     expect(fixed).not.toBeNull();
     const mission = fixed as NonNullable<typeof fixed>;
     expect(mission.placements.some((placement) => placement.object === "shortcut-key")).toBe(false);
+    expect(mission.decoyCount).toBe(0);
+    expect(mission.warnings).toEqual([
+      "Placed 0 of 1 requested decoys. The others would open a shortcut, or there was nowhere safe to put them.",
+    ]);
     const solved = solveMission(fixture, mission);
     expect(solved.solvable).toBe(true);
     expect(solved.steps.some((step) => Object.values(step.binding).includes("real-key"))).toBe(true);
@@ -107,6 +149,13 @@ describe("generator", () => {
     }
   });
 });
+
+function worldFiles(): string[] {
+  return readdirSync(defaultDataDir())
+    .filter((name) => name.endsWith(".json"))
+    .sort()
+    .map((name) => readFileSync(join(defaultDataDir(), name), "utf8"));
+}
 
 function omitTask(world: ReturnType<typeof loadWorld>, node: ReturnType<typeof requiredNodes>[number]) {
   const entry = node.catalogueEntry ? world.catalogue.find((item) => item.id === node.catalogueEntry) : undefined;

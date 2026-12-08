@@ -65,7 +65,7 @@ Types: `map`, `room`, `link`, `npc`, `object`, `player`, `flag`, `action`, `inte
 
 `play <mission>` is a text game. It describes the room, lists the actions that apply, and reads a command. `help` lists them. `quit` stops. If stdin is not a terminal, it reads commands until the input ends.
 
-Checked on 2026-12-08: `npm test` (23 tests) and `npm run typecheck` both succeed. `generate --seed 1`, `solve`, `graph`, and `docs` were run on the sample mission in `data/missions/`. A piped `play` of that solution reached the goal.
+Checked on 2026-12-08: `npm test` (24 tests) and `npm run typecheck` both succeed. `generate --seed 1`, `solve`, `graph`, and `docs` were run on the sample mission in `data/missions/`. A piped `play` of that solution reached the goal. Asking for more decoys than can be placed safely prints a warning and still writes the mission.
 
 ## Data files
 
@@ -95,7 +95,9 @@ Effects: move an object, set or clear a flag, set or add a stat, unlock a link, 
 
 Looking does not cost a turn. Every other action does. A time limit of `null` means unlimited. When a limit is set, play refuses further costly actions once it is reached, and the solver will not call a longer path a success.
 
-After a mission is built, the generator checks necessity with the solver. For each task in the graph it removes that task's content and searches again. If the goal is still reachable, the task is not necessary: the generator closes the bypass (it locks the alternate links with the skipped object, without locking the way to that object) or drops the task and tries another chain. A decoy that shortens the route, or that makes a required task skippable, is removed. If that cannot be repaired in a few deterministic attempts, generation fails. The same seed still always produces the same mission. Every task left in the graph is one the player cannot skip, and the shortest solution passes through all of them.
+After a mission is built, the generator checks necessity with the solver. For each task in the graph it removes that task's content and searches again. If the goal is still reachable, the task is not necessary: the generator closes the bypass by adding a lock on the alternate links, keyed by the skipped object, or it drops the task and tries another chain. Those locks are stored on the mission, in `extraLocks`. They are never written into the hand-made world files. When you load a mission, the engine applies them on top of the world.
+
+A decoy that shortens the route, or that makes a required task skippable, is left out. If fewer decoys can be placed than `settings.decoys` asks for, generation still succeeds. The mission's `warnings` array explains the shortfall, and `generate` prints each warning to stderr. The same seed still always produces the same mission. Every task left in the graph is one the player cannot skip, and the shortest solution passes through all of them.
 
 ## Sample
 

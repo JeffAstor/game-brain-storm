@@ -256,6 +256,9 @@ function generateCommand(argv: string[]): void {
   const mission = generateMission(world, overrides, today);
   const filePath = out.value ?? join(defaultMissionsDir(), `${mission.id}.json`);
   writeMission(filePath, mission);
+  for (const warning of mission.warnings) {
+    console.error(`Warning: ${warning}`);
+  }
   console.log(mission.id);
   console.log(filePath);
   console.log(mission.goalSummary);

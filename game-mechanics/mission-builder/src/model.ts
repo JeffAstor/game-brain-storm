@@ -389,6 +389,8 @@ export const MissionSchema = z
     activeInteractions: z.array(IdSchema),
     extraLocks: z.array(ExtraLockSchema),
     decoyCount: z.number().int().min(0),
+    /** Empty when every requested decoy was placed. Shortfalls are warnings, not failures. */
+    warnings: z.array(z.string()),
     graph: z
       .object({
         nodes: z.array(GraphNodeSchema),
