@@ -1,0 +1,220 @@
+{
+  "actions": [
+    {
+      "costsTurn": true,
+      "effects": [],
+      "id": "give",
+      "preconditions": [],
+      "requiresInteraction": true,
+      "runsInteractions": true,
+      "slots": [
+        {
+          "name": "object",
+          "obtainable": true,
+          "type": "object",
+          "where": "player"
+        },
+        {
+          "name": "npc",
+          "type": "npc",
+          "where": "here"
+        }
+      ],
+      "summary": "Give a carried object to someone here.",
+      "templates": {
+        "command": "give {object} to {npc}",
+        "prose": "Give the {object} to {npc}."
+      },
+      "verb": "give"
+    },
+    {
+      "costsTurn": true,
+      "effects": [
+        {
+          "op": "move-player",
+          "to": "$link.to"
+        }
+      ],
+      "id": "go",
+      "preconditions": [
+        {
+          "link": "$link",
+          "op": "link-open"
+        },
+        {
+          "link": "$link",
+          "op": "link-condition"
+        }
+      ],
+      "requiresInteraction": false,
+      "runsInteractions": false,
+      "slots": [
+        {
+          "fromHere": true,
+          "name": "link",
+          "type": "link"
+        }
+      ],
+      "summary": "Travel through an open link.",
+      "templates": {
+        "command": "go {link}",
+        "prose": "Go through the {link} to {link.to.name}."
+      },
+      "verb": "go"
+    },
+    {
+      "costsTurn": false,
+      "effects": [
+        {
+          "op": "look"
+        }
+      ],
+      "id": "look",
+      "preconditions": [],
+      "requiresInteraction": false,
+      "runsInteractions": false,
+      "slots": [],
+      "summary": "Look around the current room.",
+      "templates": {
+        "command": "look",
+        "prose": "Look around."
+      },
+      "verb": "look"
+    },
+    {
+      "costsTurn": true,
+      "effects": [
+        {
+          "link": "$link",
+          "op": "unlock"
+        },
+        {
+          "op": "message",
+          "text": "The lock gives way."
+        }
+      ],
+      "id": "open",
+      "preconditions": [
+        {
+          "item": "$link.key",
+          "op": "has"
+        }
+      ],
+      "requiresInteraction": false,
+      "runsInteractions": false,
+      "slots": [
+        {
+          "fromHere": true,
+          "locked": true,
+          "name": "link",
+          "type": "link"
+        }
+      ],
+      "summary": "Unlock a link with the key it requires.",
+      "templates": {
+        "command": "open {link}",
+        "prose": "Open the {link} with the {link.key.name}."
+      },
+      "verb": "open"
+    },
+    {
+      "costsTurn": true,
+      "effects": [
+        {
+          "object": "$object",
+          "op": "move",
+          "to": {
+            "kind": "player"
+          }
+        }
+      ],
+      "id": "take",
+      "preconditions": [],
+      "requiresInteraction": false,
+      "runsInteractions": false,
+      "slots": [
+        {
+          "name": "object",
+          "obtainable": true,
+          "type": "object",
+          "where": "here"
+        }
+      ],
+      "summary": "Pick up an obtainable object in the current room.",
+      "templates": {
+        "command": "take {object}",
+        "prose": "Take the {object}."
+      },
+      "verb": "take"
+    },
+    {
+      "costsTurn": true,
+      "effects": [],
+      "fallbackMessage": "You talk, but learn nothing new.",
+      "id": "talk",
+      "preconditions": [],
+      "requiresInteraction": false,
+      "runsInteractions": true,
+      "slots": [
+        {
+          "name": "npc",
+          "type": "npc",
+          "where": "here"
+        }
+      ],
+      "summary": "Speak to someone here.",
+      "templates": {
+        "command": "talk to {npc}",
+        "prose": "Talk to {npc}."
+      },
+      "verb": "talk"
+    },
+    {
+      "costsTurn": true,
+      "effects": [],
+      "id": "use",
+      "preconditions": [],
+      "requiresInteraction": true,
+      "runsInteractions": true,
+      "slots": [
+        {
+          "name": "object",
+          "type": "object",
+          "where": "here-or-player"
+        }
+      ],
+      "summary": "Use an object on its own.",
+      "templates": {
+        "command": "use {object}",
+        "prose": "Use the {object}."
+      },
+      "verb": "use"
+    },
+    {
+      "costsTurn": true,
+      "effects": [],
+      "id": "use-on",
+      "preconditions": [],
+      "requiresInteraction": true,
+      "runsInteractions": true,
+      "slots": [
+        {
+          "name": "object",
+          "type": "object",
+          "where": "here-or-player"
+        },
+        {
+          "name": "target",
+          "type": "object",
+          "where": "here"
+        }
+      ],
+      "summary": "Use one object on another.",
+      "templates": {
+        "command": "use {object} on {target}",
+        "prose": "Use the {object} on the {target}."
+      },
+      "verb": "use"
+    }
+  ]
+}

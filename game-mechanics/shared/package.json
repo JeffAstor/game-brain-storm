@@ -1,0 +1,7 @@
+{
+  "name": "@game-mechanics/shared",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Reusable TypeScript routines for game-mechanics. Nothing game-specific belongs here."
+}

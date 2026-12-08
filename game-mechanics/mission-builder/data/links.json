@@ -1,0 +1,263 @@
+{
+  "links": [
+    {
+      "condition": null,
+      "consumesKey": false,
+      "from": "fish-alley",
+      "id": "alley-to-cellar",
+      "key": null,
+      "lockGroup": "cellar-hatch",
+      "locked": false,
+      "name": "cellar hatch",
+      "stats": {},
+      "to": "smugglers-cellar"
+    },
+    {
+      "condition": null,
+      "consumesKey": false,
+      "from": "fish-alley",
+      "id": "alley-to-quay",
+      "key": null,
+      "lockGroup": "alley-lane",
+      "locked": false,
+      "name": "alley lane",
+      "stats": {},
+      "to": "quayside"
+    },
+    {
+      "condition": {
+        "id": "low-tide",
+        "op": "flag",
+        "set": true
+      },
+      "consumesKey": false,
+      "from": "lighthouse-base",
+      "id": "base-to-cave",
+      "key": null,
+      "lockGroup": "cave-from-base",
+      "locked": false,
+      "name": "cave mouth",
+      "stats": {},
+      "to": "sea-cave"
+    },
+    {
+      "condition": null,
+      "consumesKey": false,
+      "from": "lighthouse-base",
+      "id": "base-to-cliff",
+      "key": null,
+      "lockGroup": "base-path",
+      "locked": false,
+      "name": "lighthouse path",
+      "stats": {},
+      "to": "cliff-path"
+    },
+    {
+      "condition": null,
+      "consumesKey": false,
+      "from": "lighthouse-base",
+      "id": "base-to-lamp",
+      "key": "lamp-room-key",
+      "lockGroup": "lamp-hatch",
+      "locked": true,
+      "name": "lamp-room hatch",
+      "stats": {},
+      "to": "lamp-room"
+    },
+    {
+      "condition": {
+        "id": "low-tide",
+        "op": "flag",
+        "set": true
+      },
+      "consumesKey": false,
+      "from": "sea-cave",
+      "id": "cave-to-base",
+      "key": null,
+      "lockGroup": "cave-from-base",
+      "locked": false,
+      "name": "cave mouth",
+      "stats": {},
+      "to": "lighthouse-base"
+    },
+    {
+      "condition": {
+        "id": "low-tide",
+        "op": "flag",
+        "set": true
+      },
+      "consumesKey": false,
+      "from": "sea-cave",
+      "id": "cave-to-cellar",
+      "key": null,
+      "lockGroup": "cave-from-cellar",
+      "locked": false,
+      "name": "cellar cave",
+      "stats": {},
+      "to": "smugglers-cellar"
+    },
+    {
+      "condition": null,
+      "consumesKey": false,
+      "from": "smugglers-cellar",
+      "id": "cellar-to-alley",
+      "key": null,
+      "lockGroup": "cellar-hatch",
+      "locked": false,
+      "name": "cellar hatch",
+      "stats": {},
+      "to": "fish-alley"
+    },
+    {
+      "condition": {
+        "id": "low-tide",
+        "op": "flag",
+        "set": true
+      },
+      "consumesKey": false,
+      "from": "smugglers-cellar",
+      "id": "cellar-to-cave",
+      "key": null,
+      "lockGroup": "cave-from-cellar",
+      "locked": false,
+      "name": "cellar cave",
+      "stats": {},
+      "to": "sea-cave"
+    },
+    {
+      "condition": null,
+      "consumesKey": false,
+      "from": "chapel",
+      "id": "chapel-to-quay",
+      "key": null,
+      "lockGroup": "chapel-door",
+      "locked": false,
+      "name": "chapel door",
+      "stats": {},
+      "to": "quayside"
+    },
+    {
+      "condition": null,
+      "consumesKey": false,
+      "from": "cliff-path",
+      "id": "cliff-to-base",
+      "key": null,
+      "lockGroup": "base-path",
+      "locked": false,
+      "name": "lighthouse path",
+      "stats": {},
+      "to": "lighthouse-base"
+    },
+    {
+      "condition": null,
+      "consumesKey": false,
+      "from": "cliff-path",
+      "id": "cliff-to-quay",
+      "key": null,
+      "lockGroup": "cliff-gate",
+      "locked": false,
+      "name": "cliff path",
+      "stats": {},
+      "to": "quayside"
+    },
+    {
+      "condition": null,
+      "consumesKey": false,
+      "from": "the-drowned-man",
+      "id": "inn-to-quay",
+      "key": null,
+      "lockGroup": "inn-door",
+      "locked": false,
+      "name": "inn door",
+      "stats": {},
+      "to": "quayside"
+    },
+    {
+      "condition": null,
+      "consumesKey": false,
+      "from": "lamp-room",
+      "id": "lamp-to-base",
+      "key": "lamp-room-key",
+      "lockGroup": "lamp-hatch",
+      "locked": true,
+      "name": "lamp-room hatch",
+      "stats": {},
+      "to": "lighthouse-base"
+    },
+    {
+      "condition": null,
+      "consumesKey": false,
+      "from": "harbourmasters-office",
+      "id": "office-to-quay",
+      "key": null,
+      "lockGroup": "office-door",
+      "locked": false,
+      "name": "office door",
+      "stats": {},
+      "to": "quayside"
+    },
+    {
+      "condition": null,
+      "consumesKey": false,
+      "from": "quayside",
+      "id": "quay-to-alley",
+      "key": null,
+      "lockGroup": "alley-lane",
+      "locked": false,
+      "name": "alley lane",
+      "stats": {},
+      "to": "fish-alley"
+    },
+    {
+      "condition": null,
+      "consumesKey": false,
+      "from": "quayside",
+      "id": "quay-to-chapel",
+      "key": null,
+      "lockGroup": "chapel-door",
+      "locked": false,
+      "name": "chapel door",
+      "stats": {},
+      "to": "chapel"
+    },
+    {
+      "condition": {
+        "item": "lantern",
+        "op": "has"
+      },
+      "consumesKey": false,
+      "from": "quayside",
+      "id": "quay-to-cliff",
+      "key": null,
+      "lockGroup": "cliff-gate",
+      "locked": false,
+      "name": "cliff path",
+      "stats": {},
+      "to": "cliff-path"
+    },
+    {
+      "condition": null,
+      "consumesKey": false,
+      "from": "quayside",
+      "id": "quay-to-inn",
+      "key": null,
+      "lockGroup": "inn-door",
+      "locked": false,
+      "name": "inn door",
+      "stats": {},
+      "to": "the-drowned-man"
+    },
+    {
+      "condition": null,
+      "consumesKey": false,
+      "from": "quayside",
+      "id": "quay-to-office",
+      "key": null,
+      "lockGroup": "office-door",
+      "locked": false,
+      "name": "office door",
+      "stats": {},
+      "to": "harbourmasters-office"
+    }
+  ]
+}

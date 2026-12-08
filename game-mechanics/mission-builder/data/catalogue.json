@@ -1,0 +1,234 @@
+{
+  "catalogue": [
+    {
+      "consumes": [
+        "medicine"
+      ],
+      "difficulty": 1,
+      "id": "bargain-with-keeper",
+      "interaction": "keeper-trades-key",
+      "kind": "activate-interaction",
+      "produces": {
+        "item": "lamp-room-key",
+        "op": "has"
+      },
+      "role": "core",
+      "summary": "Trade medicine with the injured keeper for the lamp-room key."
+    },
+    {
+      "consumes": [],
+      "difficulty": 0,
+      "id": "consult-tide-table",
+      "interaction": "read-tide-table",
+      "kind": "activate-interaction",
+      "produces": {
+        "id": "low-tide",
+        "op": "flag",
+        "set": true
+      },
+      "role": "branch",
+      "summary": "Read the tide table in the harbourmaster's office."
+    },
+    {
+      "consumes": [],
+      "difficulty": 1,
+      "id": "decoy-ledger",
+      "kind": "place-object",
+      "object": "ledger",
+      "placement": "reachable-room",
+      "produces": {
+        "item": "ledger",
+        "op": "has"
+      },
+      "role": "decoy",
+      "summary": "Leave the harbour ledger as a red herring."
+    },
+    {
+      "consumes": [],
+      "consumesKey": false,
+      "difficulty": 1,
+      "id": "decoy-lock-cave",
+      "key": "rope",
+      "kind": "lock-link",
+      "link": "base-to-cave",
+      "produces": {
+        "link": "base-to-cave",
+        "op": "link-open"
+      },
+      "role": "decoy",
+      "summary": "A rusted lock on the upper cave mouth, opened with a rope. It is a red herring."
+    },
+    {
+      "consumes": [],
+      "difficulty": 1,
+      "id": "decoy-rope",
+      "kind": "place-object",
+      "object": "rope",
+      "placement": "reachable-room",
+      "produces": {
+        "item": "rope",
+        "op": "has"
+      },
+      "role": "decoy",
+      "summary": "Coil a spare rope where it will not help."
+    },
+    {
+      "consumes": [],
+      "difficulty": 1,
+      "id": "distract-customs",
+      "interaction": "ring-chapel-bell",
+      "kind": "activate-interaction",
+      "produces": {
+        "id": "customs-officer-distracted",
+        "op": "flag",
+        "set": true
+      },
+      "role": "branch",
+      "summary": "Ring the chapel bell so the customs officer looks away."
+    },
+    {
+      "consumes": [],
+      "difficulty": 0,
+      "id": "earn-vicar-trust",
+      "interaction": "talk-vicar",
+      "kind": "activate-interaction",
+      "produces": {
+        "cmp": "gte",
+        "entity": {
+          "id": "vicar",
+          "kind": "npc"
+        },
+        "key": "trust",
+        "op": "stat",
+        "value": 1
+      },
+      "role": "core",
+      "summary": "Speak with the vicar until you are trusted."
+    },
+    {
+      "consumes": [
+        "coins"
+      ],
+      "difficulty": 1,
+      "id": "pay-debt",
+      "interaction": "pay-the-debt",
+      "kind": "activate-interaction",
+      "produces": {
+        "id": "debt-collected",
+        "op": "flag",
+        "set": true
+      },
+      "role": "branch",
+      "summary": "Pay the innkeeper the debt you owe."
+    },
+    {
+      "consumes": [],
+      "difficulty": 1,
+      "id": "place-coins",
+      "kind": "place-object",
+      "object": "coins",
+      "placement": "reachable-room",
+      "produces": {
+        "item": "coins",
+        "op": "has"
+      },
+      "role": "core",
+      "summary": "Leave the purse of coins somewhere you can reach."
+    },
+    {
+      "consumes": [],
+      "difficulty": 1,
+      "id": "place-key",
+      "kind": "place-object",
+      "object": "lamp-room-key",
+      "placement": "reachable-room",
+      "produces": {
+        "item": "lamp-room-key",
+        "op": "has"
+      },
+      "role": "core",
+      "summary": "Leave the lamp-room key somewhere you can reach."
+    },
+    {
+      "consumes": [],
+      "difficulty": 1,
+      "id": "place-lantern",
+      "kind": "place-object",
+      "object": "lantern",
+      "placement": "reachable-room",
+      "produces": {
+        "item": "lantern",
+        "op": "has"
+      },
+      "role": "core",
+      "summary": "Leave the storm lantern somewhere you can reach."
+    },
+    {
+      "consumes": [],
+      "difficulty": 1,
+      "id": "place-medicine",
+      "kind": "place-object",
+      "object": "medicine",
+      "placement": "reachable-room",
+      "produces": {
+        "item": "medicine",
+        "op": "has"
+      },
+      "role": "core",
+      "summary": "Leave the medicine somewhere you can reach."
+    },
+    {
+      "consumes": [],
+      "difficulty": 1,
+      "id": "place-oil",
+      "kind": "place-object",
+      "object": "oil",
+      "placement": "reachable-room",
+      "produces": {
+        "item": "oil",
+        "op": "has"
+      },
+      "role": "core",
+      "summary": "Leave the lamp oil somewhere you can reach."
+    },
+    {
+      "consumes": [
+        "oil"
+      ],
+      "difficulty": 0,
+      "id": "relight",
+      "interaction": "light-the-lamp",
+      "kind": "activate-interaction",
+      "produces": {
+        "id": "lighthouse-lit",
+        "op": "flag",
+        "set": true
+      },
+      "role": "core",
+      "summary": "Relight the lamp with oil on the lens."
+    },
+    {
+      "consumes": [],
+      "difficulty": 2,
+      "id": "stash-medicine-in-cave",
+      "introduces": [
+        {
+          "op": "access",
+          "room": "sea-cave"
+        }
+      ],
+      "kind": "place-object",
+      "object": "medicine",
+      "placement": "fixed",
+      "produces": {
+        "item": "medicine",
+        "op": "has"
+      },
+      "role": "core",
+      "rooms": [
+        "sea-cave"
+      ],
+      "summary": "Hide the medicine in the sea cave."
+    }
+  ]
+}

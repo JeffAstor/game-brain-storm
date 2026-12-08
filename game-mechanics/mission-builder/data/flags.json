@@ -1,0 +1,34 @@
+{
+  "flags": [
+    {
+      "description": "The chapel bell has been rung over the harbour.",
+      "id": "alarm-bell-rung",
+      "initiallySet": false
+    },
+    {
+      "description": "The customs officer is looking the other way.",
+      "id": "customs-officer-distracted",
+      "initiallySet": false
+    },
+    {
+      "description": "The innkeeper's debt has been paid.",
+      "id": "debt-collected",
+      "initiallySet": false
+    },
+    {
+      "description": "The lighthouse beam is lit.",
+      "id": "lighthouse-lit",
+      "initiallySet": false
+    },
+    {
+      "description": "The tide has fallen far enough to open the sea cave.",
+      "id": "low-tide",
+      "initiallySet": false
+    },
+    {
+      "description": "The storm is worsening. Unused while the time limit is unlimited.",
+      "id": "storm-worsening",
+      "initiallySet": false
+    }
+  ]
+}

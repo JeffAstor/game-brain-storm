@@ -1,0 +1,12 @@
+{
+  "branching": 2,
+  "decoyPool": [
+    "rope",
+    "ledger"
+  ],
+  "decoys": 1,
+  "depth": 3,
+  "mapsSpanned": 2,
+  "seed": 1,
+  "timeLimit": null
+}
