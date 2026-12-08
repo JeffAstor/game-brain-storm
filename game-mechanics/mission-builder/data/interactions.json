@@ -1,0 +1,294 @@
+{
+  "interactions": [
+    {
+      "action": "give",
+      "alwaysActive": false,
+      "effects": [
+        {
+          "object": "medicine",
+          "op": "move",
+          "to": {
+            "kind": "nowhere"
+          }
+        },
+        {
+          "object": "lamp-room-key",
+          "op": "move",
+          "to": {
+            "kind": "player"
+          }
+        },
+        {
+          "op": "message",
+          "text": "The keeper presses the lamp-room key into your hand."
+        }
+      ],
+      "id": "keeper-trades-key",
+      "match": {
+        "npc": "lighthouse-keeper",
+        "object": "medicine"
+      },
+      "preconditions": [
+        {
+          "item": "medicine",
+          "op": "has"
+        },
+        {
+          "op": "in",
+          "room": "lighthouse-base"
+        }
+      ],
+      "summary": "Trade medicine for the lamp-room key."
+    },
+    {
+      "action": "use-on",
+      "alwaysActive": true,
+      "effects": [
+        {
+          "id": "lighthouse-lit",
+          "op": "flag",
+          "set": true
+        },
+        {
+          "object": "oil",
+          "op": "move",
+          "to": {
+            "kind": "nowhere"
+          }
+        },
+        {
+          "op": "message",
+          "text": "The lens flares. The lighthouse beam cuts across the storm."
+        }
+      ],
+      "id": "light-the-lamp",
+      "match": {
+        "object": "oil",
+        "target": "lens"
+      },
+      "preconditions": [
+        {
+          "op": "in",
+          "room": "lamp-room"
+        },
+        {
+          "item": "oil",
+          "op": "has"
+        },
+        {
+          "object": "lens",
+          "op": "at",
+          "place": {
+            "id": "lamp-room",
+            "kind": "room"
+          }
+        }
+      ],
+      "summary": "Relight the lamp with oil on the lens."
+    },
+    {
+      "action": "give",
+      "alwaysActive": false,
+      "effects": [
+        {
+          "object": "coins",
+          "op": "move",
+          "to": {
+            "id": "innkeeper",
+            "kind": "npc"
+          }
+        },
+        {
+          "id": "debt-collected",
+          "op": "flag",
+          "set": true
+        },
+        {
+          "op": "message",
+          "text": "The innkeeper pockets the coins and calls the debt settled."
+        }
+      ],
+      "id": "pay-the-debt",
+      "match": {
+        "npc": "innkeeper",
+        "object": "coins"
+      },
+      "preconditions": [
+        {
+          "item": "coins",
+          "op": "has"
+        },
+        {
+          "op": "in",
+          "room": "the-drowned-man"
+        }
+      ],
+      "summary": "Pay the innkeeper what you owe."
+    },
+    {
+      "action": "use",
+      "alwaysActive": true,
+      "effects": [
+        {
+          "id": "low-tide",
+          "op": "flag",
+          "set": true
+        },
+        {
+          "op": "message",
+          "text": "The tide table shows the water will be out within the hour. The cave will open."
+        }
+      ],
+      "id": "read-tide-table",
+      "match": {
+        "object": "tide-table"
+      },
+      "preconditions": [
+        {
+          "op": "in",
+          "room": "harbourmasters-office"
+        },
+        {
+          "object": "tide-table",
+          "op": "at",
+          "place": {
+            "id": "harbourmasters-office",
+            "kind": "room"
+          }
+        }
+      ],
+      "summary": "Read the tide table."
+    },
+    {
+      "action": "use",
+      "alwaysActive": false,
+      "effects": [
+        {
+          "id": "alarm-bell-rung",
+          "op": "flag",
+          "set": true
+        },
+        {
+          "id": "customs-officer-distracted",
+          "op": "flag",
+          "set": true
+        },
+        {
+          "op": "message",
+          "text": "The bell booms over the harbour. The customs officer turns to look."
+        }
+      ],
+      "id": "ring-chapel-bell",
+      "match": {
+        "object": "chapel-bell"
+      },
+      "preconditions": [
+        {
+          "op": "in",
+          "room": "chapel"
+        },
+        {
+          "object": "chapel-bell",
+          "op": "at",
+          "place": {
+            "id": "chapel",
+            "kind": "room"
+          }
+        },
+        {
+          "cmp": "gte",
+          "entity": {
+            "id": "vicar",
+            "kind": "npc"
+          },
+          "key": "trust",
+          "op": "stat",
+          "value": 1
+        }
+      ],
+      "summary": "Ring the chapel bell to distract the customs officer."
+    },
+    {
+      "action": "talk",
+      "alwaysActive": true,
+      "effects": [
+        {
+          "entity": {
+            "id": "fisherman",
+            "kind": "npc"
+          },
+          "key": "trust",
+          "mode": "set",
+          "op": "stat",
+          "value": 1
+        },
+        {
+          "op": "message",
+          "text": "The fisherman grunts, then decides you are all right."
+        }
+      ],
+      "id": "talk-fisherman",
+      "match": {
+        "npc": "fisherman"
+      },
+      "preconditions": [
+        {
+          "op": "in",
+          "room": "fish-alley"
+        },
+        {
+          "cmp": "lt",
+          "entity": {
+            "id": "fisherman",
+            "kind": "npc"
+          },
+          "key": "trust",
+          "op": "stat",
+          "value": 1
+        }
+      ],
+      "summary": "Earn the fisherman's trust."
+    },
+    {
+      "action": "talk",
+      "alwaysActive": true,
+      "effects": [
+        {
+          "entity": {
+            "id": "vicar",
+            "kind": "npc"
+          },
+          "key": "trust",
+          "mode": "set",
+          "op": "stat",
+          "value": 1
+        },
+        {
+          "op": "message",
+          "text": "The vicar, wary at first, decides you may be trusted with the bell."
+        }
+      ],
+      "id": "talk-vicar",
+      "match": {
+        "npc": "vicar"
+      },
+      "preconditions": [
+        {
+          "op": "in",
+          "room": "chapel"
+        },
+        {
+          "cmp": "lt",
+          "entity": {
+            "id": "vicar",
+            "kind": "npc"
+          },
+          "key": "trust",
+          "op": "stat",
+          "value": 1
+        }
+      ],
+      "summary": "Earn the vicar's trust."
+    }
+  ]
+}

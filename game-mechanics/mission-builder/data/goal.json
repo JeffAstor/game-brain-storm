@@ -1,0 +1,9 @@
+{
+  "condition": {
+    "id": "lighthouse-lit",
+    "op": "flag",
+    "set": true
+  },
+  "id": "relight-the-lighthouse",
+  "summary": "Relight the lighthouse before the ship hits the rocks."
+}

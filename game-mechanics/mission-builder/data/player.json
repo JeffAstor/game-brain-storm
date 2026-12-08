@@ -1,0 +1,7 @@
+{
+  "description": "A smuggler with a debt to the inn and one night to put the light back.",
+  "id": "player",
+  "name": "the smuggler",
+  "startRoom": "the-drowned-man",
+  "stats": {}
+}

@@ -1,0 +1,16 @@
+{
+  "maps": [
+    {
+      "description": "A huddled port on a stormy night, lamps guttering along the quay.",
+      "id": "harbour-town",
+      "name": "Harbour town",
+      "stats": {}
+    },
+    {
+      "description": "Black rock and white water above the harbour, where the lighthouse should be burning.",
+      "id": "the-cliffs",
+      "name": "The cliffs",
+      "stats": {}
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "rooms": [
+    {
+      "description": "A salt-stained chapel. The bell hangs in the tower, and the vicar watches who comes through the door.",
+      "id": "chapel",
+      "mapId": "harbour-town",
+      "name": "Chapel",
+      "stats": {}
+    },
+    {
+      "description": "A narrow path along the cliff. Without a lantern the drop is invisible, and the wind wants you over it.",
+      "id": "cliff-path",
+      "mapId": "the-cliffs",
+      "name": "Cliff path",
+      "stats": {}
+    },
+    {
+      "description": "Nets, scales, and the smell of the catch. A hatch in the cobbles drops toward the smugglers' cellar.",
+      "id": "fish-alley",
+      "mapId": "harbour-town",
+      "name": "Fish alley",
+      "stats": {}
+    },
+    {
+      "description": "Charts curl on the desk. The tide table is pinned under a brass weight, and the harbourmaster is long gone.",
+      "id": "harbourmasters-office",
+      "mapId": "harbour-town",
+      "name": "Harbourmaster's office",
+      "stats": {}
+    },
+    {
+      "description": "The lamp room smells of cold oil and hot metal. The great lens waits, dark, above the rocks.",
+      "id": "lamp-room",
+      "mapId": "the-cliffs",
+      "name": "Lamp room",
+      "stats": {}
+    },
+    {
+      "description": "The foot of the lighthouse is dark. The keeper is hurt and cannot climb to the lamp.",
+      "id": "lighthouse-base",
+      "mapId": "the-cliffs",
+      "name": "Lighthouse base",
+      "stats": {}
+    },
+    {
+      "description": "The quay is slick with spray. A ship's light pitches out in the dark, far too close to the rocks. The crane stands idle over the water.",
+      "id": "quayside",
+      "mapId": "harbour-town",
+      "name": "Quayside",
+      "stats": {}
+    },
+    {
+      "description": "A cave the tide fills and empties. Smugglers use it when the water is low, and something is usually stashed here.",
+      "id": "sea-cave",
+      "mapId": "the-cliffs",
+      "name": "Sea cave",
+      "stats": {}
+    },
+    {
+      "description": "A brick cellar under the alley, running out toward the cave. Crates, damp, and no honest purpose.",
+      "id": "smugglers-cellar",
+      "mapId": "the-cliffs",
+      "name": "Smugglers' cellar",
+      "stats": {}
+    },
+    {
+      "description": "The inn is low-beamed and close with wet wool and pipe smoke. Rain hammers the shutters. This is where the night begins.",
+      "id": "the-drowned-man",
+      "mapId": "harbour-town",
+      "name": "The Drowned Man",
+      "stats": {}
+    }
+  ]
+}

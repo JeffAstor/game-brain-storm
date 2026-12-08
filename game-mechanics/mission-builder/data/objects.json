@@ -1,0 +1,119 @@
+{
+  "objects": [
+    {
+      "description": "The chapel bell, loud enough to turn every head on the quay.",
+      "id": "chapel-bell",
+      "location": {
+        "id": "chapel",
+        "kind": "room"
+      },
+      "name": "chapel bell",
+      "obtainable": false,
+      "stats": {}
+    },
+    {
+      "description": "A purse of coins, enough to settle a debt.",
+      "id": "coins",
+      "location": {
+        "kind": "nowhere"
+      },
+      "name": "purse of coins",
+      "obtainable": true,
+      "stats": {}
+    },
+    {
+      "description": "A heavy key to the lamp room, worn smooth.",
+      "id": "lamp-room-key",
+      "location": {
+        "id": "lighthouse-keeper",
+        "kind": "npc"
+      },
+      "name": "lamp-room key",
+      "obtainable": true,
+      "stats": {}
+    },
+    {
+      "description": "A storm lantern, unlit but sound. The cliff path is a poor bet without it.",
+      "id": "lantern",
+      "location": {
+        "kind": "nowhere"
+      },
+      "name": "storm lantern",
+      "obtainable": true,
+      "stats": {}
+    },
+    {
+      "description": "The harbour ledger, full of other people's trouble.",
+      "id": "ledger",
+      "location": {
+        "kind": "nowhere"
+      },
+      "name": "harbour ledger",
+      "obtainable": true,
+      "stats": {}
+    },
+    {
+      "description": "The lighthouse lens, dark and waiting.",
+      "id": "lens",
+      "location": {
+        "id": "lamp-room",
+        "kind": "room"
+      },
+      "name": "great lens",
+      "obtainable": false,
+      "stats": {}
+    },
+    {
+      "description": "Medicine for an injured keeper, or at least enough to get the key off their belt.",
+      "id": "medicine",
+      "location": {
+        "kind": "nowhere"
+      },
+      "name": "bottle of medicine",
+      "obtainable": true,
+      "stats": {}
+    },
+    {
+      "description": "A flask of lamp oil, enough to feed the lighthouse lens.",
+      "id": "oil",
+      "location": {
+        "kind": "nowhere"
+      },
+      "name": "lamp oil",
+      "obtainable": true,
+      "stats": {}
+    },
+    {
+      "description": "The quay crane, lashed down for the storm.",
+      "id": "quay-crane",
+      "location": {
+        "id": "quayside",
+        "kind": "room"
+      },
+      "name": "quay crane",
+      "obtainable": false,
+      "stats": {}
+    },
+    {
+      "description": "A coil of rope. Useful, and easy to mistake for the thing you actually need.",
+      "id": "rope",
+      "location": {
+        "kind": "nowhere"
+      },
+      "name": "coil of rope",
+      "obtainable": true,
+      "stats": {}
+    },
+    {
+      "description": "The tide table for this harbour, marked in a careful hand.",
+      "id": "tide-table",
+      "location": {
+        "id": "harbourmasters-office",
+        "kind": "room"
+      },
+      "name": "tide table",
+      "obtainable": false,
+      "stats": {}
+    }
+  ]
+}

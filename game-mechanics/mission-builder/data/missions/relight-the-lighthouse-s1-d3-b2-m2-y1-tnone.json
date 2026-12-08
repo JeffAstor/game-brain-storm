@@ -1,0 +1,196 @@
+{
+  "activeInteractions": [
+    "keeper-trades-key",
+    "pay-the-debt"
+  ],
+  "decoyCount": 1,
+  "extraLocks": [
+    {
+      "consumesKey": false,
+      "key": "rope",
+      "link": "base-to-cave"
+    }
+  ],
+  "generatedOn": "2026-12-08",
+  "goal": {
+    "of": [
+      {
+        "id": "lighthouse-lit",
+        "op": "flag",
+        "set": true
+      },
+      {
+        "id": "debt-collected",
+        "op": "flag",
+        "set": true
+      }
+    ],
+    "op": "all"
+  },
+  "goalSummary": "Relight the lighthouse before the ship hits the rocks.",
+  "graph": {
+    "edges": [
+      {
+        "from": "n01",
+        "to": "goal"
+      },
+      {
+        "from": "n02",
+        "to": "n01"
+      },
+      {
+        "from": "n03",
+        "to": "n01"
+      },
+      {
+        "from": "n04",
+        "to": "n01"
+      },
+      {
+        "from": "n05",
+        "to": "n04"
+      },
+      {
+        "from": "n06",
+        "to": "n05"
+      },
+      {
+        "from": "n07",
+        "to": "goal"
+      },
+      {
+        "from": "n08",
+        "to": "n07"
+      }
+    ],
+    "nodes": [
+      {
+        "catalogueEntry": null,
+        "id": "goal",
+        "kind": "goal",
+        "produces": "flag lighthouse-lit is set; and flag debt-collected is set",
+        "summary": "Relight the lighthouse before the ship hits the rocks. Parallel steps must be finished as well."
+      },
+      {
+        "catalogueEntry": "place-oil",
+        "id": "n02",
+        "kind": "place",
+        "produces": "has oil",
+        "summary": "Place the lamp oil in Smugglers' cellar."
+      },
+      {
+        "catalogueEntry": "place-lantern",
+        "id": "n03",
+        "kind": "place",
+        "produces": "has lantern",
+        "summary": "Place the storm lantern in Harbourmaster's office."
+      },
+      {
+        "catalogueEntry": "consult-tide-table",
+        "id": "n06",
+        "kind": "interaction",
+        "produces": "flag low-tide is set",
+        "summary": "Read the tide table in the harbourmaster's office."
+      },
+      {
+        "catalogueEntry": "stash-medicine-in-cave",
+        "id": "n05",
+        "kind": "place",
+        "produces": "has medicine",
+        "summary": "Place the bottle of medicine in Sea cave."
+      },
+      {
+        "catalogueEntry": "bargain-with-keeper",
+        "id": "n04",
+        "kind": "interaction",
+        "produces": "has lamp-room-key",
+        "summary": "Trade medicine with the injured keeper for the lamp-room key."
+      },
+      {
+        "catalogueEntry": "relight",
+        "id": "n01",
+        "kind": "interaction",
+        "produces": "flag lighthouse-lit is set",
+        "summary": "Relight the lamp with oil on the lens."
+      },
+      {
+        "catalogueEntry": "place-coins",
+        "id": "n08",
+        "kind": "place",
+        "produces": "has coins",
+        "summary": "Place the purse of coins in Smugglers' cellar."
+      },
+      {
+        "catalogueEntry": "pay-debt",
+        "id": "n07",
+        "kind": "interaction",
+        "produces": "flag debt-collected is set",
+        "summary": "Pay the innkeeper the debt you owe."
+      },
+      {
+        "catalogueEntry": "decoy-lock-cave",
+        "id": "n09",
+        "kind": "decoy",
+        "produces": "base-to-cave is open",
+        "summary": "A rusted lock on the upper cave mouth, opened with a rope. It is a red herring. The coil of rope is in Smugglers' cellar."
+      }
+    ]
+  },
+  "id": "relight-the-lighthouse-s1-d3-b2-m2-y1-tnone",
+  "placements": [
+    {
+      "location": {
+        "id": "smugglers-cellar",
+        "kind": "room"
+      },
+      "object": "coins",
+      "role": "required"
+    },
+    {
+      "location": {
+        "id": "harbourmasters-office",
+        "kind": "room"
+      },
+      "object": "lantern",
+      "role": "required"
+    },
+    {
+      "location": {
+        "id": "sea-cave",
+        "kind": "room"
+      },
+      "object": "medicine",
+      "role": "required"
+    },
+    {
+      "location": {
+        "id": "smugglers-cellar",
+        "kind": "room"
+      },
+      "object": "oil",
+      "role": "required"
+    },
+    {
+      "location": {
+        "id": "smugglers-cellar",
+        "kind": "room"
+      },
+      "object": "rope",
+      "role": "decoy"
+    }
+  ],
+  "seed": 1,
+  "settings": {
+    "branching": 2,
+    "decoyPool": [
+      "rope",
+      "ledger"
+    ],
+    "decoys": 1,
+    "depth": 3,
+    "mapsSpanned": 2,
+    "seed": 1,
+    "timeLimit": null
+  },
+  "timeLimit": null
+}

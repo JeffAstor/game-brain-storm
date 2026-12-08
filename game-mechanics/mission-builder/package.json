@@ -1,0 +1,31 @@
+{
+  "name": "mission-builder",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Data-driven mission builder: a task-graph generator for adventure-game missions.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "validate": "tsx src/cli.ts validate",
+    "edit": "tsx src/cli.ts edit",
+    "generate": "tsx src/cli.ts generate",
+    "solve": "tsx src/cli.ts solve",
+    "play": "tsx src/cli.ts play",
+    "graph": "tsx src/cli.ts graph",
+    "docs": "tsx src/cli.ts docs",
+    "seed": "tsx tools/seed-harbour.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.21",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

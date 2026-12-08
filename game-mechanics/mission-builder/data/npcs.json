@@ -1,0 +1,62 @@
+{
+  "npcs": [
+    {
+      "description": "A customs officer on the quay, collar up, watching for a bribe or a distraction.",
+      "id": "customs-officer",
+      "location": {
+        "id": "quayside",
+        "kind": "room"
+      },
+      "name": "the customs officer",
+      "stats": {
+        "suspicion": 0
+      }
+    },
+    {
+      "description": "A fisherman mending gear, with a boat somewhere in the dark and little patience for strangers.",
+      "id": "fisherman",
+      "location": {
+        "id": "fish-alley",
+        "kind": "room"
+      },
+      "name": "the fisherman",
+      "stats": {
+        "trust": 0
+      }
+    },
+    {
+      "description": "The innkeeper knows everyone's business and is owed money by half the harbour, including you.",
+      "id": "innkeeper",
+      "location": {
+        "id": "the-drowned-man",
+        "kind": "room"
+      },
+      "name": "the innkeeper",
+      "stats": {}
+    },
+    {
+      "description": "The keeper is injured and cannot climb to the lamp room. The key is still on their belt.",
+      "id": "lighthouse-keeper",
+      "location": {
+        "id": "lighthouse-base",
+        "kind": "room"
+      },
+      "name": "the lighthouse keeper",
+      "stats": {
+        "injury": 1
+      }
+    },
+    {
+      "description": "The vicar keeps the chapel and the bell, and does not lend either to strangers.",
+      "id": "vicar",
+      "location": {
+        "id": "chapel",
+        "kind": "room"
+      },
+      "name": "the vicar",
+      "stats": {
+        "trust": 0
+      }
+    }
+  ]
+}
