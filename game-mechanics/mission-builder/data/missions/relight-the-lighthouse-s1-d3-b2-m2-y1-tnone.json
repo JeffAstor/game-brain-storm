@@ -9,6 +9,11 @@
       "consumesKey": false,
       "key": "rope",
       "link": "base-to-cave"
+    },
+    {
+      "consumesKey": false,
+      "key": "lantern",
+      "link": "cellar-to-cave"
     }
   ],
   "generatedOn": "2026-12-08",

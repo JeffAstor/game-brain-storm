@@ -75,8 +75,8 @@ You begin in The Drowned Man.
 - cave mouth (lighthouse-base to sea-cave); locked with coil of rope; requires flag low-tide is set.
 - lamp-room hatch (lighthouse-base to lamp-room); locked with lamp-room key.
 - cave mouth (sea-cave to lighthouse-base); locked with coil of rope; requires flag low-tide is set.
-- cellar cave (sea-cave to smugglers-cellar); requires flag low-tide is set.
-- cellar cave (smugglers-cellar to sea-cave); requires flag low-tide is set.
+- cellar cave (sea-cave to smugglers-cellar); locked with storm lantern; requires flag low-tide is set.
+- cellar cave (smugglers-cellar to sea-cave); locked with storm lantern; requires flag low-tide is set.
 - lamp-room hatch (lamp-room to lighthouse-base); locked with lamp-room key.
 - cliff path (quayside to cliff-path); requires has storm lantern.
 

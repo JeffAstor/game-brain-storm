@@ -52,16 +52,29 @@ interface Seen {
 
 const DEFAULT_CAP = 200_000;
 
-export function solveMission(
-  world: World,
-  mission: Mission,
-  options?: { stateCap?: number },
-): SolveResult {
+export interface SolveOptions {
+  stateCap?: number;
+  /** Stop at the first goal. Used when only solvability and one path are needed. */
+  proofOnly?: boolean;
+  /** Ignore these placements, as if the objects had not been placed. */
+  omitObjects?: readonly string[];
+  /** Treat these interactions as unavailable, including ones marked always active. */
+  omitInteractions?: readonly string[];
+  /** Ignore mission locks on these links. */
+  omitLockLinks?: readonly string[];
+}
+
+export function solveMission(world: World, mission: Mission, options?: SolveOptions): SolveResult {
   const errors = validateMission(world, mission);
   if (errors.length > 0) throw new DataError(errors);
+  const omitted = applyOmissions(mission, options);
   // Search the whole graph, then apply the time limit to the shortest path.
   // That separates "too slow" from "no path at all".
-  const runtime = createRuntime(world, { ...mission, timeLimit: null });
+  const runtime = createRuntime(
+    world,
+    { ...omitted, timeLimit: null },
+    options?.omitInteractions ?? [],
+  );
   const relevant = relevantSet(runtime);
   const cap = options?.stateCap ?? DEFAULT_CAP;
   const start = initialState(runtime);
@@ -77,7 +90,8 @@ export function solveMission(
   });
 
   let capped = false;
-  while (queue.length > 0) {
+  let stopEarly = false;
+  while (queue.length > 0 && !stopEarly) {
     const state = queue.shift() as GameState;
     const key = stateKey(state);
     const info = seen.get(key) as Seen;
@@ -103,13 +117,18 @@ export function solveMission(
       };
       const previous = seen.get(nextKey);
       if (!previous) {
+        const won = goalMet(runtime, applied.state);
         seen.set(nextKey, {
           turn: applied.state.turn,
-          goal: goalMet(runtime, applied.state),
+          goal: won,
           prevKey: key,
           step,
           label: labelState(runtime, applied.state),
         });
+        if (options?.proofOnly && won) {
+          stopEarly = true;
+          break;
+        }
         queue.push(applied.state);
       }
     }
@@ -125,8 +144,8 @@ export function solveMission(
     }
   }
 
-  const canWin = winningStates(seen, edges);
-  const softKeys = [...expanded].filter((key) => !canWin.has(key));
+  const canWin = options?.proofOnly ? new Set<string>() : winningStates(seen, edges);
+  const softKeys = options?.proofOnly ? [] : [...expanded].filter((key) => !canWin.has(key));
   softKeys.sort((a, b) => {
     const left = seen.get(a) as Seen;
     const right = seen.get(b) as Seen;
@@ -294,7 +313,22 @@ function relevantSet(runtime: Runtime): { objects: Set<string>; interactions: Se
 }
 
 function isActive(runtime: Runtime, interaction: Interaction): boolean {
+  if (runtime.disabledInteractions.has(interaction.id)) return false;
   return interaction.alwaysActive || runtime.mission.activeInteractions.includes(interaction.id);
+}
+
+function applyOmissions(mission: Mission, options: SolveOptions | undefined): Mission {
+  if (!options) return mission;
+  const objects = new Set(options.omitObjects ?? []);
+  const locks = new Set(options.omitLockLinks ?? []);
+  const interactions = new Set(options.omitInteractions ?? []);
+  if (objects.size === 0 && locks.size === 0 && interactions.size === 0) return mission;
+  return {
+    ...mission,
+    placements: mission.placements.filter((placement) => !objects.has(placement.object)),
+    extraLocks: mission.extraLocks.filter((lock) => !locks.has(lock.link)),
+    activeInteractions: mission.activeInteractions.filter((id) => !interactions.has(id)),
+  };
 }
 
 function touchesRelevant(

@@ -19,6 +19,7 @@ import {
   type Settings,
   type World,
 } from "./model";
+import { enforceNecessity } from "./necessity";
 import { indexWorld, saveMission, validateMission } from "./world";
 
 interface Plan {
@@ -42,15 +43,64 @@ interface PathChoice {
   links: Link[];
 }
 
+const MAX_ATTEMPTS = 6;
+
 /**
  * Build a mission backwards from the goal. The world map is taken as given;
  * only catalogue content (placements, trades, locks, triggers) is added.
  * The same seed, settings, and world always produce the same mission.
+ * Every task left in the graph is necessary: the goal is unreachable without it.
  */
 export function generateMission(
   world: World,
   overrides: Partial<Settings> = {},
   today = new Date().toISOString().slice(0, 10),
+): Mission {
+  const requested = SettingsSchema.parse({ ...world.settings, ...overrides });
+  let lastError: DataError | null = null;
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+    const seed = attempt === 0 ? requested.seed : mixSeed(requested.seed, attempt);
+    try {
+      const built = buildMission(world, { ...requested, seed }, today);
+      const published: Mission = {
+        ...built,
+        id: missionId(world.goal.id, requested),
+        seed: requested.seed,
+        settings: requested,
+      };
+      const fixed = enforceNecessity(world, published);
+      if (!fixed) continue;
+      const errors = validateMission(world, fixed);
+      if (errors.length > 0) {
+        lastError = new DataError(errors);
+        continue;
+      }
+      return fixed;
+    } catch (error) {
+      if (error instanceof DataError) {
+        lastError = error;
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw (
+    lastError ??
+    new DataError([
+      "Could not build a mission in which every task is necessary.",
+      "Try a different seed, a greater depth, or more maps.",
+    ])
+  );
+}
+
+function mixSeed(seed: number, attempt: number): number {
+  return (Math.imul(seed ^ Math.imul(attempt, 0x9e3779b1), 0x85ebca6b) + attempt) >>> 0;
+}
+
+function buildMission(
+  world: World,
+  overrides: Partial<Settings>,
+  today: string,
 ): Mission {
   const settings = SettingsSchema.parse({ ...world.settings, ...overrides });
   const index = indexWorld(world);

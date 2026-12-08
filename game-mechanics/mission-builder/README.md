@@ -65,7 +65,7 @@ Types: `map`, `room`, `link`, `npc`, `object`, `player`, `flag`, `action`, `inte
 
 `play <mission>` is a text game. It describes the room, lists the actions that apply, and reads a command. `help` lists them. `quit` stops. If stdin is not a terminal, it reads commands until the input ends.
 
-Checked on 2026-12-08: `npm test` (22 tests) and `npm run typecheck` both succeed. `generate --seed 1`, `solve`, `graph`, and `docs` were run on the sample mission in `data/missions/`. A piped `play` of that solution reached the goal.
+Checked on 2026-12-08: `npm test` (23 tests) and `npm run typecheck` both succeed. `generate --seed 1`, `solve`, `graph`, and `docs` were run on the sample mission in `data/missions/`. A piped `play` of that solution reached the goal.
 
 ## Data files
 
@@ -95,18 +95,20 @@ Effects: move an object, set or clear a flag, set or add a stat, unlock a link, 
 
 Looking does not cost a turn. Every other action does. A time limit of `null` means unlimited. When a limit is set, play refuses further costly actions once it is reached, and the solver will not call a longer path a success.
 
+After a mission is built, the generator checks necessity with the solver. For each task in the graph it removes that task's content and searches again. If the goal is still reachable, the task is not necessary: the generator closes the bypass (it locks the alternate links with the skipped object, without locking the way to that object) or drops the task and tries another chain. A decoy that shortens the route, or that makes a required task skippable, is removed. If that cannot be repaired in a few deterministic attempts, generation fails. The same seed still always produces the same mission. Every task left in the graph is one the player cannot skip, and the shortest solution passes through all of them.
+
 ## Sample
 
-Default settings, seed 1. The generator's chain (a sufficient plan, not the only route):
+Default settings, seed 1. The generator's chain:
 
-1. Place the lamp oil in the smugglers' cellar.
-2. Place the storm lantern in the harbourmaster's office.
-3. Read the tide table.
-4. Place the medicine in the sea cave.
+1. Place the storm lantern in the harbourmaster's office.
+2. Read the tide table.
+3. Place the lamp oil and the coins in the smugglers' cellar.
+4. Place the medicine in the sea cave. The cellar side of the cave is locked with the lantern, so that route cannot skip it.
 5. Trade the medicine for the lamp-room key.
 6. Relight the lamp.
-7. In parallel, place the coins and pay the innkeeper.
+7. In parallel, pay the innkeeper.
 
-`solve` found a shortest path of 22 turns and explored 1,360 states, with no soft-locks. That path reaches the lamp room through the sea cave. It uses the red-herring cave lock, and it does not pick up the lantern. The graph is still a way to win; the search is free to find another.
+`solve` on 2026-12-08: **24 turns**, **1,504 states**, **0 soft-locks**. The path takes the lantern, opens the cellar cave with it, and later takes the cliff path. The rope on the upper cave mouth stays a red herring and is not on the shortest path.
 
 The diagram is in `docs/relight-the-lighthouse-s1-d3-b2-m2-y1-tnone.md`.

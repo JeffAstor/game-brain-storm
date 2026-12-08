@@ -31,6 +31,8 @@ export interface Runtime {
   world: World;
   mission: Mission;
   index: WorldIndex;
+  /** Interactions that stay inactive even when the data marks them always active. */
+  disabledInteractions: ReadonlySet<string>;
 }
 
 export interface Binding {
@@ -73,8 +75,17 @@ export function placeKey(place: Place): string {
   }
 }
 
-export function createRuntime(world: World, mission: Mission): Runtime {
-  return { world, mission, index: indexWorld(world) };
+export function createRuntime(
+  world: World,
+  mission: Mission,
+  disabledInteractions?: Iterable<string>,
+): Runtime {
+  return {
+    world,
+    mission,
+    index: indexWorld(world),
+    disabledInteractions: new Set(disabledInteractions ?? []),
+  };
 }
 
 export function effectiveKey(
@@ -250,9 +261,8 @@ export function goalMet(runtime: Runtime, state: GameState): boolean {
 }
 
 function isActive(runtime: Runtime, interaction: Interaction): boolean {
-  return (
-    interaction.alwaysActive || runtime.mission.activeInteractions.includes(interaction.id)
-  );
+  if (runtime.disabledInteractions.has(interaction.id)) return false;
+  return interaction.alwaysActive || runtime.mission.activeInteractions.includes(interaction.id);
 }
 
 function matchInteraction(runtime: Runtime, action: Action, binding: Binding, state: GameState): Interaction | null {

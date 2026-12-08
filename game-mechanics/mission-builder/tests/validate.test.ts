@@ -60,6 +60,7 @@ describe("harbour data validation", () => {
     expect(world.player.startRoom).toBe("the-drowned-man");
     expect(world.goal.condition).toEqual({ op: "flag", id: "lighthouse-lit", set: true });
     expect(world.settings.timeLimit).toBeNull();
+    expect(world.actions.find((action) => action.id === "look")?.costsTurn).toBe(false);
   });
 
   it("rejects a room that points at a missing map", () => {
