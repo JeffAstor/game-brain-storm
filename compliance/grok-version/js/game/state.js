@@ -4,6 +4,15 @@
  * logged, saved (later) and unit-tested.
  */
 import { key } from './board.js';
+import { TUNING } from '../data/tuning.js';
+import { publicOrderStart } from './metrics.js';
+
+const normResolve = v => {
+  const x = String(v || 'm').toLowerCase();
+  if (x === 'l' || x === 'low') return 'low';
+  if (x === 'h' || x === 'high') return 'high';
+  return 'medium';
+};
 
 /** Small seedable PRNG (mulberry32). The state stores the running seed so results are repeatable. */
 export function nextRandom(state) {
@@ -28,8 +37,14 @@ export function createState(mission, catalog, seed, propDefs = {}) {
   const byId = Object.fromEntries(catalog.options.map(o => [o.id, o]));
   for (const id of mission.options.available) {
     if (!byId[id]) throw new Error('Mission lists unknown option id: ' + id);
-    options[id] = Object.assign({}, byId[id], (mission.options.overrides || {})[id] || {});
+    const opt = Object.assign({}, byId[id], (mission.options.overrides || {})[id] || {});
+    if (!opt.offRole && TUNING.offRole.cards[id]) opt.offRole = TUNING.offRole.cards[id];
+    options[id] = opt;
   }
+
+  const poStart = mission.scales.publicOrder.fromUnrest && mission.district
+    ? publicOrderStart(mission.district.unrest)
+    : mission.scales.publicOrder.start;
 
   const s = {
     mission, options, seed,
@@ -38,11 +53,22 @@ export function createState(mission, catalog, seed, propDefs = {}) {
     phase: 'movement',            // movement | directive | resolution | opposition
     minutes: parseClock(mission.clock && mission.clock.start),
     pc: mission.scales.pc.start,
-    po: mission.scales.publicOrder.start,
+    po: poStart,
+    alert: (mission.alert && mission.alert.start) || 0,
+    heat: mission.heat || 0,
+    dayStartHeat: mission.heat || 0,
+    spotted: false,
+    exposureHeat: false,
+    scriptDone: {},
+    smoothUsed: false,
+    spareCopyUsed: false,
+    exhausted: {},
+    carbonOffer: null,
+    poisonUsed: false,
     ops: {}, opOrder: [],
     targets: {}, targetOrder: [],
     intel: {},                    // targetId -> true (a Scout observation is on file)
-    countersign: {}, presence: {},// targetId -> true (supporting factors this turn)
+    countersign: {}, presence: {}, assist: {}, // targetId -> true (supporting factors this turn)
     flags: Object.assign({ paperwork: false }, mission.flags || {}),
     props: {}, propOrder: [],     // placed props (doors, cabinets, desks, ...) with their current state
     items: {},                    // documents and other carried things: id -> { id, name, holder:{prop}|{op}, altered }
@@ -52,7 +78,7 @@ export function createState(mission, catalog, seed, propDefs = {}) {
     outcome: null,                // null | { result:'win'|'lose', reason }
     lastResolution: [],           // outcome records from the latest Resolution (for the result pop-up)
     lastOpposition: [],           // events from the latest Opposition phase
-    stats: { filed: 0, ok: 0, bad: 0, pcSpent: 0, poLowest: mission.scales.publicOrder.start }
+    stats: { filed: 0, ok: 0, bad: 0, pcSpent: 0, poLowest: poStart, pcPenalties: 0 }
   };
 
   for (const o of mission.operatives) {
@@ -61,7 +87,13 @@ export function createState(mission, catalog, seed, propDefs = {}) {
       c: o.start[0], r: o.start[1], mp: o.mp, maxMp: o.mp, vision: o.vision,
       dir: null,                  // locked directive for this turn
       targets: [],                // valid targets computed when the Directive phase starts
-      carry: []                   // item ids this operative carries
+      carry: [],                  // item ids this operative carries
+      condition: o.condition || 'fit',
+      offRoleCard: null,
+      hired: o.hired || null,
+      rank: o.rank || 0,
+      wage: o.wage,
+      trait: o.trait || null
     };
     s.opOrder.push(o.id);
   }
@@ -71,8 +103,19 @@ export function createState(mission, catalog, seed, propDefs = {}) {
       c: t.cell[0], r: t.cell[1], known: !!t.known,
       compliance: t.compliance.start, removed: false, agitated: false,
       portrait: t.portrait || null,
+      filePortrait: t.filePortrait || null,
       behaviour: t.behaviour || null, quietAt: t.quietAt ?? null, keyFor: t.keyFor || null,
-      patrolStep: 0
+      patrolStep: 0,
+      resolve: normResolve(t.resolve),
+      resolveRevealed: !!t.resolveRevealed,
+      resolveHint: null,
+      tagsRevealed: !!t.tagsRevealed,
+      condition: t.condition || 'fit',
+      tags: t.tags || [],
+      leverage: t.leverage || 0,
+      leverageName: t.leverageName || null,
+      influence: t.influence || 0,
+      fileNo: t.fileNo || null
     };
     s.targetOrder.push(t.id);
   }
@@ -86,12 +129,18 @@ export function createState(mission, catalog, seed, propDefs = {}) {
       blocksSight: p.blocksSight !== undefined ? p.blocksSight : def.blocksSight,
       state: p.state || def.defaultState || null,                            // doors: locked | closed | open
       holds: [],
-      reveals: p.reveals || []                                               // notice boards: whose movements they reveal
+      reveals: p.reveals || [],                                              // notice boards: whose movements they reveal
+      dossier: p.dossier || null,
+      sprite: p.sprite || null,
+      overhang: !!p.overhang
     };
     s.propOrder.push(p.id);
   }
   for (const it of mission.items || []) {
-    s.items[it.id] = { id: it.id, name: it.name, short: it.short || it.name, holder: { prop: it.in }, altered: false };
+    s.items[it.id] = {
+      id: it.id, name: it.name, short: it.short || it.name, holder: { prop: it.in }, altered: false,
+      leverageOn: it.leverageOn || null, leverage: it.leverage || 1, image: it.image || null,
+    };
     if (s.props[it.in]) s.props[it.in].holds.push(it.id);
   }
   return s;

@@ -13,7 +13,7 @@ export function mount(root, ctx, { missionId }) {
     return `<div class="op-card"><span class="op-badge" style="--c:${o.color}"><img src="${role.portrait}" alt="" style="transform:scale(${role.zoom || 1})"></span>
       <span><b>${o.id} &bull; ${esc(o.label.toUpperCase())}</b><small><span${tipAttr('role')}>${esc(role.label)}</span> &middot; <span${tipAttr('mp')}>${o.mp} MP</span> &middot; <span${tipAttr('vision')}>vision ${o.vision}</span></small></span></div>`;
   }).join('');
-  const opsTitle = m.squad ? `Available operatives (choose ${m.squad.size})` : 'Operatives';
+  const opsTitle = m.squad ? `Available operatives (assign ${m.squad.size})` : 'Operatives';
   const li = list => list.map(x => `<li>${esc(x.text)}</li>`).join('');
   // Win list: an anyOf condition lists each alternative (each is a route).
   const winItems = m.win.flatMap(w => w.type === 'anyOf' ? w.of : [w]);
@@ -24,14 +24,15 @@ export function mount(root, ctx, { missionId }) {
   <div class="screen">
     <div class="page-bar"><div class="logo">${LOGO_SVG(28)}<div><b>COMPLIANCE</b></div></div><span class="crumb">Briefing</span></div>
     <div class="page">
-      <span class="stamp">${esc(m.classification || 'Internal')}</span>
+      <span class="eyebrow"${tipAttr('dho')}>Directorate of Harmonious Outcomes</span>
+      <span class="stamp"${tipAttr('classification')}>${esc(m.classification || 'Internal – Policy Alignment Section')}</span>
       <h2>${esc(m.name)}</h2>
       <p class="lede">${esc(b.location)} &middot; <span${tipAttr('turn')}>Turn limit ${m.turnLimit}</span></p>
       <div class="brief">
         <div>
           <div class="panel objective"><h6>Objective</h6><p class="obj">${esc(b.objective)}</p></div>
           <div class="panel mt-3"><h6>Situation</h6>${b.text.map(t => `<p>${esc(t)}</p>`).join('')}${(b.notes || []).map(t => `<p class="text-secondary"><em>${esc(t)}</em></p>`).join('')}</div>
-          ${routes ? `<div class="panel mt-3 routes"><h6${tipAttr('routes')}>Routes to victory &middot; any one will do</h6>${routes}</div>` : ''}
+          ${routes ? `<div class="panel mt-3 routes"><h6${tipAttr('routes')}>Routes &middot; any one will do</h6>${routes}</div>` : ''}
         </div>
         <div>
           <div class="panel"><h6>${opsTitle}</h6>${ops}</div>
@@ -39,7 +40,7 @@ export function mount(root, ctx, { missionId }) {
           <div class="panel lose mt-3"><h6>Directive failed when</h6><ul>${li(m.lose)}</ul></div>
         </div>
       </div>
-      <div class="actions"><button class="btn-main" id="btnBegin" type="button">${m.squad ? 'Choose Squad' : 'Begin'}</button><button class="btn-plain" id="btnBack" type="button">Back</button></div>
+      <div class="actions"><button class="btn-main" id="btnBegin" type="button">${m.squad ? 'Choose squad' : 'Begin'}</button><button class="btn-plain" id="btnBack" type="button">Back</button></div>
     </div>
   </div>`;
   qs('#btnBegin', root).addEventListener('click', () => ctx.go(m.squad ? 'squad' : 'game', { missionId }));
