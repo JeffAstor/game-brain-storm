@@ -8,7 +8,6 @@ import { qs, qsa, esc } from '../ui/dom.js';
 import { openModal, confirmModal } from '../ui/modal.js';
 import { RULES_HTML } from '../ui/rulesHtml.js';
 import { createBoardView } from '../ui/boardView.js';
-import { openDirectiveModal } from '../ui/directiveModal.js';
 import * as view from '../ui/sidebar.js';
 import { createState, opAt, logLine } from '../game/state.js';
 import * as R from '../game/rules.js';
@@ -17,6 +16,8 @@ import { newSeed } from '../game/seed.js';
 import * as SQ from '../game/squad.js';
 import { tipAttr, hideTips } from '../ui/tooltips.js';
 import { playResolution } from '../ui/resolutionPopup.js';
+import { renderNpcPanel, clearPanelPops } from '../ui/npcPanel.js';
+import { heatEffects, publicOrderStart } from '../game/metrics.js';
 
 const TEMPLATE = (m) => `
 <div class="app-game">
@@ -53,19 +54,24 @@ const TEMPLATE = (m) => `
         <h6><span${tipAttr('phase')}>Phase &amp; Turn</span> <span class="ph-pill" id="phName"></span></h6>
         <div class="turn-row"><span id="phTurn"${tipAttr('turn')}></span><span class="turn-dots" id="turnDots"></span></div>
         <ul class="ph-steps" id="phSteps"><li data-p="movement"${tipAttr('phase.movement')}>Movement</li><li data-p="directive"${tipAttr('phase.directive')}>Directive</li><li data-p="resolution"${tipAttr('phase.resolution')}>Resolution</li><li data-p="opposition"${tipAttr('phase.opposition')}>Opposition</li></ul>
-        <div class="ph-who">Turn of: <span id="phWho">Player</span></div>
+        <div class="ph-who">Turn of: <span id="phWho">Operatives</span></div>
       </section>
       <section class="card2">
         <h6><span${tipAttr('pc')}>${esc(m.scales.pc.name)}</span></h6>
         <div class="pc-row"${tipAttr('pc.bar')}><span class="bar"><i id="pcBar"></i></span><span class="v" id="pcVal"></span><span class="p" id="pcPct"></span></div>
-        <span class="cover-blown d-none" id="pcZero">COVER BLOWN</span>
+        <span class="cover-blown d-none" id="pcZero"${tipAttr('pc')}>RSO INFORMED</span>
       </section>
       <section class="card2"><h6><span${tipAttr('po')}>${esc(m.scales.publicOrder.label)}</span></h6><div id="poList"></div></section>
+      <section class="panel alert-strip" id="alertCard"></section>
+      <section class="heat-warn d-none" id="heatCard"></section>
+      <section class="panel d-none" id="districtCard"></section>
+      <div id="npcDock"></div>
+      <section class="panel d-none" id="carbonBox"></section>
       <section class="card2"><h6>Operatives <span id="opCount"></span></h6><div id="opList"></div></section>
       <section class="card2"><h6><span${tipAttr('routes')}>Objective &middot; any one route</span></h6><div id="routeList"></div></section>
       <section class="card2"><h6><span${tipAttr('compliance')}>People &middot; Compliance</span></h6><div id="locList"></div></section>
       <section class="card2" id="logCard">
-        <button class="log-head" id="logToggle" type="button"><span>Mission Log</span>
+        <button class="log-head" id="logToggle" type="button"><span>Assignment log</span>
           <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 9l7 7 7-7"/></svg></button>
         <ul class="log-list" id="logList"></ul>
       </section>
@@ -83,31 +89,84 @@ const TEMPLATE = (m) => `
           <li><button class="dropdown-item" type="button" data-act="rules">Rules reference</button></li>
           <li><button class="dropdown-item" type="button" id="actGrid">Cycle grid overlay</button></li>
           <li><hr class="dropdown-divider"></li>
-          <li><button class="dropdown-item" type="button" id="actRestart">Restart mission</button></li>
-          <li><button class="dropdown-item" type="button" id="actQuit">Abandon to title</button></li>
+          <li><button class="dropdown-item" type="button" id="actRestart">Restart assignment</button></li>
+          <li><button class="dropdown-item" type="button" id="actQuit">Return to title</button></li>
         </ul>
       </div>
     </div>
   </footer>
 </div>`;
 
-export function mount(root, ctx, { missionId, squad }) {
+export function mount(root, ctx, params = {}) {
+  const { missionId, squad } = params;
   const base = ctx.missions.find(x => x.id === missionId);
   // Squad missions need a confirmed selection; without one, go and choose.
   if (SQ.hasSquad(base) && !(squad && SQ.squadStatus(base, squad).valid)) { ctx.go('squad', { missionId }); return; }
   const mission = SQ.buildMission(base, squad || []);
   const seed = newSeed();
   const s = createState(mission, ctx.catalog, seed, ctx.props);
+  const dep = (ctx.campaign && ctx.campaign.deployment) || {};
+  if (dep.district) {
+    s.mission.district = { ...s.mission.district, ...dep.district };
+    if (s.mission.scales.publicOrder.fromUnrest) {
+      s.po = publicOrderStart(dep.district.unrest);
+      s.stats.poLowest = s.po;
+    }
+  }
+  if (typeof params.budget === 'number') { s.pc = params.budget; s.budget = params.budget; }
+  else s.budget = s.pc;
+  if (typeof params.heat === 'number') {
+    s.heat = params.heat; s.dayStartHeat = params.dayStartHeat ?? params.heat;
+    if (!params.replay) s.alert += heatEffects(s.heat).alertAtStart;
+  }
+  if (dep.alertBonus) s.alert += dep.alertBonus;
+  s.wagesPaid = params.wages || 0;
+  if (params.loadouts) {
+    for (const id of Object.keys(params.loadouts)) if (s.ops[id]) s.ops[id].cards = params.loadouts[id];
+  }
+  if (ctx.campaign && ctx.campaign.squad) {
+    for (const slot of ctx.campaign.squad) {
+      const op = s.ops[slot.id];
+      if (!op) continue;
+      op.condition = slot.condition || op.condition;
+      if (slot.exhausted) s.exhausted[slot.id] = { ...slot.exhausted };
+    }
+  }
+  if (ctx.campaign && ctx.campaign.flags && ctx.campaign.flags.statement) s.po = Math.min(s.mission.scales.publicOrder.levels[0].level, s.po + 1);
+  if (dep.district && (dep.district.control === 'Cooperative' || dep.district.control === 'Compliant')) {
+    for (const id of s.targetOrder) if (s.targets[id].kind !== 'guard') s.targets[id].compliance = Math.min(100, s.targets[id].compliance + 10);
+  }
+  s.poStart = s.po;
   P.startMission(s);
+  if (dep.surveil) {
+    for (const id of s.targetOrder) { s.targets[id].resolveRevealed = true; s.targets[id].tagsRevealed = true; }
+    for (let r = 0; r < s.mission.map.size.rows; r++) for (let c = 0; c < s.mission.map.size.cols; c++) {
+      s.explored[c + ',' + r] = true; s.visible[c + ',' + r] = true;
+    }
+  }
   logLine(s, `Random seed ${seed}.`);
   root.innerHTML = `<div class="screen" style="overflow:hidden">${TEMPLATE(mission)}</div>`;
 
   // UI-only state (not part of the game state): which operative is selected, whether an animation is running.
   // compShown: per-target compliance to DISPLAY on the board while result pop-ups step through (null = live value).
-  const ui = { selected: null, busy: false, pos: null, timers: [], compShown: null };
+  const ui = { selected: null, busy: false, pos: null, timers: [], compShown: null, ti: 0 };
   const later = (fn, ms) => { const t = setTimeout(fn, ms); ui.timers.push(t); return t; };
   const board = createBoardView(root, s, { onCell, onToken }, ctx.props);
   let hintTimer = null;
+
+  function renderCarbon(rootEl, state) {
+    const box = qs('#carbonBox', rootEl);
+    if (!box) return;
+    const offer = state.carbonOffer;
+    if (!offer) { box.classList.add('d-none'); box.innerHTML = ''; return; }
+    const ids = R.carbonCopyCandidates(state, offer.targetId);
+    box.classList.remove('d-none');
+    box.innerHTML = `<h6>Carbon Copy</h6><p>A second person in the room who shares a tag. One step safer. A failed roll raises Alert.</p>` +
+      (ids.length ? ids.map(id => `<button type="button" class="btn-ghost" data-cc="${id}">${state.targets[id].name}</button>`).join('') : '<p>No one else shares a tag.</p>') +
+      `<button type="button" class="btn-plain" id="ccSkip">Let it pass</button>`;
+    qsa('[data-cc]', box).forEach(b => b.addEventListener('click', () => { R.playCarbonCopy(state, b.dataset.cc); renderAll(); }));
+    qs('#ccSkip', box).addEventListener('click', () => { state.carbonOffer = null; renderAll(); });
+  }
 
   /* ------------------------------------------------------------ rendering */
   function renderAll() {
@@ -119,6 +178,12 @@ export function mount(root, ctx, { missionId, squad }) {
     board.renderCells(ui, s.phase === 'movement' && sel ? R.reachable(s, sel) : null);
     board.renderFog();
     view.renderBottom(root, s, ui);
+    renderCarbon(root, s);
+    renderNpcPanel(root, s, ui, {
+      onAction: (optId, targetId) => { if (ui.selected) R.lockDirective(s, ui.selected, optId, targetId); renderAll(); },
+      onTarget: i => { ui.ti = i; renderAll(); },
+      onRefresh: () => renderAll(),
+    });
     qs('#bbPhaseBox', root).dataset.tip = 'phase.' + (s.phase === 'opposition' ? 'opposition' : s.phase);
     setHint(view.hintFor(s, ui), false);
   }
@@ -134,10 +199,10 @@ export function mount(root, ctx, { missionId, squad }) {
     const op = s.ops[id];
     if (s.phase === 'movement') { ui.selected = ui.selected === id ? null : id; renderAll(); }
     else if (s.phase === 'directive') {
-      ui.selected = id; renderAll();
-      if (!op.targets.length) setHint(`${id} has no adjacent target this turn.`, true);
+      ui.selected = id; ui.ti = 0; renderAll();
+      if (!op.targets.length) setHint(`${id} has no one in reach. The file stays empty until you move next to a person.`, true);
       else if (op.dir) setHint(`${id} has already locked a directive this turn.`, true);
-      else openDirectiveModal(s, op, (optId, targetId) => { R.lockDirective(s, id, optId, targetId); renderAll(); });
+      else setHint('The file is on the right. Choose an action, or open Basic actions.', true);
     } else { ui.selected = id; renderAll(); }
   }
   function onToken(id) { selectOp(id); }
@@ -195,7 +260,7 @@ export function mount(root, ctx, { missionId, squad }) {
   }
 
   /* ---------------------------------------------------------------- modals */
-  const showRules = () => openModal({ id: 'rulesModal', size: 'modal-lg modal-dialog-scrollable', title: 'RULES REFERENCE', body: RULES_HTML, footer: '<button type="button" class="btn-cancel" data-bs-dismiss="modal">Close</button>' });
+  const showRules = () => openModal({ id: 'rulesModal', size: 'modal-lg modal-dialog-scrollable', title: 'Rules reference', body: RULES_HTML, footer: '<button type="button" class="btn-cancel" data-bs-dismiss="modal">Close</button>' });
 
   /* ---------------------------------------------------------------- wiring */
   qs('#primaryBtn', root).addEventListener('click', primaryAction);
@@ -203,8 +268,8 @@ export function mount(root, ctx, { missionId, squad }) {
   qs('#logToggle', root).addEventListener('click', () => qs('#logCard', root).classList.toggle('collapsed'));
   qsa('[data-act="rules"]', root).forEach(b => b.addEventListener('click', showRules));
   qs('#actGrid', root).addEventListener('click', () => setHint('Grid overlay: ' + board.cycleGrid(), true));
-  qs('#actRestart', root).addEventListener('click', async () => { if (await confirmModal('Restart mission', 'Restart this mission from the beginning? Progress will be lost.', 'Restart')) ctx.go('game', { missionId, squad }); });
-  qs('#actQuit', root).addEventListener('click', async () => { if (await confirmModal('Abandon mission', 'Abandon this mission and return to the title screen?', 'Abandon')) ctx.go('title'); });
+  qs('#actRestart', root).addEventListener('click', async () => { if (await confirmModal('Restart assignment', 'Restart this assignment from the beginning? Progress will be lost.', 'Restart')) ctx.go('game', { missionId, squad, budget: s.budget, heat: s.heat, wages: s.wagesPaid, replay: true }); });
+  qs('#actQuit', root).addEventListener('click', async () => { if (await confirmModal('Return to title', 'Leave this assignment and return to the title screen?', 'Return')) ctx.go('title'); });
   const onKey = e => { if (e.key === 'Escape' && !document.querySelector('.modal.show') && s.phase === 'movement' && ui.selected) { ui.selected = null; renderAll(); } };
   const onResize = () => board.fit();
   document.addEventListener('keydown', onKey); window.addEventListener('resize', onResize);
@@ -218,6 +283,7 @@ export function mount(root, ctx, { missionId, squad }) {
     ui.timers.forEach(clearTimeout); clearTimeout(hintTimer);
     const ov = document.getElementById('rpOverlay'); if (ov) ov.remove();
     document.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize);
+    clearPanelPops();
     delete window.__compliance;
   };
 }

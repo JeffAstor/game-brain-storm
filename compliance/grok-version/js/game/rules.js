@@ -5,8 +5,11 @@
  */
 import { key, inBounds, cellDef, enterCost, isAdjacent, manhattan, hasLineOfSight } from './board.js';
 import { isOccupied, opByRole, nextRandom, randInt, logLine, propAt, propBlocksSight, entityById, opAt, targetAt, propBlocksMove } from './state.js';
+import { TUNING } from '../data/tuning.js';
+import { alertBand, applyHeatGain, canSlotOffRole, shiftLadder, chanceOf } from './metrics.js';
 
-const RISK_ORDER = ['low', 'moderate', 'high'];
+const RISK_ORDER = TUNING.risk.legacyOrder;
+const RESOLVE_ORDER = ['low', 'medium', 'high'];
 
 /* ------------------------------------------------------------------ movement */
 
@@ -102,8 +105,16 @@ export function targetsFor(s, op) {
     const t = s.targets[id];
     if (t.removed) continue;
     const adj = isAdjacent(op, t);
-    const far = op.role === 'scout' && !adj && manhattan(op, t) <= 5 && hasLineOfSight(map, op.c, op.r, t.c, t.r, sightBlocker(s));
-    if (adj || far) list.push({ id: t.id, kind: t.kind, name: t.name, adjacent: adj });
+    const los = hasLineOfSight(map, op.c, op.r, t.c, t.r, sightBlocker(s));
+    const far = op.role === 'scout' && !adj && manhattan(op, t) <= 5 && los;
+    const seen = !adj && !far && manhattan(op, t) <= op.vision && los;
+    const presenceReach = op.trait === 'longStanding' && !adj && manhattan(op, t) <= 2 && los;
+    if (adj || far) list.push({ id: t.id, kind: t.kind, name: t.name, adjacent: adj, los, presenceReach: false });
+    else if (presenceReach) list.push({ id: t.id, kind: t.kind, name: t.name, adjacent: false, los, presenceReach: true });
+    else if (seen) {
+      const entry = { id: t.id, kind: t.kind, name: t.name, adjacent: false, los: true };
+      if (optionsFor(s, op, entry).length || basicOptions(s, op, entry).length) list.push(entry);
+    }
   }
   for (const id of s.propOrder) {                                           // interactable props: adjacent only
     const p = s.props[id];
@@ -129,8 +140,15 @@ export function watchersOf(s, op) {
   return s.targetOrder.map(i => s.targets[i]).filter(t => {
     const w = t.behaviour && t.behaviour.watch;
     if (!w || t.removed || isQuiet(t) || s.intel[t.id]) return false;
-    return manhattan(op, t) <= w.radius && hasLineOfSight(s.mission.map, t.c, t.r, op.c, op.r, sightBlocker(s));
+    const bonus = alertBand(s.alert || 0).guardVision || 0;
+    return manhattan(op, t) <= w.radius + bonus && hasLineOfSight(s.mission.map, t.c, t.r, op.c, op.r, sightBlocker(s));
   });
+}
+
+/** An operative was in a watcher's sight this turn (Alert does not fall). */
+export function noteSightings(s) {
+  if (s.spotted) return;
+  for (const id of s.opOrder) if (watchersOf(s, s.ops[id]).length) { s.spotted = true; return; }
 }
 
 /** A target with a quietAt threshold stops acting in the Opposition phase once its compliance reaches it. */
@@ -143,33 +161,130 @@ export function supportsFor(s, op, targetId) {
     const paper = opByRole(s, 'paper'), enf = opByRole(s, 'enforcer');
     if (paper && isAdjacent(op, paper)) out.push('Paper adjacent: countersigned copy');
     else if (s.countersign[targetId]) out.push('Countersigned copy supplied this turn');
-    if (enf && isAdjacent(op, enf)) out.push('Enforcer adjacent: visible intimidation modifier');
+    const enfReach = enf && (isAdjacent(op, enf) || (enf.trait === 'longStanding' && manhattan(op, enf) <= 2));
+  if (enfReach) out.push('Enforcer adjacent: visible intimidation modifier');
     else if (s.presence[targetId]) out.push('Visible presence maintained here');
   }
   if (op.role === 'enforcer' && s.countersign[targetId]) out.push('Custody paperwork countersigned this turn');
   if (s.intel[targetId]) out.push('Scout observation on file');
+  if (s.assist && s.assist[targetId]) out.push('An operative is assisting');
   return out;
 }
 
-/** Risk after supports (one step better) and being watched while doing something covert (one step worse). */
+/** Phase 1 helper: one step for any support, one step if watched, clamped to Low–High. Kept for m00. */
 export function effectiveRisk(risk, supports, watched = false) {
   let i = RISK_ORDER.indexOf(risk);
+  if (i < 0) i = TUNING.risk.ladder.findIndex(r => r.id === risk);
   if (supports.length) i -= 1;
   if (watched) i += 1;
   return RISK_ORDER[Math.max(0, Math.min(RISK_ORDER.length - 1, i))];
 }
 
-/** Options that pass every gate for this operative and target (doc 3 "How the Menu Is Built"). */
-export function optionsFor(s, op, target) {
+/** Chance for a rung. A mission table wins when it names that rung; otherwise tuning.js. */
+export function chanceFor(s, rung) {
+  const table = (s.mission && s.mission.rules && s.mission.rules.successChance) || {};
+  if (table[rung] !== undefined) return table[rung];
+  return chanceOf(rung);
+}
+
+/**
+ * Five-step ladder with the ±2 cap. Legacy Low/Moderate/High clamps still apply when the only
+ * modifiers are support and a watching guard, so m00 rolls do not move.
+ * Hidden Resolve returns a chance range; the roll itself uses the true tier.
+ */
+export function assessRisk(s, op, opt, ent, { crossRole = false } = {}) {
+  const sup = ent && ent.id ? supportsFor(s, op, ent.id) : [];
+  const watched = !!(opt.covert && watchersOf(s, op).length);
+  const isNpc = !!(ent && s.targets && s.targets[ent.id]);
+  const cares = isNpc && (opt.vsResolve === true || (opt.vsResolve !== false && (opt.role === 'talker' || opt.role === 'enforcer')));
+  const resName = isNpc ? (ent.resolve || 'medium') : 'medium';
+  const resStep = TUNING.risk.steps.resolve[resName] ?? 0;
+  const lev = !!(isNpc && ent.leverage > 0 && (op.role === 'talker' || op.role === 'enforcer') && TUNING.leverage.auto);
+  const ignore = lev && TUNING.leverage.ignoreResolve;
+  const band = alertBand(s.alert || 0);
+  const offSteps = crossRole && opt.offRole ? (opt.offRole.riskSteps || 0) : 0;
+  const hidden = cares && !ent.resolveRevealed;
+
+  function rungFor(resolveDelta) {
+    const modern = !!((cares && !ignore && resolveDelta) || lev || offSteps || (opt.covert && band.covertSteps));
+    if (!modern) return effectiveRisk(opt.risk, sup, watched);
+    let steps = sup.length ? TUNING.risk.steps.roleBonus : 0;
+    if (opt.covert && band.covertSteps) steps += band.covertSteps;
+    else if (watched) steps += 1;
+    if (cares && !ignore) steps += resolveDelta;
+    if (lev) steps += TUNING.leverage.riskSteps;
+    steps += offSteps;
+    return shiftLadder(opt.risk, steps);
+  }
+
+  const trueDelta = cares && !ignore ? resStep : 0;
+  const rung = rungFor(trueDelta);
+  let deltas = [trueDelta];
+  if (hidden && !ignore) {
+    if (ent.resolveHint === 'low') deltas = [-1];
+    else if (ent.resolveHint === 'mediumOrHigher') deltas = [0, 1];
+    else deltas = [-1, 0, 1];
+  }
+  const chances = deltas.map(d => chanceFor(s, rungFor(d)));
+  const min = Math.min(...chances), max = Math.max(...chances);
+  const pct = c => Math.round(c * 100);
+  const label = pct(min) === pct(max) ? `${pct(max)}%` : `${pct(max)}-${pct(min)}%`;
+  return {
+    rung, chance: chanceFor(s, rung), min, max, label, hidden, supports: sup, watched,
+    leverage: lev, ignoreResolve: ignore, resolveStep: cares ? resStep : 0, offSteps, band: band.id, crossRole: !!crossRole,
+  };
+}
+
+function passesCommonGates(s, op, target, o, pc) {
   const ent = entityById(s, target.id);
+  if (!o.kinds || !o.kinds.includes(target.kind)) return false;
+  if (!target.adjacent && !o.range && !(o.los && target.los) && !(o.presence && target.presenceReach)) return false;
+  if (o.uses && (s.resources[o.uses] || 0) <= 0) return false;
+  if ((pc || 0) > s.pc) return false;
+  return requirementsMet(s, op, ent, o.requires || {});
+}
+
+/** Options that pass every gate for this operative and target. Role-gated, as in Phase 1. */
+function cardReady(s, op, o) {
+  if (o.reaction) return false;
+  if (Array.isArray(op.cards) && !op.cards.includes(o.id) && !o.basic) return false;
+  const left = s.exhausted && s.exhausted[op.id] && s.exhausted[op.id][o.id];
+  if (left) return false;
+  return true;
+}
+
+export function optionsFor(s, op, target) {
   return Object.values(s.options).filter(o => {
-    if (o.role !== op.role && o.role !== 'any') return false;              // role gate ('any' = every role)
-    if (!o.kinds.includes(target.kind)) return false;
-    if (!target.adjacent && !o.range) return false;                         // adjacency (Scout range options excepted)
-    if (o.uses && (s.resources[o.uses] || 0) <= 0) return false;           // item gate
-    if (o.pc > s.pc) return false;                                          // meter gate: can't afford
-    return requirementsMet(s, op, ent, o.requires || {});
+    if (o.basic) return false;
+    if (o.role !== op.role && o.role !== 'any') return false;
+    if (!cardReady(s, op, o)) return false;
+    return passesCommonGates(s, op, target, o, o.pc || 0);
   });
+}
+
+/**
+ * Role options plus at most one off-role card, when the mission allows it.
+ * The surcharge comes from that card's own off-role data.
+ */
+export function menuOptions(s, op, target) {
+  const own = optionsFor(s, op, target);
+  if (!s.mission.rules || !s.mission.rules.allowOffRole) return own;
+  const cross = [];
+  for (const o of Object.values(s.options)) {
+    if (o.basic || o.role === op.role || o.role === 'any') continue;
+    const gate = canSlotOffRole({ card: o, operativeRole: op.role, offRoleCardId: op.offRoleCard || null });
+    if (!gate.ok || !gate.offRole) continue;
+    if (!cardReady(s, op, o)) continue;
+    const pc = (o.pc || 0) + ((gate.spec && gate.spec.pc) || 0);
+    if (!passesCommonGates(s, op, target, o, pc)) continue;
+    cross.push(Object.assign({}, o, { crossRole: true, offRole: gate.spec, pc }));
+  }
+  return own.concat(cross);
+}
+
+/** Shared verbs that cost the directive (Observe, Talk, Assist) for this target. */
+export function basicOptions(s, op, target) {
+  return Object.values(s.options).filter(o => o.basic && (o.role === op.role || o.role === 'any') && passesCommonGates(s, op, target, o, o.pc || 0));
 }
 
 /** Option `requires` gates. Every listed requirement must hold. */
@@ -182,6 +297,10 @@ export function requirementsMet(s, op, ent, req) {
   if (req.keyFor && !(ent && ent.keyFor && s.props[ent.keyFor] && s.props[ent.keyFor].state === 'locked')) return false;
   if (req.carrying && !itemsAtHand(s, op).some(i => req.carrying === true || i === req.carrying)) return false;
   if (req.targetRemoved && !(s.targets[req.targetRemoved] && s.targets[req.targetRemoved].removed)) return false;
+  if (req.canSign && !(ent && (ent.condition || 'fit') === 'fit')) return false;
+  if (req.target && !(ent && ent.id === req.target)) return false;
+  if (req.leverage && !(ent && ent.leverage > 0)) return false;
+  if (req.dossier && !(ent && ent.dossier && ent.dossier.length)) return false;
   return true;
 }
 
@@ -191,10 +310,66 @@ export const allActiveOps = s => s.opOrder.map(i => s.ops[i]).filter(o => o.targ
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export function changePC(s, n, why) {
+export function changePC(s, n, why, kind) {
   const sc = s.mission.scales.pc, before = s.pc;
   s.pc = clamp(s.pc + n, sc.min, sc.max);
   if (s.pc !== before) logLine(s, `${sc.label} ${n > 0 ? '+' : ''}${n}${why ? ' (' + why + ')' : ''}.`, n < 0 ? 'bad' : 'good');
+  if (kind === 'penalty' && s.pc < before) s.stats.pcPenalties = (s.stats.pcPenalties || 0) + (before - s.pc);
+}
+
+const hasTag = (t, name) => (t.tags || []).some(x => String(x).toLowerCase() === String(name).toLowerCase());
+
+function spendCard(s, op, opt, ok) {
+  if (!opt.use && !opt.oncePerMission && !opt.signature) return;
+  s.exhausted = s.exhausted || {};
+  s.exhausted[op.id] = s.exhausted[op.id] || {};
+  if (!ok && op.trait === 'spareCopy' && opt.role === 'paper' && !s.spareCopyUsed) {
+    s.spareCopyUsed = true;
+    logLine(s, `${op.id} Spare Copy: the failed Paper card is not exhausted.`);
+    return;
+  }
+  if (opt.oncePerMission || opt.signature || opt.use === 'single') s.exhausted[op.id][opt.id] = 99;
+  else if (opt.use === 'exhaust') s.exhausted[op.id][opt.id] = opt.recharge || TUNING.loadout.exhaustRecharge;
+}
+
+export function tickCards(s) {
+  for (const id of Object.keys(s.exhausted || {})) {
+    for (const card of Object.keys(s.exhausted[id])) {
+      if (s.exhausted[id][card] >= 99) continue;
+      s.exhausted[id][card] -= 1;
+      if (s.exhausted[id][card] <= 0) delete s.exhausted[id][card];
+    }
+  }
+  for (const id of s.targetOrder) {
+    const t = s.targets[id];
+    if (t.poisonAt != null && s.turn >= t.poisonAt && t.condition !== 'out') {
+      t.condition = 'out';
+      t.tags = [...(t.tags || []), 'Hospitalised'];
+      t.removed = true;
+      logLine(s, `${t.name} is Hospitalised.`, 'bad');
+    }
+  }
+}
+const sharesTag = (a, b) => (a.tags || []).some(tag => hasTag(b, tag));
+
+export function changeAlert(s, n, why) {
+  const before = s.alert || 0;
+  s.alert = clamp(before + n, TUNING.alert.min, TUNING.alert.max);
+  if (s.alert === before) return s.alert;
+  const band = alertBand(s.alert);
+  logLine(s, `Alert ${s.alert > before ? '+' : ''}${s.alert - before} to ${s.alert} (${band.name})${why ? ' — ' + why : ''}.`, s.alert > before ? 'bad' : 'good');
+  if (before < TUNING.alert.max && s.alert >= TUNING.alert.max && !s.exposureHeat) {
+    s.exposureHeat = true;
+    const gain = applyHeatGain(s.heat || 0, TUNING.heat.sources.exposure, { dayStartHeat: s.dayStartHeat ?? s.heat ?? 0 });
+    s.heat = gain.heat;
+    logLine(s, `Heat +${gain.gained} (a site reached Alert ${TUNING.alert.max}).`, 'bad');
+  }
+  return s.alert;
+}
+
+function bumpResolve(t, dir) {
+  const i = RESOLVE_ORDER.indexOf(t.resolve || 'medium');
+  t.resolve = RESOLVE_ORDER[clamp((i < 0 ? 1 : i) + dir, 0, RESOLVE_ORDER.length - 1)];
 }
 
 export function changePO(s, delta, where) {
@@ -205,9 +380,12 @@ export function changePO(s, delta, where) {
   logLine(s, `${sc.label} ${s.po < before ? 'degraded' : 'improved'} to ${name}. (${String(where || 'DISTRICT').toUpperCase()})`, s.po < before ? 'bad' : 'good');
   s.stats.poLowest = Math.min(s.stats.poLowest, s.po);
   const d = sc.disturbance;
-  if (d && before > d.atOrBelow && s.po <= d.atOrBelow) {                  // doc 4: Visible Disturbance costs PC
-    logLine(s, 'Visible disturbance recorded.', 'bad');
-    changePC(s, -d.pcCost, `${sc.label} reached disturbance level`);
+  const disturbed = d && (d.level != null ? d.level : d.atOrBelow);
+  // Only a change that lands on Disturbed, from above it, during the assignment.
+  // Opening already there does not call this. Falling past it does not charge.
+  if (d && before > disturbed && s.po === disturbed) {
+    logLine(s, 'Public Order fell to Disturbed.', 'bad');
+    changePC(s, -d.pcCost, `${sc.label} fell to Disturbed`, 'penalty');
   }
 }
 
@@ -227,12 +405,18 @@ export function lockDirective(s, opId, optionId, targetId) {
   if (s.phase !== 'directive' || !op || op.dir || !op.targets.length) return false;
   if (optionId === 'pass') { op.dir = { pass: true, title: 'Pass' }; logLine(s, `${op.id} passes this turn.`); return true; }
   const opt = s.options[optionId], tg = op.targets.find(t => t.id === targetId);
-  if (!opt || !tg || !optionsFor(s, op, tg).includes(opt)) return false;
-  if (opt.pc) { s.pc = clamp(s.pc - opt.pc, s.mission.scales.pc.min, s.mission.scales.pc.max); s.stats.pcSpent += opt.pc; logLine(s, `${s.mission.scales.pc.label} -${opt.pc} paid on lock (${opt.title}).`, 'bad'); }
-  op.dir = { pass: false, optId: optionId, title: opt.title, targetId };
+  if (!opt || !tg) return false;
+  const menu = menuOptions(s, op, tg).concat(basicOptions(s, op, tg));
+  const picked = menu.find(o => o.id === optionId);
+  if (!picked) return false;
+  const pay = picked.pc || 0;
+  if (pay) { s.pc = clamp(s.pc - pay, s.mission.scales.pc.min, s.mission.scales.pc.max); s.stats.pcSpent += pay; logLine(s, `${s.mission.scales.pc.label} -${pay} paid on lock (${picked.title}).`, 'bad'); }
+  if (picked.crossRole) op.offRoleCard = picked.id;
+  op.dir = { pass: false, optId: optionId, title: picked.title, targetId, crossRole: !!picked.crossRole, offRole: picked.offRole || null, pcPaid: pay };
   if (optionId === 'p_counter') s.countersign[targetId] = true;
-  if (opt.presence) s.presence[targetId] = true;
-  logLine(s, `${op.id} locks: ${opt.title} (${tg.name}).`);
+  if (picked.presence) s.presence[targetId] = true;
+  if (picked.assist) { s.assist = s.assist || {}; s.assist[targetId] = true; }
+  logLine(s, `${op.id} locks: ${picked.title} (${tg.name}).`);
   return true;
 }
 
@@ -252,9 +436,11 @@ function resolveOne(s, op) {
     return null;
   }
   const before = { comp: t.compliance, pc: s.pc, po: s.po };
-  const sup = supportsFor(s, op, t.id), watched = !!opt.covert && watchersOf(s, op).length > 0;
-  const risk = effectiveRisk(opt.risk, sup, watched);
-  const chance = s.mission.rules.successChance[risk];
+  const optUse = d.crossRole ? Object.assign({}, opt, { offRole: d.offRole }) : opt;
+  const assessed = assessRisk(s, op, optUse, t, { crossRole: !!d.crossRole });
+  const sup = assessed.supports, watched = assessed.watched;
+  const risk = assessed.rung;
+  const chance = assessed.chance;
   const ok = nextRandom(s) < chance;
   const res = ok ? opt.ok : opt.bad;
   let text = res.text.replace('{target}', t.name);
@@ -263,16 +449,66 @@ function resolveOne(s, op) {
     let n = randInt(s, res.comp[0], res.comp[1]);
     const paper = opByRole(s, 'paper');
     if (ok && res.paperBonus && paper && isAdjacent(op, paper)) n += res.paperBonus;
+    const cap = opt.talkCap ? TUNING.talkCap : opt.cap;
+    if (cap != null && n > 0) n = Math.min(n, Math.max(0, cap - t.compliance));
     changeCompliance(s, t.id, n);
     text += ` ${s.mission.scales.compliance.label} ${n >= 0 ? '+' : ''}${n}%.`;
   }
+  if (ok && assessed.leverage && !isProp) {
+    t.leverage = Math.max(0, (t.leverage || 0) - 1);
+    const bonus = TUNING.leverage.compliance;
+    changeCompliance(s, t.id, bonus);
+    text += ` Leverage applied (+${bonus}%).`;
+  }
   logLine(s, `${op.id} ${s.mission.roles[op.role].label}: ${text}`, ok ? 'good' : 'bad');
   s.stats.filed++; ok ? s.stats.ok++ : s.stats.bad++;
-  if (res.pc) changePC(s, res.pc, opt.title);
+  if (res.pc) changePC(s, res.pc, opt.title, res.pc < 0 ? 'penalty' : undefined);
   if (res.po && (res.poChance === undefined || nextRandom(s) < res.poChance)) changePO(s, res.po, t.name);
   if (ok && res.poUp && nextRandom(s) < res.poUp) changePO(s, 1, t.name);
   if (ok && res.remove && !isProp) { t.removed = true; logLine(s, `${t.name} removed from the board.`, 'good'); }
   if (ok && res.intel && !isProp) s.intel[t.id] = true;
+  if (ok && res.revealResolve && !isProp) { t.resolveRevealed = true; t.tagsRevealed = true; }
+  if (ok && res.revealTags && !isProp) t.tagsRevealed = true;
+  if (ok && res.revealDossier && t.dossier) {
+    for (const id of t.dossier) if (s.targets[id]) { s.targets[id].resolveRevealed = true; s.targets[id].tagsRevealed = true; }
+  }
+  if (!ok && assessed.resolveStep !== undefined && !isProp && !t.resolveRevealed && (opt.vsResolve || opt.role === 'talker' || opt.role === 'enforcer')) {
+    if ((t.resolve || 'medium') === 'low') { t.resolveHint = 'low'; logLine(s, `${t.name} seems close to agreeing.`); }
+    else { t.resolveHint = 'mediumOrHigher'; logLine(s, `${t.name} seems unmoved.`); }
+  }
+  if (!ok && !isProp && hasTag(t, 'gossip')) {
+    for (const id of s.targetOrder) {
+      const other = s.targets[id];
+      if (other !== t && !other.removed && isAdjacent(t, other)) {
+        changeCompliance(s, other.id, TUNING.gossip.compliance);
+        logLine(s, `${t.name} gossips to ${other.name}.`, 'bad');
+      }
+    }
+  }
+  const smooth = !ok && op.trait === 'smooth' && opt.role === 'talker' && !s.smoothUsed;
+  if (smooth) { s.smoothUsed = true; logLine(s, `${op.id} Smooth: this failure does not raise Alert.`); }
+  if (opt.covert && watched && !smooth) changeAlert(s, TUNING.alert.sources.covertSeen, 'covert action seen');
+  if (!ok && s.mission.alert && s.mission.alert.onFailure && !smooth) changeAlert(s, TUNING.alert.sources.failedAction, 'failed action');
+  if (res.alert && !smooth) changeAlert(s, res.alert, opt.title);
+  if (res.heat) {
+    const gain = applyHeatGain(s.heat || 0, res.heat, { dayStartHeat: s.dayStartHeat ?? s.heat ?? 0 });
+    s.heat = gain.heat;
+    if (gain.gained) logLine(s, `Heat +${gain.gained}.`, 'bad');
+  }
+  if (ok && res.disappeared && !isProp) t.tags = [...(t.tags || []), 'Disappeared'];
+  if (res.hurtOperative) { op.condition = 'hurt'; logLine(s, `${op.id} is Hurt.`, 'bad'); }
+  if (res.condition && !isProp) {
+    t.condition = res.condition;
+    logLine(s, `${t.name} is ${res.condition}.`, 'bad');
+    if (res.condition !== 'fit') {
+      changeAlert(s, TUNING.harm.alert, 'harm');
+      changePO(s, TUNING.harm.publicOrder, t.name);
+      for (const id of s.targetOrder) {
+        const other = s.targets[id];
+        if (other !== t && !other.removed && isAdjacent(t, other) && sharesTag(t, other)) bumpResolve(other, 1);
+      }
+    }
+  }
   if (ok && res.reveal) revealArea(s, t.c, t.r, res.reveal);
   if (ok && res.paperwork) s.flags.paperwork = true;
   if (ok && res.unlock) {                                                   // a door (the target, or the door this NPC holds the key for)
@@ -283,18 +519,39 @@ function resolveOne(s, op) {
     const itemId = t.holds.shift(), item = s.items[itemId];
     item.holder = { op: op.id }; op.carry.push(itemId); fx.picked = item.name;
     logLine(s, `${op.id} takes ${item.name}.`, 'good');
+    if (item.leverageOn && (op.role === 'scout' || op.role === 'paper') && s.targets[item.leverageOn]) {
+      const npc = s.targets[item.leverageOn];
+      npc.leverage = (npc.leverage || 0) + (item.leverage || 1);
+      if (!npc.leverageName) npc.leverageName = item.name;
+      logLine(s, `Leverage on ${npc.name}: ${item.name}.`, 'good');
+    }
   }
   if (ok && res.amend) {                                                    // amend a carried document (this op's or an adjacent op's)
     const itemId = itemsAtHand(s, op).find(i => res.amend === true || i === res.amend);
     if (itemId) { s.items[itemId].altered = true; fx.filed = s.items[itemId].name; }
   }
   if (ok && res.setFlag) { s.flags[res.setFlag] = true; fx.flag = res.setFlag; }
+  if (ok && res.leverageOn && s.targets[res.leverageOn]) {
+    const npc = s.targets[res.leverageOn];
+    npc.leverage = (npc.leverage || 0) + (res.leverage || 1);
+    if (!npc.leverageName) npc.leverageName = res.leverageName || 'Leverage';
+    logLine(s, `Leverage on ${npc.name}: ${npc.leverageName}.`, 'good');
+  }
   if (ok && res.intelOn && t.reveals) { for (const id of t.reveals) s.intel[id] = true; fx.intelOn = t.reveals.map(id => s.targets[id] && s.targets[id].name).filter(Boolean); }
+  if (ok && res.poison && !isProp) {
+    t.poisonAt = s.turn + 1;
+    s.poisonUsed = true;
+    logLine(s, `${t.name} will feel it next turn.`, 'bad');
+  }
   if (opt.uses) s.resources[opt.uses]--;
+  spendCard(s, op, opt, ok);
+  if (ok && !isProp && opt.role === 'talker' && !opt.signature && Array.isArray(op.cards) && op.cards.includes('carbon_copy') && !(s.exhausted[op.id] && s.exhausted[op.id].carbon_copy)) {
+    s.carbonOffer = { opId: op.id, targetId: t.id, optId: opt.id, base: opt.risk, comp: (opt.ok && opt.ok.comp) || null };
+  }
   d.result = ok ? 'ok' : 'bad';
   return {
     opId: op.id, role: op.role, optId: opt.id, title: opt.title, targetId: t.id, targetName: t.name,
-    ok, risk, baseRisk: opt.risk, chance, supports: sup, watched, text, isProp, targetKind: isProp ? t.interact : t.kind, ...fx,
+    ok, risk, baseRisk: opt.risk, chance, chanceLabel: assessed.label, supports: sup, watched, leverage: assessed.leverage, text, isProp, targetKind: isProp ? t.interact : t.kind, ...fx,
     pcPaid: opt.pc || 0,                                    // already paid at lock time
     compBefore: before.comp, compAfter: t.compliance, comp: t.compliance - before.comp,
     pc: s.pc - before.pc, poBefore: before.po, poAfter: s.po, po: s.po - before.po,
@@ -311,7 +568,7 @@ export function resolveAll(s) {
   for (const role of s.mission.rules.resolutionOrder) {
     for (const id of s.opOrder) { const op = s.ops[id]; if (op.role === role) { const r = resolveOne(s, op); if (r) out.push(r); } }
   }
-  s.countersign = {}; s.presence = {};
+  s.countersign = {}; s.presence = {}; s.assist = {};
   computeVision(s);
   s.lastResolution = out;
   return out;
@@ -338,11 +595,14 @@ export function runOppositionActors(s) {
     if (isQuiet(t)) { if (b.undermine || b.agitate) { ev.push({ npc: id, kind: 'quiet', text: `${t.name} stays quiet.` }); logLine(s, `${t.name} stays quiet.`, 'good'); } }
     else {
       if (b.undermine) {
-        const v = s.targets[b.undermine.target];
-        if (v && !v.removed) {
-          const before = v.compliance; changeCompliance(s, v.id, b.undermine.comp);
-          const n = v.compliance - before;
-          if (n) { const txt = `${t.name} talks ${v.name} out of it. ${s.mission.scales.compliance.label} ${n}%.`; logLine(s, txt, 'bad'); ev.push({ npc: id, kind: 'undermine', target: v.id, comp: n, text: txt }); }
+        const times = t.kind === 'organiser' ? (alertBand(s.alert || 0).organiserActions || 1) : 1;
+        for (let nTime = 0; nTime < times; nTime++) {
+          const v = s.targets[b.undermine.target];
+          if (v && !v.removed) {
+            const before = v.compliance; changeCompliance(s, v.id, b.undermine.comp);
+            const n = v.compliance - before;
+            if (n) { const txt = `${t.name} talks ${v.name} out of it. ${s.mission.scales.compliance.label} ${n}%.`; logLine(s, txt, 'bad'); ev.push({ npc: id, kind: 'undermine', target: v.id, comp: n, text: txt }); }
+          }
         }
       }
       if (b.agitate) {
@@ -352,6 +612,16 @@ export function runOppositionActors(s) {
         if (!calm && nextRandom(s) < b.agitate.poChance) {
           const txt = `${t.name} stirs up ${g.name}.`; logLine(s, txt, 'bad'); changePO(s, -1, g.name); ev.push({ npc: id, kind: 'agitate', target: g.id, po: -1, text: txt });
         }
+      }
+    }
+    if ((t.influence || 0) > 0 && !isQuiet(t) && !t.removed) {
+      for (const oid of s.targetOrder) {
+        const other = s.targets[oid];
+        if (other === t || other.removed || !isAdjacent(t, other)) continue;
+        const before = other.compliance;
+        changeCompliance(s, other.id, TUNING.influence.compliance);
+        const n = other.compliance - before;
+        if (n) { const txt = `${t.name} leans on ${other.name}. ${s.mission.scales.compliance.label} ${n}%.`; logLine(s, txt, 'bad'); ev.push({ npc: id, kind: 'influence', target: other.id, comp: n, text: txt }); }
       }
     }
     if (b.patrol && b.patrol.length) {                                       // patrols even when quiet: guards walk their beat
@@ -378,6 +648,12 @@ export function conditionMet(s, w) {
     case 'targetRemoved': return s.targets[w.target] && s.targets[w.target].removed ? w : null;
     case 'propState': return s.props[w.prop] && s.props[w.prop].state === w.state ? w : null;          // e.g. a door is 'open'
     case 'itemCarried': return s.items[w.item] && s.items[w.item].holder.op ? w : null;                // someone carries it
+    case 'siteCompliance': {
+      const ids = w.targets || s.targetOrder.filter(id => !(w.exclude || []).includes(id) && s.targets[id].kind !== 'guard' && !s.targets[id].removed);
+      if (!ids.length) return null;
+      const sum = ids.reduce((a, id) => a + s.targets[id].compliance, 0);
+      return sum + 1e-6 >= w.atLeast * ids.length ? w : null;
+    }
     case 'anyOf': for (const c of w.of) { const m = conditionMet(s, c); if (m) return c.route || c.name ? c : m; } return null;
     case 'allOf': return w.of.every(c => conditionMet(s, c)) ? w : null;
     default: throw new Error('Unknown win condition type: ' + w.type);
@@ -401,4 +677,151 @@ export function checkOutcome(s, { loseOnly = false } = {}) {
     if (!loseOnly && l.type === 'turnsExhausted' && s.turn >= m.turnLimit) return { result: 'lose', reason: l.text };
   }
   return null;
+}
+
+/** Scripted mission beats (notice, lunch, the tenants' meeting). Runs once per event id. */
+export function applyScript(s) {
+  for (const e of s.mission.script || []) {
+    if (e.turn !== s.turn || s.scriptDone[e.id]) continue;
+    s.scriptDone[e.id] = true;
+    if (e.log) logLine(s, e.log);
+    if (e.setFlag) s.flags[e.setFlag] = true;
+    if (e.clearFlag) s.flags[e.clearFlag] = false;
+    if (e.move && s.targets[e.move.target]) {
+      const t = s.targets[e.move.target];
+      t.c = e.move.cell[0]; t.r = e.move.cell[1];
+    }
+    for (const mv of e.moves || []) if (s.targets[mv.target]) { s.targets[mv.target].c = mv.cell[0]; s.targets[mv.target].r = mv.cell[1]; }
+    if (e.unlessRemoved && s.targets[e.unlessRemoved] && !s.targets[e.unlessRemoved].removed) {
+      for (const id of e.hit || []) if (s.targets[id]) changeCompliance(s, id, e.delta || 0);
+      if (e.hitLog) logLine(s, e.hitLog, 'bad');
+    }
+    if (e.influence && s.targets[e.influence.target]) s.targets[e.influence.target].influence = (s.targets[e.influence.target].influence || 0) + e.influence.delta;
+    if (e.siteCompliance) {
+      for (const id of s.targetOrder) {
+        const t = s.targets[id];
+        if (t.removed || t.kind === 'guard' || (e.exclude || []).includes(id)) continue;
+        changeCompliance(s, id, e.siteCompliance);
+      }
+    }
+  }
+}
+
+/** One orthogonal step from `from` toward `to` that is free to enter. */
+function stepToward(s, from, to) {
+  const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    .map(([dc, dr]) => ({ c: from.c + dc, r: from.r + dr }))
+    .filter(p => inBounds(s.mission.map, p.c, p.r) && enterCost(s.mission.map, p.c, p.r) !== Infinity)
+    .filter(p => !opAt(s, p.c, p.r) && !targetAt(s, p.c, p.r) && !propBlocksMove(propAt(s, p.c, p.r)));
+  opts.sort((a, b) => (Math.abs(a.c - to.c) + Math.abs(a.r - to.r)) - (Math.abs(b.c - to.c) + Math.abs(b.r - to.r)));
+  return opts[0] || null;
+}
+
+/**
+ * Alert reactions after the opposition actors: an alarmed guard steps toward the nearest operative,
+ * an alarmed organiser hardens the room, and Alert falls when nobody was seen.
+ */
+export function applyAlertStep(s) {
+  const ev = [];
+  const band = alertBand(s.alert || 0);
+  if (band.guardDetains) {
+    for (const id of s.targetOrder) {
+      const g = s.targets[id];
+      if (g.removed || !g.behaviour || !g.behaviour.watch) continue;
+      let best = null;
+      for (const oid of s.opOrder) {
+        const op = s.ops[oid];
+        if (!hasLineOfSight(s.mission.map, g.c, g.r, op.c, op.r, sightBlocker(s))) continue;
+        const d = manhattan(g, op);
+        if (!best || d < best.d) best = { op, d };
+      }
+      if (!best) continue;
+      const step = stepToward(s, g, best.op);
+      if (step) { g.c = step.c; g.r = step.r; const txt = `${g.name} moves to detain ${best.op.id}.`; logLine(s, txt, 'bad'); ev.push({ npc: id, kind: 'detain', text: txt }); }
+    }
+  }
+  if (band.resolveAura) {
+    for (const id of s.targetOrder) {
+      const org = s.targets[id];
+      if (org.removed || org.kind !== 'organiser') continue;
+      for (const oid of s.targetOrder) {
+        const other = s.targets[oid];
+        if (other === org || other.removed || manhattan(org, other) > 3) continue;
+        bumpResolve(other, band.resolveAura);
+      }
+      const txt = `${org.name} hardens the room. Resolve rises.`;
+      logLine(s, txt, 'bad');
+      ev.push({ npc: id, kind: 'aura', text: txt });
+    }
+  }
+  noteSightings(s);
+  if (!s.spotted && (s.alert || 0) > 0) {
+    const before = s.alert;
+    changeAlert(s, -TUNING.alert.fallWhenUnseen, 'no operative seen');
+    if (s.alert < before) ev.push({ npc: null, kind: 'alert', text: 'Alert falls. No operative was seen.' });
+  }
+  s.spotted = false;
+  return ev;
+}
+
+const sharesRoom = (s, a, b) => !!a && !!b && manhattan(a, b) <= TUNING.signatures.roomDistance
+  && hasLineOfSight(s.mission.map, a.c, a.r, b.c, b.r, sightBlocker(s));
+
+/**
+ * Carbon Copy candidates: another NPC in the same room who shares a tag with the first.
+ * The follow-up play itself (interrupt resolution and roll) waits for the card phase.
+ * `carbonCopyRung` is one step safer than the normal rung, still inside the ±2 cap when given steps.
+ */
+export function carbonCopyCandidates(s, firstId) {
+  const first = s.targets[firstId];
+  if (!first) return [];
+  return s.targetOrder.filter(id => {
+    const t = s.targets[id];
+    return id !== firstId && t && !t.removed && sharesTag(first, t) && sharesRoom(s, first, t);
+  });
+}
+
+/** Play Carbon Copy against a second NPC. One step safer than the Talker card. Failure raises Alert. */
+export function playCarbonCopy(s, secondId) {
+  const offer = s.carbonOffer;
+  if (!offer) return { ok: false, reason: 'none' };
+  const op = s.ops[offer.opId];
+  const first = s.targets[offer.targetId];
+  const second = s.targets[secondId];
+  if (!op || !second || second.removed) return { ok: false, reason: 'target' };
+  if (!carbonCopyCandidates(s, offer.targetId).includes(secondId)) return { ok: false, reason: 'illegal' };
+  const rung = carbonCopyRung(offer.base || 'low', 0);
+  const chance = chanceFor(s, rung);
+  const success = nextRandom(s) < chance;
+  if (success && offer.comp) {
+    const n = randInt(s, offer.comp[0], offer.comp[1]);
+    changeCompliance(s, secondId, n);
+    logLine(s, `Carbon Copy: ${second.name} receives the same effect (${n >= 0 ? '+' : ''}${n}%).`, 'good');
+  } else if (success) logLine(s, `Carbon Copy reaches ${second.name}.`, 'good');
+  else {
+    changeAlert(s, TUNING.cards.specimens.carbon_copy.failAlert || 1, 'Carbon Copy failed');
+    logLine(s, `Carbon Copy fails. Alert +1.`, 'bad');
+  }
+  s.exhausted = s.exhausted || {};
+  s.exhausted[op.id] = s.exhausted[op.id] || {};
+  s.exhausted[op.id].carbon_copy = 99;
+  s.carbonOffer = null;
+  return { ok: true, success, rung, chance, secondId, firstId: first && first.id };
+}
+
+export function carbonCopyRung(base, normalSteps) {
+  return shiftLadder(base, (normalSteps | 0) + (TUNING.cards.specimens.carbon_copy.riskSteps || -1));
+}
+
+/** Free Hand over: move one carried item to an adjacent operative. Does not spend the directive. */
+export function handOver(s, fromId, toId, itemId) {
+  const a = s.ops[fromId], b = s.ops[toId];
+  if (!a || !b || a === b || !isAdjacent(a, b)) return false;
+  const id = itemId || a.carry[0];
+  if (!id || !a.carry.includes(id)) return false;
+  a.carry = a.carry.filter(x => x !== id);
+  b.carry.push(id);
+  s.items[id].holder = { op: b.id };
+  logLine(s, `${a.id} hands ${s.items[id].name} to ${b.id}.`);
+  return true;
 }

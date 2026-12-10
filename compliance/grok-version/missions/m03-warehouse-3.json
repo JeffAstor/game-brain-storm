@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "id": "m03-warehouse-3",
+  "name": "Warehouse 3",
+  "classification": "Internal – Policy Alignment Section",
+  "difficulty": "Field",
+  "description": "Dockside Warehouse 3. The optimism quota has to be found somewhere. Directed on day 4.",
+  "turnLimit": 6,
+  "detentionOrdered": false,
+  "sanitation": false,
+  "loadout": { "extraSlots": 2 },
+  "briefing": {
+    "location": "Warehouse 3, Dockside",
+    "objective": "Bring the dock foreman into line, secure the contraband ledger, or remove the smuggler.",
+    "text": [
+      "The Directorate of Harmonious Outcomes expects the optimism quota to be redistributed. Warehouse 3 is the Dockside site. The foreman answers to the Dockers. The smuggler is holding a ledger that will make the foreman more agreeable.",
+      "Choose two operatives. Wages are paid before the mission budget. A win here moves Dockside one step of Control."
+    ],
+    "routes": [
+      {
+        "route": "persuasion",
+        "name": "Persuasion",
+        "roles": ["talker"],
+        "helpers": ["scout", "enforcer"],
+        "text": "The dock foreman reaches 60% compliance.",
+        "steps": [{ "label": "Foreman at 60%", "check": { "type": "targetCompliance", "target": "foreman", "atLeast": 60 } }]
+      },
+      {
+        "route": "documentation",
+        "name": "Documentation",
+        "roles": ["scout", "paper", "talker", "enforcer"],
+        "text": "Take the contraband ledger. It is leverage on the foreman, and it files the documentation route.",
+        "steps": [{ "label": "Ledger secured", "check": { "type": "flag", "flag": "ledgerSecured" } }]
+      },
+      {
+        "route": "pressure",
+        "name": "Pressure",
+        "roles": ["enforcer"],
+        "helpers": ["talker", "scout"],
+        "text": "Detain the smuggler.",
+        "steps": [{ "label": "Smuggler detained", "check": { "type": "targetRemoved", "target": "smuggler" } }]
+      }
+    ],
+    "notes": [
+      "Starting Public Order follows Dockside Unrest. Starting Alert follows Heat, plus one if the dock strike was ignored.",
+      "For the Desk. T. Hask."
+    ]
+  },
+  "clock": { "day": 4, "start": "09:10", "minutesPerPhase": 10 },
+  "district": { "name": "Dockside", "unrest": 3, "control": "Neutral" },
+  "alert": { "start": 0, "onFailure": true },
+  "heat": 3,
+  "scales": {
+    "pc": { "label": "PC", "name": "Political Capital", "start": 12, "min": 0, "max": 20 },
+    "publicOrder": {
+      "label": "Public Order", "start": 4, "fromUnrest": true, "collapseLevel": 0,
+      "levels": [
+        { "level": 5, "name": "Secure" }, { "level": 4, "name": "Stable" }, { "level": 3, "name": "Tense" },
+        { "level": 2, "name": "Disturbed" }, { "level": 1, "name": "Critical" }, { "level": 0, "name": "Collapse" }
+      ],
+      "disturbance": { "level": 2, "pcCost": 3 }
+    },
+    "compliance": { "label": "Compliance", "max": 100, "goalLine": 60 }
+  },
+  "rules": {
+    "movementPoints": 4,
+    "allowOffRole": true,
+    "resolutionOrder": ["talker", "paper", "enforcer", "scout"],
+    "successChance": { "veryLow": 0.95, "low": 0.85, "moderate": 0.65, "high": 0.45, "veryHigh": 0.25 },
+    "resources": { "lockpicks": 1 }
+  },
+  "map": {
+    "size": { "cols": 8, "rows": 8 },
+    "legend": {
+      ".": { "name": "Warehouse floor", "style": "warehouse", "cost": 1, "blocksSight": false },
+      "a": { "name": "Aisle", "style": "warehouse", "cost": 1, "blocksSight": false },
+      "q": { "name": "Quay", "style": "stair", "cost": 1, "blocksSight": false }
+    },
+    "layout": [
+      "........",
+      "........",
+      "........",
+      "aaaaaaaa",
+      "........",
+      "........",
+      "qqqqqqqq",
+      "........"
+    ],
+    "tiles": [
+      { "image": "assets/tiles/tile_warehouse_office_2x2.png", "c": 0, "r": 0, "w": 2, "h": 2, "px": [256, 289] },
+      { "image": "assets/tiles/tile_crane_2x2.png", "c": 5, "r": 0, "w": 2, "h": 2, "px": [256, 256] },
+      { "image": "assets/tiles/tile_warehouse_aisle.png", "c": 2, "r": 3, "w": 1, "h": 1, "px": [128, 128] },
+      { "image": "assets/tiles/tile_warehouse_aisle_h.png", "c": 3, "r": 3, "w": 1, "h": 1, "px": [128, 128] },
+      { "image": "assets/tiles/tile_warehouse_aisle_cross.png", "c": 4, "r": 3, "w": 1, "h": 1, "px": [128, 128] },
+      { "image": "assets/tiles/tile_crates_4x1.png", "c": 2, "r": 4, "w": 4, "h": 1, "px": [512, 161] },
+      { "image": "assets/tiles/tile_crate_1.png", "c": 1, "r": 4, "w": 1, "h": 1, "px": [128, 161] },
+      { "image": "assets/tiles/tile_crate_2.png", "c": 6, "r": 4, "w": 1, "h": 1, "px": [128, 161] },
+      { "image": "assets/tiles/tile_quay_edge_run_4x1.png", "c": 0, "r": 6, "w": 4, "h": 1, "px": [512, 128] },
+      { "image": "assets/tiles/tile_quay_edge.png", "c": 4, "r": 6, "w": 1, "h": 1, "px": [128, 128] },
+      { "image": "assets/tiles/tile_quay_edge_bollard.png", "c": 5, "r": 6, "w": 1, "h": 1, "px": [128, 128] },
+      { "image": "assets/props/contraband_ledger.png", "c": 4, "r": 2, "w": 1, "h": 1, "px": [192, 192] }
+    ],
+    "landmarks": [
+      { "name": "Office", "at": [0.6, 0.4] },
+      { "name": "Quay", "at": [2, 6.2] },
+      { "name": "Crates", "at": [3.5, 4.2] }
+    ]
+  },
+  "flags": { "ledgerSecured": false },
+  "script": [
+    { "id": "open", "turn": 1, "log": "Warehouse 3 is open. The quay is quiet." }
+  ],
+  "squad": {
+    "size": 2,
+    "required": [],
+    "startCells": [[0, 7], [1, 7]],
+    "pool": [
+      { "id": "HAL", "label": "Liaison", "role": "talker", "hired": "halloway", "trait": "smooth", "color": "#7d9a3c", "mp": 4, "vision": 4 },
+      { "id": "KES", "label": "Visiting Officer", "role": "enforcer", "hired": "kessler", "trait": "longStanding", "color": "#c4584f", "mp": 4, "vision": 4 },
+      { "id": "FEN", "label": "Photographer", "role": "scout", "hired": "fennick", "trait": "sensibleShoes", "color": "#3f7cc0", "mp": 4, "vision": 5 }
+    ]
+  },
+  "roles": {
+    "talker": { "label": "Talker", "title": "Liaison Officer", "portrait": "assets/tokens/op-halloway.png", "zoom": 1, "figure": "assets/tokens/op-halloway.png", "description": "Dorian Halloway. Smooth: the first failed Talker card does not raise Alert. Signature: Carbon Copy." },
+    "enforcer": { "label": "Enforcer", "title": "Senior Visiting Officer", "portrait": "assets/tokens/op-kessler.png", "zoom": 1, "figure": "assets/tokens/op-kessler.png", "description": "Matthias Kessler. Long Standing: Visible Presence reaches two squares. Signature: Home Visit." },
+    "scout": { "label": "Scout", "title": "Records Photographer", "portrait": "assets/tokens/op-fennick.png", "zoom": 1, "figure": "assets/tokens/op-fennick.png", "description": "Livia Fennick. Sensible Shoes: +1 world MP. Signature: Back Channels." },
+    "paper": { "label": "Paper", "title": "Clerk", "portrait": "assets/tokens/op-paper.png", "zoom": 1, "figure": "assets/figures/paper.jpg", "description": "Irena Solt is the Paper hire. She is not on this assignment." }
+  },
+  "targets": [
+    { "id": "foreman", "kind": "clerk", "name": "Dock foreman", "tag": "FOR", "fileNo": "M03-N01", "portrait": "assets/tokens/npc-dock-foreman.png", "filePortrait": "assets/portraits/npc-dock-foreman-portrait.png", "cell": [1, 1], "known": true, "compliance": { "start": 35 }, "resolve": "M", "tags": ["Dockers"], "influence": 2 },
+    { "id": "smuggler", "kind": "smuggler", "name": "Smuggler", "tag": "SMG", "fileNo": "M03-N02", "portrait": "assets/tokens/npc-smuggler.png", "filePortrait": "assets/portraits/npc-smuggler-portrait.png", "cell": [4, 2], "known": true, "compliance": { "start": 20 }, "resolve": "L", "tags": ["Black Market"] },
+    { "id": "guard", "kind": "guard", "name": "Dock guard", "tag": "GRD", "portrait": "assets/tokens/npc-guard.png", "filePortrait": "assets/portraits/npc-guard-portrait.png", "cell": [6, 5], "known": true, "compliance": { "start": 60 }, "resolve": "M", "tags": ["Security"], "behaviour": { "watch": { "radius": 3 }, "patrol": [[6, 5], [6, 4], [5, 5], [6, 5]] } }
+  ],
+  "props": [],
+  "items": [],
+  "options": {
+    "available": [
+      "t_present", "t_stipend", "t_cite", "t_reassure", "t_voluntary",
+      "p_counter", "p_dup", "p_amend",
+      "e_presence", "e_cite", "e_force", "e_custody", "e_poison",
+      "s_observe", "s_copy", "s_pick", "s_radio",
+      "x_observe", "x_talk", "x_assist", "x_contraband",
+      "carbon_copy", "home_visit", "back_channels"
+    ]
+  },
+  "fog": { "enabled": true, "initiallyExplored": "visible" },
+  "win": [{
+    "type": "anyOf",
+    "text": "Warehouse 3 is in order.",
+    "of": [
+      { "type": "targetCompliance", "target": "foreman", "atLeast": 60, "route": "persuasion", "name": "Persuasion", "text": "The dock foreman is in line." },
+      { "type": "flag", "flag": "ledgerSecured", "route": "documentation", "name": "Documentation", "text": "The contraband ledger is on file." },
+      { "type": "targetRemoved", "target": "smuggler", "route": "pressure", "name": "Pressure", "text": "The smuggler has been detained." }
+    ]
+  }],
+  "lose": [
+    { "type": "turnsExhausted", "text": "The shift ends. Warehouse 3 keeps its own books." },
+    { "type": "pcAtMost", "value": 0, "text": "Political Capital reaches 0. The Regional Security Office assumes the file." },
+    { "type": "publicOrderAtMost", "value": 0, "text": "Public Order collapsed. The Regional Security Office has assumed responsibility for the file." }
+  ],
+  "results": {
+    "win": { "title": "Warehouse closed", "text": "Dockside has a new figure on the file. Control moves one step." },
+    "lose": { "title": "Warehouse open", "text": "The quota is still short. Dockside is unchanged." }
+  }
+}

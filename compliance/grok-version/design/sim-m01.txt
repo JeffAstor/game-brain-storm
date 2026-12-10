@@ -1,0 +1,15 @@
+A1+B2  talker+scout     best 0.0%
+    persuasion             0.0%  order A1>B2  wins by {}  avg turn 0.00 PC 0.0 PO 0.0
+A1+C3  talker+paper     best 92.5%
+    persuasion             0.0%  order A1>C3  wins by {}  avg turn 0.00 PC 0.0 PO 0.0
+    documentation         92.5%  order C3>A1  wins by {"documentation":37}  avg turn 3.73 PC 9.6 PO 3.5
+A1+D4  talker+enforcer  best 0.0%
+    persuasion             0.0%  order A1>D4  wins by {}  avg turn 0.00 PC 0.0 PO 0.0
+    pressure               0.0%  order A1>D4  wins by {}  avg turn 0.00 PC 0.0 PO 0.0
+B2+C3  scout+paper      best 95.0%
+    documentation         95.0%  order C3>B2  wins by {"documentation":38}  avg turn 4.42 PC 12.0 PO 4.0
+B2+D4  scout+enforcer   best 7.5%
+    pressure               7.5%  order D4>B2  wins by {"pressure":3}  avg turn 4.00 PC 11.0 PO 4.0
+C3+D4  paper+enforcer   best 95.0%
+    documentation         95.0%  order C3>D4  wins by {"documentation":38}  avg turn 4.42 PC 12.0 PO 4.0
+    pressure              75.0%  order D4>C3  wins by {"pressure":30}  avg turn 4.33 PC 10.3 PO 3.7

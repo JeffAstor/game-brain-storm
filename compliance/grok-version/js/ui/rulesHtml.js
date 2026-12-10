@@ -12,9 +12,11 @@ export const RULES_HTML = `
   <h6>Directive options</h6>
   <ul><li>Options are filtered by role, items, intel and meters; unmet requirements are omitted.</li>
       <li>Risk: <b>Low</b> usually works; <b>Moderate</b> can fail; <b>High</b> often fails. Failures can cost PC or Public Order.</li>
-      <li>Risk improves one step with a supporting factor (Paper countersign, Enforcer presence, prior Scout observation). PC is paid when the Directive is locked.</li></ul>
+      <li>Risk improves one step with a supporting factor (Paper countersign, Enforcer presence, prior Scout observation). PC is paid when the directive is filed.</li></ul>
   <h6>Meters</h6>
-  <ul><li><b>Political Capital:</b> at 0 the cover is blown. <b>Public Order:</b> lower is worse; reaching Visible Disturbance costs 3 PC.</li>
+  <ul><li><b>Political Capital:</b> at 0 the Regional Security Office assumes the file. <b>Public Order:</b> lower is worse. Falling to Disturbed during an assignment costs 3 PC. Starting there does not.</li>
+      <li><b>Levy</b> is the Watched income charge: −1 PC a day, or −2 at Referred. <b>Interest</b> is only the Directorate loan's +2 Heat.</li>
+      <li><b>Attend Site</b> is the button. Deploy remains the verb. A day the Desk names is a <b>directed assignment</b>.</li>
       <li><b>Compliance:</b> per target, 0-100%. The mission's win condition says what is required.</li></ul>
   <h6>Information</h6>
   <ul><li>Cells outside the operatives' sight are darker; unexplored cells are black. Entering or seeing a cell reveals it for the mission.</li></ul>

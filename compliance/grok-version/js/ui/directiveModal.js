@@ -55,7 +55,7 @@ export function openDirectiveModal(s, op, onChoose) {
       return `<button type="button" class="dm-opt" data-opt="${o.id}"><span class="dm-opt-main"><b>${esc(o.title)}</b><small>${esc(o.preview || '')} ${note}</small></span>` +
         `<span class="dm-opt-meta"><span class="rb rb-${risk}"${riskTip}>${RISK_LABEL[risk]}${dir < 0 ? ' &darr;' : dir > 0 ? ' &uarr;' : ''}</span><span class="dm-pct"${tipAttr('chance')}>${pct}%</span><span class="pcc${o.pc ? '' : ' is-none'}"${tipAttr(o.pc ? 'pc.cost' : 'pc.none')}>${o.pc ? '&minus;' + o.pc + ' PC' : 'No PC'}</span></span></button>`;
     });
-    body.innerHTML = (rows.length ? rows.join('') : '<div class="dm-empty">No options currently qualify for this target. Requirements that are not met are omitted.</div>') +
+    body.innerHTML = (rows.length ? rows.join('') : '<div class="dm-empty">No option currently qualifies for this target. Unmet requirements are not listed.</div>') +
       '<button type="button" class="dm-opt dm-pass" data-opt="pass" data-tip="pass"><span class="dm-opt-main"><b>Pass</b><small>No directive this turn. No cost.</small></span><span class="dm-opt-meta"><span class="rb rb-none">&mdash;</span><span class="pcc is-none">No PC</span></span></button>';
     $('#dirMods').dataset.tip = 'modifiers';
     const mods = sup.map(esc).concat(watchers.length ? [`${esc(watchers.map(w => w.name).join(', '))} can see ${op.id} (covert work riskier)`] : []).concat(hand.length ? [`In hand: ${hand.map(i => esc(s.items[i].name)).join(', ')}`] : []);

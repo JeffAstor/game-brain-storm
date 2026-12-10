@@ -3,7 +3,8 @@
 A top-down, tabletop-style bureaucratic strategy game. This folder is the **playable build**; the design lives in
 `../Design/Compliance-Design-Document.md` and the earlier look-and-feel mock-ups in `../mockups/`.
 
-Flow: Title → Mission select → Briefing → **Operative Selection** → Game → Result, with one test mission.
+Flow: Title → Mission select → Briefing → **Operative Selection** (wages, then a PC stepper) → Game → Result.
+Missions: **m00** Test Notice and **m01** Form 14-B. On the squad screen the stepper defaults to the suggested budget (max 12). Raise it if you want more Political Capital in the mission. Wages are paid from the wallet first.
 Phase 1 added: choosing the squad, tooltips on every stat and term, compliance shown on each NPC, and a result pop-up for every directive.
 Phase 1.1 added: the approved character art, props (furniture you can use or that blocks the way), carried documents, an opposition that acts
 (organiser, patrolling guard), and a redesigned test mission with **three routes to victory** (Persuasion, Documentation, Pressure).
@@ -24,7 +25,7 @@ Handy URL options:
 | `http://localhost:8000/?seed=123` | Repeatable random results (same seed + same choices = same outcome). The seed is shown in the Mission Log and on the result screen. |
 
 Run the rules tests (optional, needs node 18+): `node tests/rules.test.mjs`
-Run the balance simulation (optional): `node tools/simulate.mjs 1000` (results of the last run: `design/sim-m00.txt`).
+Run the balance simulation (optional): `node tools/simulate.mjs 1000` for m00 (`design/sim-m00.txt`), or `node tools/simulate.mjs 40 m01-form-14b.json` (`design/sim-m01.txt`).
 
 ## Screens
 
