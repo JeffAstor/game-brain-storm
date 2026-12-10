@@ -8,7 +8,7 @@ import { fmtTime } from '../game/state.js';
 import { allActiveOps, conditionMet, isQuiet } from '../game/rules.js';
 import { canLock } from '../game/phases.js';
 
-const PHASE_NAME = { movement: 'MOVEMENT PHASE', directive: 'DIRECTIVE PHASE', resolution: 'RESOLUTION PHASE', opposition: 'OPPOSITION TURN' };
+const PHASE_NAME = { movement: 'Movement phase', directive: 'Directive phase', resolution: 'Resolution phase', opposition: 'Opposition' };
 export const coord = o => String.fromCharCode(65 + o.c) + (o.r + 1);
 
 export function renderHeader(root, s) {
@@ -21,7 +21,7 @@ export function renderHeader(root, s) {
 export function renderPhase(root, s) {
   qs('#phName', root).textContent = PHASE_NAME[s.phase];
   qs('#phTurn', root).textContent = `TURN ${s.turn} OF ${s.mission.turnLimit}`;
-  qs('#phWho', root).textContent = s.phase === 'opposition' ? 'Opposition' : 'Player';
+  qs('#phWho', root).textContent = s.phase === 'opposition' ? 'Opposition' : 'Operatives';
   const dots = qs('#turnDots', root); dots.innerHTML = '';
   for (let i = 1; i <= s.mission.turnLimit; i++) dots.appendChild(el('i', 'td' + (i < s.turn ? ' done' : '') + (i === s.turn ? ' cur' : '')));
   const order = ['movement', 'directive', 'resolution', 'opposition'], cur = order.indexOf(s.phase);
@@ -56,7 +56,7 @@ export function renderOps(root, s, view) {
     const row = el('div', 'op-row' + (view.selected === id ? ' sel' : '')); row.dataset.id = id;
     let state = '';
     if (s.phase === 'movement') state = `<span class="chip"${tipAttr('mp', `${o.mp} of ${o.maxMp} left this turn`)}>MP ${o.mp}/${o.maxMp}</span>`;
-    else if (s.phase === 'directive') state = !o.targets.length ? `<span class="chip dim"${tipAttr('chip.noTarget')}>No target</span>` : o.dir ? `<span class="chip ok"${tipAttr(o.dir.pass ? 'chip.passed' : 'chip.locked')}>${o.dir.pass ? 'Passed' : 'Locked'}</span>` : `<span class="chip warn"${tipAttr('chip.choose')}>Choose</span>`;
+    else if (s.phase === 'directive') state = !o.targets.length ? `<span class="chip dim"${tipAttr('chip.noTarget')}>No target</span>` : o.dir ? `<span class="chip ok"${tipAttr(o.dir.pass ? 'chip.passed' : 'chip.locked')}>${o.dir.pass ? 'Passed' : 'Chosen'}</span>` : `<span class="chip warn"${tipAttr('chip.choose')}>Choose</span>`;
     else if (o.dir && !o.dir.pass) state = `<span class="chip ok"${tipAttr('chip.filed')}>Filed</span>`;
     const lock = (o.dir && !o.dir.pass && s.phase !== 'movement') ? `<span class="op-lock">${esc(o.dir.title)}</span>` : '';
     const carry = o.carry.length ? `<span class="chip doc"${tipAttr('carry')}>\u{1F4C4} ${o.carry.map(i => esc(s.items[i].short || s.items[i].name)).join(', ')}</span>` : '';
@@ -127,19 +127,19 @@ export function renderBottom(root, s, view) {
     html = `<div class="mp-lab"${tipAttr('mp')}>Movement Points${sel ? ` <small>${sel.id} &middot; ${esc(s.mission.roles[sel.role].label)}</small>` : ''}</div>` +
       `<div class="mp-row"><span class="mp-num">${sel ? sel.mp + ' / ' + max : '\u2013 / ' + max}</span><span class="pips"${tipAttr('mp.pips')}>` +
       Array.from({ length: max }, (_, i) => `<i class="pip${sel && i < sel.mp ? ' on' : ''}"></i>`).join('') + '</span></div>';
-    txt.textContent = 'END MOVEMENT'; btn.disabled = view.busy;
+    txt.textContent = 'End movement'; btn.title = ''; btn.disabled = view.busy;
   } else if (s.phase === 'directive') {
     const act = allActiveOps(s), done = act.filter(o => o.dir).length;
     html = `<div class="mp-lab"${tipAttr('directives.count')}>Directives</div><div class="mp-row"><span class="mp-num">${done} / ${act.length}</span><span class="pips">` +
-      (act.length ? act.map(o => `<i class="pip sq${o.dir ? ' on' : ''}" title="${o.id}"></i>`).join('') : '<small class="muted">none required</small>') + '</span></div>';
-    txt.textContent = 'LOCK DIRECTIVES'; btn.disabled = !canLock(s) || view.busy;
+      (act.length ? act.map(o => `<i class="pip sq${o.dir ? ' on' : ''}" title="${o.id}"></i>`).join('') : '<small class="muted">None required</small>') + '</span></div>';
+    txt.textContent = 'File Directives'; btn.title = "Submit the day's directives."; btn.disabled = !canLock(s) || view.busy;
   } else if (s.phase === 'resolution') {
     html = `<div class="mp-lab"${tipAttr('phase.resolution')}>Resolution order</div>`+'<div class="mp-row"><span class="order">Talker &rsaquo; Paper &rsaquo; Enforcer &rsaquo; Scout</span></div>';
-    txt.textContent = s.outcome ? 'VIEW RESULT' : 'CONTINUE'; btn.disabled = view.busy;
+    txt.textContent = s.outcome ? 'View result' : 'Continue'; btn.title = ''; btn.disabled = view.busy;
   } else {
     const actors = s.targetOrder.map(i => s.targets[i]).filter(x => x.behaviour && !x.removed).map(x => esc(x.name));
-    html = `<div class="mp-lab"${tipAttr('phase.opposition')}>Opposition</div><div class="mp-row"><span class="order">${actors.length ? actors.join(' &middot; ') + ' acting' : 'No opposition actors in this mission'}</span></div>`;
-    txt.textContent = 'OPPOSITION\u2026'; btn.disabled = true;
+    html = `<div class="mp-lab"${tipAttr('phase.opposition')}>Opposition</div><div class="mp-row"><span class="order">${actors.length ? actors.join(' &middot; ') + ' acting' : 'No opposition recorded.'}</span></div>`;
+    txt.textContent = 'Opposition'; btn.title = ''; btn.disabled = true;
   }
   mid.innerHTML = html;
 }
@@ -147,8 +147,8 @@ export function renderBottom(root, s, view) {
 /** Contextual one-line hint over the board. */
 export function hintFor(s, view) {
   if (s.phase === 'movement') return view.selected ? `Click a highlighted cell to move. ${view.selected} has ${s.ops[view.selected].mp} MP.` : 'Select an operative, then click a highlighted cell to move.';
-  if (s.phase === 'directive') return canLock(s) ? 'All directives chosen. Lock Directives to resolve.' : 'Select an operative next to a target to choose a directive.';
-  if (s.phase === 'resolution') return s.outcome ? 'Assignment closed. View the result.' : 'Resolution complete. Review the Mission Log, then Continue.';
+  if (s.phase === 'directive') return canLock(s) ? 'All directives chosen. File Directives to resolve.' : 'Select an operative next to a target to choose a directive.';
+  if (s.phase === 'resolution') return s.outcome ? 'Assignment closed. View the result.' : 'Resolution complete. Review the assignment log, then Continue.';
   const ev = s.lastOpposition || [];
   return ev.length ? 'Opposition: ' + ev.filter(e => e.kind !== 'patrol' || !/waits/.test(e.text)).map(e => e.text).join(' ') : 'Opposition is acting.';
 }

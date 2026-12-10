@@ -2,11 +2,11 @@
   "_comment": "All tooltip / popover text in one place. Keys are referenced from the UI with data-tip=\"key\". 'title' is the bold first line, 'text' the explanation. Entries with \"long\": true open as a popover instead of a tooltip. Edit freely; no code changes needed.",
   "pc": {
     "title": "Political Capital (PC)",
-    "text": "Your standing with the Directorate. Some directives cost PC when you lock them; some successes pay it back. At 0 your cover is blown and the mission fails."
+    "text": "Your standing with the Directorate. Some directives cost PC when you file them; some successes pay it back. At 0 the Regional Security Office assumes the file, and the assignment fails."
   },
   "pc.cost": {
     "title": "PC cost",
-    "text": "Paid the moment you lock the directive, whether it works or not. Receipts are not refunded."
+    "text": "Paid the moment you file the directive, whether it works or not. Receipts are not refunded."
   },
   "pc.none": {
     "title": "No PC cost",
@@ -19,7 +19,7 @@
   "po": {
     "title": "Public Order",
     "long": true,
-    "text": "How calm the district is, from 5 (Secure) down to 0 (Collapse). Failed or heavy-handed directives lower it. Reaching Unrest (2) or lower counts as a Visible Disturbance and costs 3 PC. At Collapse the mission fails."
+    "text": "How calm the district is, from 5 (Secure) down to 0 (Collapse). Failed or heavy-handed directives lower it. Each time Public Order falls to Disturbed during an assignment, lose 3 PC. Starting there does not count. At Collapse the assignment fails."
   },
   "po.secure": {
     "title": "5 - Secure",
@@ -33,9 +33,13 @@
     "title": "3 - Tense",
     "text": "People are talking. One more mishap and it shows."
   },
+  "po.disturbed": {
+    "title": "2 – Disturbed",
+    "text": "Entering this level during an assignment costs 3 PC."
+  },
   "po.unrest": {
-    "title": "2 - Unrest",
-    "text": "Visible Disturbance. Entering this level costs 3 PC."
+    "title": "2 – Disturbed",
+    "text": "Entering this level during an assignment costs 3 PC."
   },
   "po.critical": {
     "title": "1 - Critical",
@@ -43,7 +47,7 @@
   },
   "po.collapse": {
     "title": "0 - Collapse",
-    "text": "Public Order has collapsed. The mission fails."
+    "text": "The assignment fails. The Regional Security Office assumes the file."
   },
   "compliance": {
     "title": "Compliance %",
@@ -82,8 +86,8 @@
     "text": "Next to a target and waiting for your directive. Click the operative."
   },
   "chip.locked": {
-    "title": "Locked",
-    "text": "Directive chosen. It resolves when you press Lock Directives."
+    "title": "Chosen",
+    "text": "Directive chosen. It resolves when you press File Directives."
   },
   "chip.passed": {
     "title": "Passed",
@@ -95,7 +99,7 @@
   },
   "directives.count": {
     "title": "Directives",
-    "text": "Operatives with a valid target who have chosen (or passed), out of those who must. All must choose before you can lock."
+    "text": "Operatives with a valid target who have chosen (or passed), out of those who must. All must choose before you can file."
   },
   "risk.low": {
     "title": "Low risk",
@@ -136,11 +140,11 @@
   },
   "phase.directive": {
     "title": "Directive phase",
-    "text": "Each operative next to a target chooses one directive or passes. Nothing happens until you lock them all."
+    "text": "Each operative next to a target chooses one directive or passes. Nothing happens until you file them all."
   },
   "phase.resolution": {
     "title": "Resolution phase",
-    "text": "Locked directives resolve in order: Talker, Paper, Enforcer, Scout. Results are shown one by one."
+    "text": "Filed directives resolve in order: Talker, Paper, Enforcer, Scout. Results are shown one by one."
   },
   "phase.opposition": {
     "title": "Opposition turn",
@@ -188,8 +192,8 @@
     "text": "The mission insists on this role. It must be in the squad."
   },
   "squad.unusable": {
-    "title": "Not usable in this mission",
-    "text": "Nothing in this mission is of the right kind for this directive. It stays on the form regardless, greyed out."
+    "title": "Not available on this assignment",
+    "text": "Nothing on this assignment is of the right kind for this directive. It stays on the form, greyed out."
   },
   "prop.door": {
     "title": "Door",
@@ -248,9 +252,9 @@
     "text": "The organiser is working on this group. Each Opposition turn there is a chance Public Order drops."
   },
   "routes": {
-    "title": "Routes to victory",
+    "title": "Routes",
     "long": true,
-    "text": "This mission can be won more than one way. Any one route completes it. Ticks show the steps done so far; hover a route for what it needs."
+    "text": "This assignment can be completed more than one way. Any one route fulfils the directive. Ticks show the steps done so far; hover a route for what it needs."
   },
   "route.persuasion": {
     "title": "Persuasion route",
@@ -267,5 +271,64 @@
   "anyone": {
     "title": "Any operative",
     "text": "Every role can do these, as long as they stand next to the object."
-  }
+  },
+  "directorate": {
+    "title": "Directorate of Harmonious Outcomes",
+    "text": "The Directorate. Policy Alignment is a section inside it. Briefings are classified Internal – Policy Alignment Section. Signed by the Desk."
+  },
+  "dho": {
+    "title": "Directorate of Harmonious Outcomes",
+    "text": "The Directorate. Policy Alignment is a section inside it. Briefings are classified Internal – Policy Alignment Section. Signed by the Desk."
+  },
+  "classification": {
+    "title": "Internal – Policy Alignment Section",
+    "text": "The stamp on a briefing. Policy Alignment is a section of the Directorate of Harmonious Outcomes, not the Directorate's name."
+  },
+  "heat": {
+    "title": "Heat",
+    "long": true,
+    "text": "Attention from the Standing Committee of Inquiry. Four display bands: Quiet (0–3), Watched (4–7), Referred (8–9), Inquiry (10). The rules term for 8–9 remains Scrutinised; the screen shows Referred."
+  },
+  "heat.quiet": { "title": "Quiet (0–3)", "text": "The Committee has not taken an interest." },
+  "heat.watched": { "title": "Watched (4–7)", "text": "The Committee is watching the file." },
+  "heat.referred": { "title": "Referred (8–9)", "text": "The file has been referred. The rules name for this band is Scrutinised." },
+  "heat.scrutinised": { "title": "Scrutinised", "text": "Rules name for the Referred band (Heat 8–9). The screen shows Referred." },
+  "heat.inquiry": { "title": "Inquiry (10)", "text": "A Committee of Inquiry is opened. The next site is a directed assignment." },
+  "alert": {
+    "title": "Alert",
+    "text": "How closely the site is watching, in three bands: Calm, Suspicious, Alarmed."
+  },
+  "alert.calm": { "title": "Calm", "text": "The site is not watching closely." },
+  "alert.suspicious": { "title": "Suspicious", "text": "Guard vision +1. Covert actions +1 risk step." },
+  "alert.alarmed": { "title": "Alarmed", "text": "The site is fully alert." },
+  "attend.site": {
+    "title": "Attend Site",
+    "text": "Attend Site: deploys the squad; wages are paid. The rules verb remains Deploy."
+  },
+  "levy": {
+    "title": "Levy",
+    "text": "The Watched-band income charge. −1 PC per day while Watched, or −2 PC per day at Referred. This is not Interest."
+  },
+  "levy.watched": { "title": "Levy · Watched", "text": "Watched: −1 PC per day." },
+  "levy.referred": { "title": "Levy · Referred", "text": "Referred: −2 PC per day." },
+  "interest": {
+    "title": "Interest",
+    "text": "Interest is only the Directorate loan's +2 Heat. It is not the Watched income charge."
+  },
+  "sick.leave": { "title": "Sick Leave", "text": "No hurt operative here." },
+  "close.of.day": { "title": "Close of day", "text": "Close of business." },
+  "directed.assignment": {
+    "title": "Directed assignment",
+    "long": true,
+    "text": "Directed assignment replaces forced deployment. It covers the Inquiry mission and any scripted day the Desk names. Banner: Day 4 · Directed assignment. Calendar: Directed assignment: Warehouse 3, Dockside. Short form: Directed today: Warehouse 3, Dockside."
+  },
+  "surveil.site": { "title": "Surveil Site", "text": "Attend with the map and NPC details known." },
+  "allocation": {
+    "title": "Net allocation",
+    "text": "Allocation: the departmental allocation, from districts the Ministry considers cooperative."
+  },
+  "file.directives": { "title": "File Directives", "text": "Submit the day's directives." },
+  "observe.button": { "title": "Observe", "text": "The card is Observe Closely." },
+  "loadout.pile": { "title": "Exhausted", "text": "Cards spent for the mission, or waiting out their recharge. There is no draw pile." },
+  "city.circular41": { "title": "Circular 41", "text": "Circular 41 announced." }
 }

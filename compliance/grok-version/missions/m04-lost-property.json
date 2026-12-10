@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "id": "m04-lost-property",
+  "name": "Lost Property",
+  "classification": "Internal – Policy Alignment Section",
+  "difficulty": "Field",
+  "description": "Central Station, Dockside. A dossier has been handed in. Reclaiming it would mean admitting it exists.",
+  "turnLimit": 6,
+  "detentionOrdered": false,
+  "sanitation": false,
+  "crisis": true,
+  "heat": 8,
+  "loadout": { "extraSlots": 2 },
+  "briefing": {
+    "location": "Central Station, Dockside",
+    "objective": "The stationmaster declares the dossier never received, the claim is filed, or the journalist is detained.",
+    "text": [
+      "The Directorate of Harmonious Outcomes would prefer the dossier had never been handed in. Lost Property has it. A journalist is on the concourse. Heat is already high enough that the Committee may convene.",
+      "Walls sit on the edges of the office. The ticket barrier splits the hall from the platform. Choose two operatives."
+    ],
+    "routes": [
+      {
+        "route": "persuasion",
+        "name": "Persuasion",
+        "roles": ["talker"],
+        "helpers": ["scout", "enforcer"],
+        "text": "The stationmaster reaches 70% compliance and the dossier was never received.",
+        "steps": [{ "label": "Stationmaster at 70%", "check": { "type": "targetCompliance", "target": "stationmaster", "atLeast": 70 } }]
+      },
+      {
+        "route": "documentation",
+        "name": "Documentation",
+        "roles": ["talker", "paper", "scout", "enforcer"],
+        "text": "File the claim against Register 9-C.",
+        "steps": [{ "label": "Dossier filed", "check": { "type": "flag", "flag": "dossierFiled" } }]
+      },
+      {
+        "route": "pressure",
+        "name": "Pressure",
+        "roles": ["enforcer"],
+        "helpers": ["talker", "scout"],
+        "text": "Detain the journalist. Heat +3.",
+        "steps": [{ "label": "Journalist detained", "check": { "type": "targetRemoved", "target": "journalist" } }]
+      }
+    ],
+    "notes": [
+      "Turn 1 a train arrives. Turn 3 the tannoy. Turn 5 her train leaves. Turn 6 the hall closes.",
+      "For the Desk. T. Hask."
+    ]
+  },
+  "clock": { "day": 6, "start": "08:40", "minutesPerPhase": 10 },
+  "district": { "name": "Dockside", "unrest": 3, "control": "Neutral" },
+  "alert": { "start": 2, "onFailure": true },
+  "scales": {
+    "pc": { "label": "PC", "name": "Political Capital", "start": 12, "min": 0, "max": 20 },
+    "publicOrder": {
+      "label": "Public Order", "start": 4, "fromUnrest": true, "collapseLevel": 0,
+      "levels": [
+        { "level": 5, "name": "Secure" }, { "level": 4, "name": "Stable" }, { "level": 3, "name": "Tense" },
+        { "level": 2, "name": "Disturbed" }, { "level": 1, "name": "Critical" }, { "level": 0, "name": "Collapse" }
+      ],
+      "disturbance": { "level": 2, "pcCost": 3 }
+    },
+    "compliance": { "label": "Compliance", "max": 100, "goalLine": 70 }
+  },
+  "rules": {
+    "movementPoints": 4,
+    "allowOffRole": true,
+    "resolutionOrder": ["talker", "paper", "enforcer", "scout"],
+    "successChance": { "veryLow": 0.95, "low": 0.85, "moderate": 0.65, "high": 0.45, "veryHigh": 0.25 },
+    "resources": { "lockpicks": 1 }
+  },
+  "locationDeck": [
+    { "id": "delayed", "tier": "minor", "name": "Delayed Train", "text": "The tannoy apologises. Vision drops.", "effect": "vision" },
+    { "id": "ticket", "tier": "minor", "name": "Ticket Inspection", "text": "Papers, please.", "effect": "alert" },
+    { "id": "pickpocket", "tier": "minor", "name": "Pickpocket", "text": "A pocket is lighter.", "effect": "pc" },
+    { "id": "platform", "tier": "minor", "name": "Platform Change", "text": "The crowd shifts.", "effect": "none" },
+    { "id": "pigeon", "tier": "blank", "name": "Pigeon in the Rafters", "text": "Nothing happens. Tea is served.", "effect": "none" },
+    { "id": "blank", "tier": "blank", "name": "Nothing happens", "text": "Nothing happens. Tea is served.", "effect": "none" },
+    { "id": "package", "tier": "minor", "name": "Suspicious Package", "text": "Please do not touch the briefcase. Ignored, this becomes a lockdown.", "effect": "alert", "escalation": true },
+    { "id": "lockdown", "tier": "major", "name": "Station Lockdown", "text": "The doors are for your protection.", "effect": "alert", "amount": 1 }
+  ],
+  "map": {
+    "size": { "cols": 12, "rows": 9 },
+    "legend": {
+      "o": { "name": "Lost Property", "style": "office", "cost": 1, "blocksSight": false },
+      ".": { "name": "Concourse", "style": "concourse", "cost": 1, "blocksSight": false },
+      "D": { "name": "Departures board", "style": "counter", "cost": null, "blocksSight": true },
+      "g": { "name": "Ticket gate", "style": "counter", "cost": null, "blocksSight": true },
+      "G": { "name": "Open gate", "style": "concourse", "cost": 1, "blocksSight": false },
+      "p": { "name": "Platform", "style": "platform", "cost": 1, "blocksSight": false },
+      "e": { "name": "Platform edge", "style": "platform", "cost": 1, "blocksSight": false },
+      "t": { "name": "Track", "style": "track", "cost": null, "blocksSight": true }
+    },
+    "layout": [
+      "oooDD.gppett",
+      "oooo..gppett",
+      "oooo..gppett",
+      "......gppett",
+      "......Gppett",
+      "......gppett",
+      "......gppett",
+      "......gppett",
+      "......gppett"
+    ],
+    "edges": [
+      { "c": 0, "r": 0, "side": "n", "kind": "wall", "piece": "station-plain", "name": "Station wall" },
+      { "c": 1, "r": 0, "side": "n", "kind": "window", "piece": "station-window", "name": "Station window" },
+      { "c": 2, "r": 0, "side": "n", "kind": "window", "piece": "station-window", "name": "Station window" },
+      { "c": 3, "r": 0, "side": "n", "kind": "wall", "piece": "station-plain", "name": "Station wall" },
+      { "c": 4, "r": 0, "side": "n", "kind": "wall", "piece": "station-plain", "name": "Station wall" },
+      { "c": 5, "r": 0, "side": "n", "kind": "wall", "piece": "station-plain", "name": "Station wall" },
+      { "c": 6, "r": 0, "side": "n", "kind": "window", "piece": "station-window", "name": "Station window" },
+      { "c": 7, "r": 0, "side": "n", "kind": "window", "piece": "station-window", "name": "Station window" },
+      { "c": 8, "r": 0, "side": "n", "kind": "wall", "piece": "station-door", "name": "Street doors" },
+      { "c": 9, "r": 0, "side": "n", "kind": "window", "piece": "station-window", "name": "Station window" },
+      { "c": 10, "r": 0, "side": "w", "kind": "post", "piece": "station-post", "name": "Wall end" },
+      { "c": 4, "r": 0, "side": "w", "kind": "wall", "piece": "partition-v-end", "name": "Office wall" },
+      { "c": 4, "r": 1, "side": "w", "kind": "door", "state": "closed", "piece": "door-v", "name": "Office side door" },
+      { "c": 4, "r": 2, "side": "w", "kind": "wall", "piece": "partition-v", "name": "Office wall" },
+      { "c": 0, "r": 3, "side": "n", "kind": "door", "state": "closed", "piece": "door-h", "name": "Office door" },
+      { "c": 1, "r": 3, "side": "n", "kind": "wall", "piece": "partition-hatch", "name": "Hatch" },
+      { "c": 2, "r": 3, "side": "n", "kind": "wall", "piece": "partition-hatch", "name": "Hatch" },
+      { "c": 3, "r": 3, "side": "n", "kind": "wall", "piece": "partition-h", "name": "Office wall" },
+      { "c": 4, "r": 3, "side": "w", "kind": "post", "piece": "partition-post", "name": "Corner" }
+    ],
+    "tiles": [
+      { "image": "assets/tiles/tile_lost_shelves_4x1.png", "c": 0, "r": 0, "w": 4, "h": 1, "px": [512, 161] },
+      { "image": "assets/tiles/tile_departures_board_stand_2x1.png", "c": 4, "r": 0, "w": 2, "h": 1, "px": [256, 158] },
+      { "image": "assets/tiles/tile_hatch_counter_hatch_2x1.png", "c": 1, "r": 2, "w": 2, "h": 1, "px": [256, 128] },
+      { "image": "assets/tiles/tile_train_carriage_2x5.png", "c": 10, "r": 0, "w": 2, "h": 5, "px": [256, 640] },
+      { "image": "assets/tiles/tile_train_locomotive_2x4.png", "c": 10, "r": 5, "w": 2, "h": 4, "px": [256, 512] },
+      { "image": "assets/tiles/tile_bench_2x1.png", "c": 2, "r": 5, "w": 2, "h": 1, "px": [256, 128] },
+      { "image": "assets/tiles/tile_ticket_booth.png", "c": 5, "r": 5, "w": 1, "h": 1, "px": [128, 161] },
+      { "image": "assets/props/brown_briefcase.png", "c": 2, "r": 1, "w": 1, "h": 1, "px": [192, 192] }
+    ],
+    "landmarks": [
+      { "name": "Lost Property", "at": [1.2, 1] },
+      { "name": "Concourse", "at": [3, 5] },
+      { "name": "Platform", "at": [7.5, 4] }
+    ]
+  },
+  "flags": { "dossierFiled": false },
+  "script": [
+    { "id": "train", "turn": 1, "log": "A train arrives. The concourse fills." },
+    { "id": "tannoy", "turn": 3, "log": "The tannoy asks for the owner of a brown briefcase." },
+    { "id": "depart", "turn": 5, "depart": "journalist", "log": "Her train is called." }
+  ],
+  "squad": {
+    "size": 2,
+    "required": [],
+    "startCells": [[1, 4], [2, 4]],
+    "pool": [
+      { "id": "HAL", "label": "Liaison", "role": "talker", "hired": "halloway", "trait": "smooth", "color": "#7d9a3c", "mp": 4, "vision": 4 },
+      { "id": "KES", "label": "Visiting Officer", "role": "enforcer", "hired": "kessler", "trait": "longStanding", "color": "#c4584f", "mp": 4, "vision": 4 },
+      { "id": "FEN", "label": "Photographer", "role": "scout", "hired": "fennick", "trait": "sensibleShoes", "color": "#3f7cc0", "mp": 4, "vision": 5 }
+    ]
+  },
+  "roles": {
+    "talker": { "label": "Talker", "title": "Liaison Officer", "portrait": "assets/tokens/op-halloway.png", "zoom": 1, "figure": "assets/tokens/op-halloway.png", "description": "Dorian Halloway." },
+    "enforcer": { "label": "Enforcer", "title": "Senior Visiting Officer", "portrait": "assets/tokens/op-kessler.png", "zoom": 1, "figure": "assets/tokens/op-kessler.png", "description": "Matthias Kessler." },
+    "scout": { "label": "Scout", "title": "Records Photographer", "portrait": "assets/tokens/op-fennick.png", "zoom": 1, "figure": "assets/tokens/op-fennick.png", "description": "Livia Fennick." },
+    "paper": { "label": "Paper", "title": "Clerk", "portrait": "assets/tokens/op-paper.png", "zoom": 1, "figure": "assets/figures/paper.jpg", "description": "Irena Solt is not on this concourse." }
+  },
+  "targets": [
+    { "id": "clerk", "kind": "clerk", "name": "Lost Property clerk", "tag": "LPC", "portrait": "assets/tokens/npc-lost-property-clerk.png", "filePortrait": "assets/portraits/npc-lost-property-clerk-portrait.png", "cell": [1, 1], "known": true, "compliance": { "start": 55 }, "resolve": "L", "tags": ["Transit", "Gossip"] },
+    { "id": "stationmaster", "kind": "clerk", "name": "Stationmaster", "tag": "STM", "portrait": "assets/tokens/npc-stationmaster.png", "filePortrait": "assets/portraits/npc-stationmaster-portrait.png", "cell": [5, 3], "known": true, "compliance": { "start": 40 }, "resolve": "H", "tags": ["Transit", "Party"], "influence": 2 },
+    { "id": "journalist", "kind": "organiser", "name": "Foreign journalist", "tag": "JOU", "portrait": "assets/tokens/npc-journalist.png", "filePortrait": "assets/portraits/npc-journalist-portrait.png", "cell": [4, 5], "known": true, "compliance": { "start": 0 }, "resolve": "H", "tags": ["Foreign"] },
+    { "id": "police", "kind": "guard", "name": "Transport police", "tag": "POL", "portrait": "assets/tokens/npc-transport-police.png", "filePortrait": "assets/portraits/npc-transport-police-portrait.png", "cell": [8, 4], "known": true, "compliance": { "start": 70 }, "resolve": "M", "tags": ["Security"], "behaviour": { "watch": { "radius": 3 }, "patrol": [[8, 4], [8, 5], [7, 5], [8, 4]] } },
+    { "id": "crowd", "kind": "group", "name": "Commuters", "tag": "CRD", "portrait": "assets/tokens/npc-commuters.png", "cell": [3, 6], "known": true, "compliance": { "start": 30 }, "resolve": "M", "tags": ["Transit"] }
+  ],
+  "props": [],
+  "items": [],
+  "options": {
+    "available": [
+      "t_present", "t_stipend", "t_cite", "t_reassure",
+      "e_presence", "e_cite", "e_custody",
+      "s_observe", "s_copy", "s_radio",
+      "x_observe", "x_talk", "x_assist", "x_dossier",
+      "carbon_copy", "home_visit", "back_channels"
+    ],
+    "overrides": {
+      "e_custody": {
+        "ok": { "remove": true, "pc": 1, "alert": 2, "heat": 3, "text": "{target} detained. The foreign desk will notice. Heat +3." }
+      }
+    }
+  },
+  "fog": { "enabled": true, "initiallyExplored": "visible" },
+  "win": [{
+    "type": "anyOf",
+    "text": "The dossier is off the public desk.",
+    "of": [
+      { "type": "targetCompliance", "target": "stationmaster", "atLeast": 70, "route": "persuasion", "name": "Persuasion", "text": "The stationmaster says the dossier was never received." },
+      { "type": "flag", "flag": "dossierFiled", "route": "documentation", "name": "Documentation", "text": "The claim is on Register 9-C." },
+      { "type": "targetRemoved", "target": "journalist", "route": "pressure", "name": "Pressure", "text": "The journalist has been detained." }
+    ]
+  }],
+  "lose": [
+    { "type": "turnsExhausted", "text": "The hall closes. The dossier is still on the shelf." },
+    { "type": "pcAtMost", "value": 0, "text": "Political Capital reaches 0. The Regional Security Office assumes the file." },
+    { "type": "publicOrderAtMost", "value": 0, "text": "Public Order collapsed. The Regional Security Office has assumed responsibility for the file." }
+  ],
+  "results": {
+    "win": { "title": "Dossier closed", "text": "Lost Property has nothing under that name." },
+    "lose": { "title": "Dossier open", "text": "The claim remains on the shelf." }
+  }
+}

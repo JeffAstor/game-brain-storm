@@ -10,16 +10,22 @@ import * as title from './screens/title.js';
 import * as missionSelect from './screens/missionSelect.js';
 import * as briefing from './screens/briefing.js';
 import * as squad from './screens/squad.js';
+import * as loadout from './screens/loadout.js';
 import * as game from './screens/game.js';
 import * as result from './screens/result.js';
+import * as world from './screens/world.js';
 import { closeAllModals } from './ui/modal.js';
 import { initTooltips, hideTips } from './ui/tooltips.js';
+import { TUNING } from './data/tuning.js';
 
-const SCREENS = { title, missionSelect, briefing, squad, game, result };
+const SCREENS = { title, missionSelect, briefing, squad, loadout, game, result, world };
 const root = document.getElementById('app');
 let cleanup = null;
 
-const ctx = { missions: [], catalog: null, glossary: {}, props: {}, go };
+const ctx = {
+  missions: [], catalog: null, glossary: {}, props: {}, go,
+  campaign: { wallet: TUNING.wallet.standaloneStart, heat: 0, dayStartHeat: 0 },
+};
 
 /** Switch screen: run the old screen's cleanup, clear #app, mount the new one. */
 export function go(name, params = {}) {

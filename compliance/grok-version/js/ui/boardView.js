@@ -9,6 +9,48 @@ import { isQuiet, watchersOf } from '../game/rules.js';
 
 const GRID_MODES = ['grid-sub', 'grid-types', 'grid-off'];
 
+const EDGE_ART = {
+  'station-plain': ['assets/tiles/tile_wall_low_station_h.png', 128, 56, 43],
+  'station-window': ['assets/tiles/tile_wall_low_station_window_h.png', 128, 56, 43],
+  'station-door': ['assets/tiles/tile_wall_low_station_door_double_h.png', 128, 56, 43],
+  'station-post': ['assets/tiles/tile_wall_low_station_post.png', 26, 56, 43],
+  'partition-h': ['assets/tiles/tile_wall_low_partition_h.png', 128, 48, 39],
+  'partition-hatch': ['assets/tiles/tile_wall_low_partition_hatch_h.png', 128, 48, 39],
+  'partition-v': ['assets/tiles/tile_wall_low_partition_v.png', 18, 128, 0],
+  'partition-v-end': ['assets/tiles/tile_wall_low_partition_v_end_s.png', 18, 128, 0],
+  'partition-post': ['assets/tiles/tile_wall_low_partition_post.png', 18, 48, 39],
+  'door-h': ['assets/tiles/tile_wall_low_door_h_open_south.png', 128, 176, 39],
+  'door-v': ['assets/tiles/tile_wall_low_door_v_open_west.png', 139, 158, 30],
+};
+
+/** Low raised walls, centre line on the cell edge. Draft art. m00–m03 have no edges. */
+function drawEdges(board, map) {
+  const edges = map.edges || [];
+  if (!edges.length) return;
+  const cols = map.size.cols, rows = map.size.rows;
+  const layer = el('div', 'edges');
+  layer.id = 'edges';
+  const gw = cols * 128, gh = rows * 128;
+  for (const e of edges) {
+    const spec = EDGE_ART[e.piece];
+    if (!spec) continue;
+    const [src, w, h, lift] = spec;
+    const img = el('img', 'edge');
+    img.src = src;
+    img.alt = '';
+    const vertical = e.piece.includes('-v') || e.piece === 'partition-v' || e.piece === 'partition-v-end';
+    const x = e.side === 'w' ? e.c * 128 - (vertical ? w / 2 : (e.piece === 'door-v' ? 128 : 0)) : e.c * 128;
+    const y = e.side === 'n' ? e.r * 128 - lift : e.r * 128 - (e.piece === 'door-v' ? 30 : 0);
+    img.style.left = (x / gw * 100) + '%';
+    img.style.top = (y / gh * 100) + '%';
+    img.style.width = (w / gw * 100) + '%';
+    img.style.height = (h / gh * 100) + '%';
+    layer.appendChild(img);
+  }
+  const tiles = qs('#tiles', board);
+  if (tiles) tiles.after(layer); else board.appendChild(layer);
+}
+
 export function createBoardView(stageEl, s, handlers, propDefs = {}) {
   const m = s.mission, { cols, rows } = m.map.size;
   const board = qs('#board', stageEl);
@@ -25,6 +67,35 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
   const fogDark = qs('#fogDark', board), fogDim = qs('#fogDim', board);
 
   const pos = (e, c, r) => { e.style.left = ((c + 0.5) / cols * 100) + '%'; e.style.top = ((r + 0.5) / rows * 100) + '%'; };
+  if (!m.map.image) board.classList.add('no-map');
+  let floorsEl = qs('#floors', board);
+  if (!floorsEl) { floorsEl = el('div', 'floors'); floorsEl.id = 'floors'; board.insertBefore(floorsEl, art); }
+  if (!m.map.image) for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const def = cellDef(m.map, c, r) || {};
+    const f = el('div', 'floor'); f.dataset.s = def.style || ''; floorsEl.appendChild(f);
+  }
+  let tilesEl = qs('#tiles', board);
+  if (!tilesEl) { tilesEl = el('div', 'tiles'); tilesEl.id = 'tiles'; propsEl.before(tilesEl); }
+  for (const tile of m.map.tiles || []) {
+    const n = el('div', 'tile');
+    const cellPx = 128 * (tile.h || 1);
+    const tall = !!(tile.px && tile.px[1] > cellPx);
+    n.style.left = (tile.c / cols * 100) + '%';
+    n.style.width = (tile.w / cols * 100) + '%';
+    n.style.backgroundImage = `url("${tile.image}")`;
+    if (tall) {
+      const ratio = tile.px[1] / cellPx;
+      n.style.top = ((tile.r + tile.h) / rows * 100) + '%';
+      n.style.height = (tile.h * ratio / rows * 100) + '%';
+      n.style.transform = 'translateY(-100%)';
+      n.style.backgroundPosition = 'center bottom';
+    } else {
+      n.style.top = (tile.r / rows * 100) + '%';
+      n.style.height = (tile.h / rows * 100) + '%';
+    }
+    tilesEl.appendChild(n);
+  }
+  drawEdges(board, m.map);
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const def = cellDef(m.map, c, r) || {};
     const cell = el('div', 'cell');
@@ -43,17 +114,19 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
   // Props: sprites from data/props.json, under the fog. Interactable ones carry a tooltip and state classes.
   for (const id of s.propOrder) {
     const p = s.props[id], def = propDefs[p.prop] || {};
-    const n = el('div', `prop prop-${p.prop}${def.layer === 'wall' ? ' prop-wall' : ''}${p.interact ? ' prop-int' : ''}`,
-      `<img src="${esc(def.sprite || '')}" alt=""><i class="prop-lock" aria-hidden="true"></i><i class="prop-doc" aria-hidden="true"></i>`);
+    const src = p.sprite || def.sprite || '';
+    const n = el('div', `prop prop-${p.prop}${def.layer === 'wall' ? ' prop-wall' : ''}${p.interact ? ' prop-int' : ''}${p.overhang ? ' prop-overhang' : ''}`,
+      `<img src="${esc(src)}" alt=""><i class="prop-lock" aria-hidden="true"></i><i class="prop-doc" aria-hidden="true"></i>`);
     n.dataset.id = id;
-    pos(n, p.c, p.r);
+    if (p.overhang) { n.style.setProperty('--ratio', '1.2578125'); n.style.left = ((p.c + 0.5) / cols * 100) + '%'; n.style.top = ((p.r + 1) / rows * 100) + '%'; }
+    else pos(n, p.c, p.r);
     propsEl.appendChild(n);
   }
   for (const id of s.targetOrder) {
     // Target token: compliance ring (conic gradient driven by --p) + portrait (or tag) + % badge.
     const t = s.targets[id], face = t.portrait ? `<img src="${esc(t.portrait)}" alt="">` : t.tag;
     const n = el('div', `npc npc-${t.kind}${t.portrait ? ' has-img' : ''}`,
-      `<span class="npc-ring"></span><span class="npc-core">${face}</span><b class="npc-pct"></b><i class="ag">!</i><i class="npc-eye" aria-hidden="true"></i><span class="npc-cap">${esc(t.tag)}</span>`);
+      `<span class="npc-ring"></span><span class="npc-core">${face}</span><b class="npc-pct"></b><i class="npc-rq">?</i><i class="ag">!</i><i class="npc-eye" aria-hidden="true"></i><span class="npc-cap">${esc(t.tag)}</span>`);
     n.dataset.id = id; n.dataset.tip = 'npc'; n.dataset.tipPlace = 'top';
     npcEl.appendChild(n);
   }
@@ -124,6 +197,11 @@ export function createBoardView(stageEl, s, handlers, propDefs = {}) {
       n.classList.toggle('is-done', pct >= 100);
       n.classList.toggle('is-low', pct < 30);
       qs('.npc-pct', n).textContent = pct + '%';
+      const rq = qs('.npc-rq', n);
+      if (rq) {
+        if (!t.resolveRevealed) { rq.textContent = '?'; rq.classList.remove('known'); }
+        else { rq.textContent = (t.resolve || 'm')[0].toUpperCase(); rq.classList.add('known'); }
+      }
       const notes = [s.intel[t.id] ? 'observation on file' : '', isQuiet(t) && t.behaviour ? 'quiet' : '', watching.has(t.id) ? 'can see one of your operatives' : '', t.agitated ? 'agitated' : ''].filter(Boolean);
       n.dataset.tip = t.kind === 'guard' ? 'npc.guard' : t.kind === 'organiser' ? 'npc.organiser' : t.kind === 'group' ? 'npc.group' : 'npc';
       n.dataset.tipExtra = `${t.name}: ${m.scales.compliance.label.toLowerCase()} ${pct}%${notes.length ? ' · ' + notes.join(' · ') : ''}`;
